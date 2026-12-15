@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="444" viewBox="0 0 960 444" role="img" aria-label="Proposed architecture · Rust coordinates the agents, browser and local storage">
+<title>Proposed architecture · Rust coordinates the agents, browser and local storage</title>
+<rect width="960" height="444" rx="20" fill="#101825"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#f3f7ff">
+<g text-anchor="middle">
+<g transform="translate(311 23)"><rect width="338" height="80" rx="14" fill="#1b283c" stroke="#efefff" stroke-width="1.5"/><text x="169" y="35" fill="#efefff" font-weight="bold" font-size="24">Local CLI</text><text x="169" y="64" fill="#dae4f6" font-size="18">Brief, constraints and budget</text></g>
+<g stroke="#889cb7" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M480 104v42l-7-7m7 7 7-7"/>
+<path d="M480 244v82m-7-7 7 7 7-7M480 278H166v48l-7-7m7 7 7-7M480 278h314v48l-7-7m7 7 7-7"/>
+<path d="M470 257l10-10 10 10"/>
+</g>
+<g transform="translate(246 149)"><rect width="468" height="94" rx="14" fill="#163336" stroke="#86f3ca" stroke-width="1.5"/><text x="234" y="42" fill="#86f3ca" font-weight="bold" font-size="24">Rust coordinator</text><text x="234" y="71" fill="#dae4f6" font-size="18">Run state, selection and final verdict</text></g>
+<g transform="translate(21 330)"><rect width="290" height="90" rx="14" fill="#1b283c" stroke="#c4afff" stroke-width="1.5"/><text x="145" y="40" fill="#c4afff" font-weight="bold" font-size="24">Codex or Claude Code</text><text x="145" y="69" fill="#dae4f6" font-size="18">Proposals and reviews</text></g>
+<g transform="translate(335 330)"><rect width="290" height="90" rx="14" fill="#1b283c" stroke="#91c3ff" stroke-width="1.5"/><text x="145" y="40" fill="#91c3ff" font-weight="bold" font-size="24">Browser worker</text><text x="145" y="69" fill="#dae4f6" font-size="18">TypeScript and Playwright</text></g>
+<g transform="translate(649 330)"><rect width="290" height="90" rx="14" fill="#1b283c" stroke="#ffce91" stroke-width="1.5"/><text x="145" y="40" fill="#ffce91" font-weight="bold" font-size="24">Local storage</text><text x="145" y="69" fill="#dae4f6" font-size="18">SQLite and artifact files</text></g>
+</g>
+</g>
+</svg>
