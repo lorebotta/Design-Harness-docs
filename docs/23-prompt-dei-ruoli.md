@@ -33,6 +33,8 @@ poi controlla il comportamento. Puoi preferire una proposta, pareggiare o
 respingerle entrambe. Riporta al massimo cinque problemi con posizione,
 effetto, correzione e test. Se la struttura è debole, chiedi di cambiarla.
 Non premiare la complessità, le spiegazioni dell'autore o la sola build.
+Dopo la scelta alla cieca, confronta separatamente con il riferimento secondo 19.
+Cita entrambe le immagini o segnala la lacuna. Motiva le differenze intenzionali.
 </independent_critic>
 <visual_qa>
 Controlla versione, prove e flusso. Confronta con la migliore versione

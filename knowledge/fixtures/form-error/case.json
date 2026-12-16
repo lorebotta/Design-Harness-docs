@@ -1,0 +1,397 @@
+{
+  "key": "form-error",
+  "family": "service",
+  "title": "Form: recover from validation error",
+  "task": "recover-form-errors",
+  "tags": [
+    "forms",
+    "validation",
+    "error",
+    "accessibility",
+    "civic",
+    "input"
+  ],
+  "observation": "L’errore è isolato in un messaggio generico e non identifica il campo.",
+  "impact": "L’utente deve indovinare cosa correggere.",
+  "change": "Collegare riepilogo e messaggio locale al campo e preservare il nome inserito.",
+  "retest": "Verificare link al campo, aria-describedby e presenza del valore già valido.",
+  "links": [
+    "gov-errors",
+    "gov-forms"
+  ],
+  "node": "error",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-gov-errors",
+    "ext-gov-forms"
+  ],
+  "capture": {
+    "key": "form-error",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/form-error/bad.html",
+        "html_sha256": "303e2975d88dab02e8ebd1158de497f22bfcb6cfef48fe14a9a28d23011c785f",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              380,
+              187.72,
+              680,
+              64
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/form-error/bad-1440.png",
+            "sha256": "ca2a7508dbb52b6e2df8b2c5031198c2df4988b5c4bca779b1336e773eeaa6e1",
+            "graph": "knowledge/fixtures/form-error/bad-1440.graph.json",
+            "graph_sha256": "bfa897004688061fee4c4dec6cf6f58647ae4792b003db3baf8d3af01f075d12",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.98887,
+                0.91782,
+                0.992,
+                0.99748,
+                1.0,
+                0.97196,
+                0.98618,
+                1.0,
+                1.0,
+                0.94972,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "edge_mean": [
+                0.00839,
+                0.05555,
+                0.00578,
+                0.00226,
+                0.0,
+                0.02224,
+                0.01115,
+                0.0,
+                0.0,
+                0.01651,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              152.03,
+              358,
+              64
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/form-error/bad-390.png",
+            "sha256": "eb89f0453f6781fae1e21811a1159c1589f32ea7096762775fe44e896a1291ee",
+            "graph": "knowledge/fixtures/form-error/bad-390.graph.json",
+            "graph_sha256": "affa5dd82730497fc15c0337eaec86b0885fe7ec61fec313499ccffb3e6c177f",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92143,
+                0.91539,
+                0.98672,
+                0.98101,
+                0.94547,
+                0.97821,
+                0.9826,
+                0.98321,
+                0.85553,
+                0.94802,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "edge_mean": [
+                0.07031,
+                0.06551,
+                0.0108,
+                0.01575,
+                0.04593,
+                0.01399,
+                0.00999,
+                0.01146,
+                0.02644,
+                0.0104,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              152.03,
+              288,
+              64
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              44,
+              162.7,
+              680,
+              64
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/form-error/good.html",
+        "html_sha256": "60196babba4258118e604bbe2034a358983379ea8020b646f34da306a73aa71e",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              380,
+              187.72,
+              680,
+              104
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/form-error/good-1440.png",
+            "sha256": "144b3bfee02090586c43038fdff5ce5f8d5173eed9b41b83d9ca894be0e42f4d",
+            "graph": "knowledge/fixtures/form-error/good-1440.graph.json",
+            "graph_sha256": "d473826d219a64ee5e4c4c0c0682b9a819cc10934177022b290292fe26f253eb",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.98887,
+                0.91704,
+                0.992,
+                0.99748,
+                1.0,
+                0.96629,
+                0.98767,
+                1.0,
+                1.0,
+                0.93753,
+                0.99824,
+                1.0,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "edge_mean": [
+                0.00839,
+                0.05608,
+                0.00578,
+                0.00226,
+                0.0,
+                0.0277,
+                0.01158,
+                0.0,
+                0.0,
+                0.02595,
+                0.00153,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              16,
+              152.03,
+              358,
+              104
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/form-error/good-390.png",
+            "sha256": "8d364b9b32c0403c0fd954af520a5372ebece43aaf87abfb651f346c49143749",
+            "graph": "knowledge/fixtures/form-error/good-390.graph.json",
+            "graph_sha256": "769dff5b22e8abfce1a2d62e1e21c2edc1207949670e4ccca5b1891761bcbccb",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.91856,
+                0.91231,
+                0.98923,
+                0.98101,
+                0.94209,
+                0.96493,
+                0.97225,
+                0.98299,
+                0.83897,
+                0.93642,
+                0.98624,
+                0.99427,
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ],
+              "edge_mean": [
+                0.07347,
+                0.06895,
+                0.00846,
+                0.01574,
+                0.04928,
+                0.02299,
+                0.01804,
+                0.01427,
+                0.04524,
+                0.0234,
+                0.01163,
+                0.00499,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              16,
+              152.03,
+              288,
+              104
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              44,
+              162.7,
+              680,
+              104
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {
+          "error_associated": true,
+          "field_focused": true,
+          "valid_value_preserved": true
+        }
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

@@ -8,7 +8,7 @@ Even with Taste Skill, UI/UX Pro Max, a mood board and a visual direction, many 
 - Deliver a usable, editable frontend with traceable assets, desktop and mobile evidence, a tested primary flow and a list of outstanding checks. Explain the choice and rejected alternatives in plain language.
 - Automate by default. Ask one focused question only for a missing fact that changes the product or a required permission. Never invent business claims. Designers can lock or override choices.
 - Support Codex and Claude Code in practice, including either alone. Require no second subscription, GPU, graphics platform or extra API key. The selected model may consume quota or credits.
-- V1 includes every stage in documents 03–23. Optional modules refine an already usable workflow. Dummy options and demo screens fail the specification.
+- V1 includes every stage in documents 03–23 and integration of the library in 37–40. Optional modules refine an already usable workflow. Dummy options and demo screens fail the specification.
 
 ## Required order
 

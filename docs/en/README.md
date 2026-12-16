@@ -1,8 +1,8 @@
 # Design Harness · Beta specifications
 
-December 15, 2026 · A proposed open-source engine for Codex and Claude Code.
+December 16, 2026 · A proposed open-source engine for Codex and Claude Code.
 
-**Start with [00-start.md](00-start.md)** for the prompt to paste into a new chat. This folder contains documentation only. Commands, options and examples describe the software to be built.
+**Start with [00-start.md](00-start.md)** for the prompt to paste into a new chat. Keep the included [visual library](../../knowledge/README.en.md) beside the docs. Commands, options and examples describe the software to be built.
 
 The technical choice is Rust for the CLI, sessions, selection, state and budgeting, with TypeScript for Playwright. The beta must work for people without design expertise. The goal is to take a complete pipeline into field testing. Extensive comparative validation follows release.
 
@@ -69,5 +69,13 @@ The technical choice is Rust for the CLI, sessions, selection, state and budgeti
 - [34 · Interpreting the figures discussed in chat](34-evaluation-limits.md)
 - [35 · Worked example for testing the full pipeline](35-worked-example.md)
 - [36 · Module integration rules](36-contracts-and-invariants.md)
+
+## Visual library
+
+- [37 · Visual library](37-visual-library.md)
+- [38 · Import and provenance](38-import-and-provenance.md)
+- [39 · Research sources and datasets](39-research-sources.md)
+- [40 · Fixtures and calibration](40-fixtures-and-calibration.md)
+- [Gallery on GitHub](../../knowledge/GALLERY.md) · [Data guide](../../knowledge/README.en.md)
 
 [English index](README.md) · [Originale italiano](../README.md)

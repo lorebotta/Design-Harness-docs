@@ -1,0 +1,437 @@
+{
+  "key": "checkout-total",
+  "family": "commerce",
+  "title": "Checkout: total before proceeding",
+  "task": "complete-checkout",
+  "tags": [
+    "ecommerce",
+    "forms",
+    "checkout",
+    "total",
+    "trust"
+  ],
+  "observation": "Il riepilogo completo compare dopo un blocco di spazio che segue il pulsante.",
+  "impact": "Il costo potrebbe non essere visibile al momento della decisione.",
+  "change": "Collocare il riepilogo accanto ai campi su desktop e prima della CTA nel flusso mobile.",
+  "retest": "Misurare la posizione del totale rispetto alla CTA su mobile; nessun pagamento reale.",
+  "links": [
+    "baymard-checkout",
+    "gov-check"
+  ],
+  "node": "total",
+  "predicate": [
+    "total",
+    "y",
+    "lower"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-baymard-checkout",
+    "ext-gov-check"
+  ],
+  "capture": {
+    "key": "checkout-total",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/checkout-total/bad.html",
+        "html_sha256": "9bb555e66a9f51888d8ee7a377d7f79cb533b20330b3e3dea863253907809251",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              1007
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              160,
+              703.72,
+              460,
+              255.34
+            ],
+            "screenshot_size": [
+              1440,
+              1007
+            ],
+            "screenshot": "knowledge/fixtures/checkout-total/bad-1440.png",
+            "sha256": "9cdaa9429f1d976117525fc7444b3e4e88377041c8961cd4e269c65d14efa8e4",
+            "graph": "knowledge/fixtures/checkout-total/bad-1440.graph.json",
+            "graph_sha256": "9fe8cebdcf9ded2edaaa011596a4b079b2987e85dd5e6d442251184eaed0c19a",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.9223,
+                0.96353,
+                0.96783,
+                0.96594,
+                0.91025,
+                0.97096,
+                0.96798,
+                0.96863,
+                0.95015,
+                0.96286,
+                0.96863,
+                0.96863,
+                0.93431,
+                0.94053,
+                0.96863,
+                0.96863
+              ],
+              "edge_mean": [
+                0.03513,
+                0.0094,
+                0.001,
+                0.00315,
+                0.02598,
+                0.00854,
+                0.00124,
+                0.0,
+                0.00793,
+                0.00059,
+                0.0,
+                0.0,
+                0.01131,
+                0.00589,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              945
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              16,
+              664.03,
+              358,
+              255.34
+            ],
+            "screenshot_size": [
+              390,
+              945
+            ],
+            "screenshot": "knowledge/fixtures/checkout-total/bad-390.png",
+            "sha256": "cae8fbf97dfbbe1329cfd3b960c337be586354a9e823fbe95dac7a81fe8187a2",
+            "graph": "knowledge/fixtures/checkout-total/bad-390.graph.json",
+            "graph_sha256": "e31c342b16a9d59dfef91fa3ef0ea2d6d537632b30d25f41a54d3598714d35d8",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90611,
+                0.94008,
+                0.96728,
+                0.96187,
+                0.83002,
+                0.83691,
+                0.96677,
+                0.96874,
+                0.95928,
+                0.95723,
+                0.96103,
+                0.96239,
+                0.90299,
+                0.90948,
+                0.91994,
+                0.92785
+              ],
+              "edge_mean": [
+                0.0627,
+                0.03139,
+                0.00635,
+                0.01206,
+                0.05722,
+                0.03679,
+                0.01038,
+                0.00971,
+                0.00323,
+                0.00361,
+                0.00081,
+                0.00065,
+                0.0376,
+                0.0269,
+                0.01486,
+                0.01535
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              945
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              16,
+              664.03,
+              288,
+              255.34
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              24,
+              678.7,
+              460,
+              255.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/checkout-total/good.html",
+        "html_sha256": "7f4f8f3669ba46fcb559c0c4a0b5419d205c17f05886207ed7a1c0eb7f2241f3",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              864,
+              187.72,
+              416,
+              255.34
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/checkout-total/good-1440.png",
+            "sha256": "f079d9eeb21518722c717179ebc542836aaabe8b9893cd516a0291fee1fb406b",
+            "graph": "knowledge/fixtures/checkout-total/good-1440.graph.json",
+            "graph_sha256": "d607cf45881ddb1e24c08b3299c12a1fdd05c61517d99a4ed202593b0bfed0fc",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92058,
+                0.95902,
+                0.96389,
+                0.96206,
+                0.95368,
+                0.97537,
+                0.92513,
+                0.94296,
+                0.89902,
+                0.96863,
+                0.96863,
+                0.96863,
+                0.96863,
+                0.96863,
+                0.96863,
+                0.96863
+              ],
+              "edge_mean": [
+                0.033,
+                0.00931,
+                0.00132,
+                0.00366,
+                0.02085,
+                0.0093,
+                0.01838,
+                0.00599,
+                0.02181,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              16,
+              435.03,
+              358,
+              255.34
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/checkout-total/good-390.png",
+            "sha256": "11cf3bcea409dfffaa0f02a7fa39967b8d633284a2733846140621f9128bd75d",
+            "graph": "knowledge/fixtures/checkout-total/good-390.graph.json",
+            "graph_sha256": "58e0134905fdddbfcfbb63fe6dbf205ebacbaa7716a20935687a572af49d24d6",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.8992,
+                0.937,
+                0.96762,
+                0.96173,
+                0.93086,
+                0.96129,
+                0.97157,
+                0.96768,
+                0.90464,
+                0.90484,
+                0.91653,
+                0.93095,
+                0.82356,
+                0.8114,
+                0.81138,
+                0.82493
+              ],
+              "edge_mean": [
+                0.06595,
+                0.03108,
+                0.00491,
+                0.01072,
+                0.04552,
+                0.02043,
+                0.01037,
+                0.01281,
+                0.03343,
+                0.02919,
+                0.01631,
+                0.00986,
+                0.03025,
+                0.03121,
+                0.03153,
+                0.02983
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              794
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              16,
+              435.03,
+              288,
+              255.34
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 17,
+            "target_box": [
+              480.38,
+              162.7,
+              263.63,
+              255.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": [
+      "total",
+      "y",
+      "lower"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "y",
+        "bad": 703.72,
+        "good": 187.72,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "y",
+        "bad": 664.03,
+        "good": 435.03,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 320,
+        "metric": "y",
+        "bad": 664.03,
+        "good": 435.03,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 768,
+        "metric": "y",
+        "bad": 678.7,
+        "good": 162.7,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

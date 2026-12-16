@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Siteinspire",
+    "url": "https://www.siteinspire.com/",
+    "status": "verified_text",
+    "scope": "web design, composizione, tipografia, fotografia, insolito",
+    "usage": "Cercare per tipo e soggetto prima dello stile; aprire il sito/autore originale.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Land-book",
+    "url": "https://land-book.com/",
+    "status": "unavailable_in_research",
+    "scope": "landing, brand, ecommerce",
+    "usage": "Riprovare solo con accesso autorizzato; non dedurre caratteristiche dalla directory.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Godly / Recent",
+    "url": "https://godly.website/",
+    "status": "redirect_observed",
+    "scope": "siti, motion, grafica, editorial",
+    "usage": "Il redirect osservato porta a recent.design; verificare dominio e condizioni prima di adottare un adapter.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Mobbin",
+    "url": "https://mobbin.com/",
+    "status": "verified_text",
+    "scope": "app web e mobile, flussi reali",
+    "usage": "Usare solo funzioni/accessi autorizzati, inclusa eventuale integrazione MCP; non scaricare raccolte in massa.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Fonts In Use",
+    "url": "https://fontsinuse.com/",
+    "status": "verified_text",
+    "scope": "tipografia applicata, manifesti, packaging, editoria",
+    "usage": "Cercare usi concreti per medium, settore e scrittura; la pagina non concede una licenza sul font.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Awwwards",
+    "url": "https://www.awwwards.com/",
+    "status": "verified_text",
+    "scope": "portfolio, architettura, hotel, e-commerce, interazione",
+    "usage": "Usare premi come segnale di scoperta, non come prova di qualità funzionale.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Behance",
+    "url": "https://www.behance.net/",
+    "status": "unavailable_in_research",
+    "scope": "case study, concept, grafica",
+    "usage": "Distinguere concept da progetti pubblicati; non bypassare login/blocchi.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "It's Nice That",
+    "url": "https://www.itsnicethat.com/",
+    "status": "verified_text",
+    "scope": "grafica, fotografia, pubblicazioni, packaging, motion",
+    "usage": "Ricercare analogie cross-domain; risalire al creatore e all’opera.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Pentagram — digital",
+    "url": "https://www.pentagram.com/digital-design",
+    "status": "verified_text",
+    "scope": "art direction, visual identity, data storytelling",
+    "usage": "Aprire singoli case study; non estrarre intere immagini dal portfolio.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Pentagram — publications",
+    "url": "https://www.pentagram.com/editorial-design",
+    "status": "verified_text",
+    "scope": "editoriale, ritmo, tipografia",
+    "usage": "Cercare soluzioni di gerarchia e ritmo, non riprodurre impaginazioni o copertine.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Instrument",
+    "url": "https://www.instrument.com/work/",
+    "status": "verified_text",
+    "scope": "prodotti digitali, brand, redesign",
+    "usage": "Estrarre decisioni descritte e limiti; i risultati sono dichiarati dall’agenzia.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Work & Co",
+    "url": "https://work.co/clients/",
+    "status": "verified_text",
+    "scope": "product UX, commerce, servizi",
+    "usage": "Selezionare per compito e leggere singoli casi; distinguere progetti storici e attuali.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Nippon Design Center",
+    "url": "https://www.ndc.co.jp/en/projects/",
+    "status": "verified_text",
+    "scope": "Giappone, tipografia, cultura, spazio, hospitality",
+    "usage": "Usare la lingua originale e filtri per disciplina; non confondere cultura con stile.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Build in Amsterdam",
+    "url": "https://www.buildinamsterdam.com/cases",
+    "status": "verified_text",
+    "scope": "ecommerce, design objects, architettura",
+    "usage": "Ricercare relazione tra prodotto e interazione; verificare caso e sito live separatamente.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "GOV.UK Design System",
+    "url": "https://design-system.service.gov.uk/patterns/",
+    "status": "verified_text",
+    "scope": "servizi, moduli, errori, task list",
+    "usage": "Partire dal bisogno e dai pattern documentati; non utilizzare marchio o font senza verifica.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "ONS Design System",
+    "url": "https://service-manual.ons.gov.uk/design-system/patterns",
+    "status": "verified_text",
+    "scope": "questionari, dati, servizi pubblici, lingua",
+    "usage": "Trovare pattern per task e recupero; testare il proprio contesto.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Baymard Institute",
+    "url": "https://baymard.com/research/ecommerce-product-lists",
+    "status": "verified_text",
+    "scope": "usabilità commerce, confronti, ricerca",
+    "usage": "Usare articoli pubblici e studi accessibili; non estrarre materiale riservato ai clienti.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  },
+  {
+    "name": "Apple HIG",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/",
+    "status": "verified_text",
+    "scope": "interazioni native, accessibilità, adattabilità",
+    "usage": "Trasferire principi funzionali, non copiare visual native nel web.",
+    "checked": "2026-12-16",
+    "rights": "metadata",
+    "requires_policy_check": true
+  }
+]

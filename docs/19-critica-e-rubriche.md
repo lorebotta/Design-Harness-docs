@@ -34,3 +34,10 @@ interazioni                   5     10      7
 ```
 
 - Un elemento ricorrente è un indizio, non un difetto automatico. Separare gusto, usabilità, fedeltà e originalità. Annotare disaccordi e casi in cui nessun intervento è giustificato.
+
+## Confronto con un prodotto reale
+
+- Dopo la selezione alla cieca, affiancare al finalista e poi alla schermata implementata una cattura autorizzata di un prodotto professionale della stessa categoria, quando disponibile. Confrontare compito, stato e viewport equivalenti. Tenere separati il confronto fra concept e la fedeltà al progetto scelto.
+- Registrare gli ID delle due prove, l’ID della fonte e il suo ruolo. Esaminare composizione, tipografia, spaziatura, gerarchia, densità, identità, qualità degli asset e interazioni. Lasciare ignoti i segnali assenti. Per le interazioni serve una traccia.
+- Distinguere le differenze intenzionali dai difetti. Per uno schema generico indicare cosa toglie al prodotto e provare una modifica strutturale. Ad esempio, portare l’appuntamento sopra le statistiche e controllare che i due omonimi restino distinguibili.
+- Segnare nel report `professional`, `fixture_only` o `unavailable`. Un URL da solo non dimostra un confronto visivo. Se manca una prova richiesta dal brief, quel controllo resta OPEN secondo 20. Altrimenti dichiarare il limite e proseguire offline con la critica indipendente.

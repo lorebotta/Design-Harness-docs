@@ -1,0 +1,438 @@
+{
+  "key": "diff-review",
+  "family": "operate",
+  "title": "Developer workflow: contextual comments",
+  "task": "review-changes",
+  "tags": [
+    "developer",
+    "code",
+    "review",
+    "diff",
+    "inline",
+    "comment"
+  ],
+  "observation": "Il commento vive in un riquadro separato dalla modifica con molto spazio intermedio.",
+  "impact": "Aumenta il costo di associare feedback e riga del codice.",
+  "change": "Raggruppare il commento sotto il blocco interessato, conservando il riferimento testuale alla riga.",
+  "retest": "Misurare distanza fra blocco e nota; verificare associazione e ordine di lettura.",
+  "links": [
+    "github-review",
+    "linear-redesign"
+  ],
+  "node": "note",
+  "predicate": [
+    "note",
+    "y",
+    "lower"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-github-review",
+    "ext-linear-redesign"
+  ],
+  "capture": {
+    "key": "diff-review",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/diff-review/bad.html",
+        "html_sha256": "f2643b662ef1d3a5f40b1498992a1e8ade012f15de35b81c4ee88c9945492d0e",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              160,
+              518.72,
+              760,
+              166
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/diff-review/bad-1440.png",
+            "sha256": "a0ca1eb4eb2b62db157bd2502f954719c2cde37469f3aae1a0a5af8d9ddd7e25",
+            "graph": "knowledge/fixtures/diff-review/bad-1440.graph.json",
+            "graph_sha256": "466f6f4a402c994291cd0dea81ea127152face1072ec0f9b126328140c776e4b",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.83388,
+                0.76905,
+                0.81752,
+                0.87424,
+                0.76767,
+                0.61054,
+                0.61054,
+                0.76274,
+                0.90926,
+                0.94398,
+                0.95142,
+                0.95294,
+                0.95287,
+                0.95282,
+                0.95287,
+                0.95294
+              ],
+              "edge_mean": [
+                0.03965,
+                0.05312,
+                0.01537,
+                0.01443,
+                0.0197,
+                0.01524,
+                0.01524,
+                0.01493,
+                0.02175,
+                0.00511,
+                8e-05,
+                0.0,
+                4e-05,
+                6e-05,
+                4e-05,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              479.03,
+              358,
+              190
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/diff-review/bad-390.png",
+            "sha256": "b68ee829ccd2d0fe63b04b7acad4379ed60e388fbc4ede79367ab059eb76e622",
+            "graph": "knowledge/fixtures/diff-review/bad-390.graph.json",
+            "graph_sha256": "0f903a1a25a6e00d1bbc5ef1d1e6f9d3237d3997d33f38ae5798075070ff736d",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.70147,
+                0.66826,
+                0.67353,
+                0.73913,
+                0.74068,
+                0.69705,
+                0.68885,
+                0.73217,
+                0.86329,
+                0.89803,
+                0.93952,
+                0.94613,
+                0.92641,
+                0.94211,
+                0.95233,
+                0.95242
+              ],
+              "edge_mean": [
+                0.07192,
+                0.06072,
+                0.04819,
+                0.02622,
+                0.0254,
+                0.02356,
+                0.01486,
+                0.01779,
+                0.03796,
+                0.03207,
+                0.01237,
+                0.00464,
+                0.00754,
+                0.00363,
+                6e-05,
+                7e-05
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              479.03,
+              288,
+              190
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              24,
+              493.7,
+              720,
+              166
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/diff-review/good.html",
+        "html_sha256": "ce7952ff54197d22d7f3a8086b98e09f5f70ecfce81d767808060c2ce84dbf75",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              161,
+              319.72,
+              758,
+              166
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/diff-review/good-1440.png",
+            "sha256": "41d739a7f46962f3b210b1b2f29b05217943e4e8644562fe675fb5cbe6338b44",
+            "graph": "knowledge/fixtures/diff-review/good-1440.graph.json",
+            "graph_sha256": "db10abd93ff0a1d5a446682c4599c45b0fba2708f884bf2754bc0bd900546983",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.8355,
+                0.77187,
+                0.87923,
+                0.94905,
+                0.73211,
+                0.59839,
+                0.7599,
+                0.95294,
+                0.94284,
+                0.95147,
+                0.95204,
+                0.95294,
+                0.95294,
+                0.95294,
+                0.95294,
+                0.95294
+              ],
+              "edge_mean": [
+                0.03918,
+                0.0525,
+                0.01076,
+                0.00406,
+                0.03826,
+                0.0213,
+                0.01552,
+                0.0,
+                0.00453,
+                0.00057,
+                0.00041,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              17,
+              280.03,
+              356,
+              190
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/diff-review/good-390.png",
+            "sha256": "2fb292d5e8647cd5c5f4f042687e086acb40d6e99339e3a432b2640878a44fa5",
+            "graph": "knowledge/fixtures/diff-review/good-390.graph.json",
+            "graph_sha256": "f05ffe0bc582089cffdb816a895b59085a2d88e63a8ee6ab0c7e28ffdf6dd81f",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.70542,
+                0.67112,
+                0.6766,
+                0.74363,
+                0.66841,
+                0.64642,
+                0.67158,
+                0.72294,
+                0.90748,
+                0.93159,
+                0.9511,
+                0.95098,
+                0.95294,
+                0.95294,
+                0.95294,
+                0.95294
+              ],
+              "edge_mean": [
+                0.07139,
+                0.06035,
+                0.04793,
+                0.02602,
+                0.06089,
+                0.05654,
+                0.02685,
+                0.02404,
+                0.01181,
+                0.00544,
+                0.00082,
+                0.00117,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              17,
+              280.03,
+              286,
+              190
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              25,
+              294.7,
+              718,
+              166
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": [
+      "note",
+      "y",
+      "lower"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "y",
+        "bad": 518.72,
+        "good": 319.72,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "y",
+        "bad": 479.03,
+        "good": 280.03,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 320,
+        "metric": "y",
+        "bad": 479.03,
+        "good": 280.03,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 768,
+        "metric": "y",
+        "bad": 493.7,
+        "good": 294.7,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

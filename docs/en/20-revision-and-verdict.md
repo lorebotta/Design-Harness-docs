@@ -23,6 +23,7 @@
 - Cancellation and fatal technical errors take precedence. In reliable checks, demonstrated defects outweigh missing checks. Quota exhaustion alone cannot turn verified work into FAIL.
 - Missing mandatory requirements, inert primary controls, illegible essential content, impossible required navigation, broken critical assets, invented business data or severe regressions prevent PASS. Major issues affecting the primary task remain open until corrected or verified.
 - PASS for `create/redesign` requires reviewed sources, genuine alternatives, independent visual evidence, a decisive comparison and technical verification. On existing projects `verify` can certify only the specified checks. Technical outcomes alone cannot certify taste.
+- For `create/redesign`, report reference coverage per [19](19-critique-and-rubrics.md) separately from the concept vote. Missing a required comparison blocks PASS. Fixture-only coverage cannot substantiate professional parity.
 - Report version, evidence, assumptions, limits, known costs, separate application outcome and outstanding work. Avoid broad superiority or compliance claims.
 
 [English index](README.md) · [Originale italiano](../20-ottimizzazione-e-verdetto.md)

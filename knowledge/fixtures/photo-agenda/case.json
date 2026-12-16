@@ -1,0 +1,439 @@
+{
+  "key": "photo-agenda",
+  "family": "operate",
+  "title": "Photography schedule: find the next job",
+  "task": "find-next",
+  "tags": [
+    "photography",
+    "calendar",
+    "agenda",
+    "scheduling",
+    "productivity"
+  ],
+  "observation": "Il prossimo servizio è collocato dopo un riepilogo di KPI e non domina la gerarchia.",
+  "impact": "Un fotografo può aprire il cliente omonimo sbagliato o perdere il luogo.",
+  "change": "Mostrare subito agenda ordinata, ora, persona, luogo e azione etichettata.",
+  "retest": "Misurare posizione del primo servizio; verificare nomi accessibili distinti.",
+  "links": [
+    "linear-redesign",
+    "stripe-customer",
+    "virgin-america"
+  ],
+  "node": "job0",
+  "predicate": [
+    "job0",
+    "y",
+    "lower"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-linear-redesign",
+    "ext-stripe-customer",
+    "ext-virgin-america"
+  ],
+  "capture": {
+    "key": "photo-agenda",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/photo-agenda/bad.html",
+        "html_sha256": "468f4c6ef9634bf94bd5bed3a5f623fe89724766c553255b2bb35665b00bd708",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 14,
+            "target_box": [
+              160,
+              479.06,
+              1120,
+              93.98
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/photo-agenda/bad-1440.png",
+            "sha256": "39bd193eace857242136702961ab746641fd36ec0b1916ad7341e03e1570a48d",
+            "graph": "knowledge/fixtures/photo-agenda/bad-1440.graph.json",
+            "graph_sha256": "0d1f245816cea77fd4900e041f9ad58ae900747ca4d96edd86dd0cad3b404939",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.91502,
+                0.89324,
+                0.9494,
+                0.96028,
+                0.96773,
+                0.97381,
+                0.97262,
+                0.97064,
+                0.94068,
+                0.95731,
+                0.95956,
+                0.9569,
+                0.95123,
+                0.95871,
+                0.96005,
+                0.95878
+              ],
+              "edge_mean": [
+                0.03443,
+                0.0542,
+                0.0113,
+                0.00379,
+                0.00353,
+                0.00518,
+                0.00537,
+                0.00081,
+                0.01893,
+                0.00342,
+                0.00108,
+                0.00388,
+                0.00829,
+                0.00189,
+                0.00051,
+                0.00178
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              1156
+            ],
+            "overflow_x": 0,
+            "node_count": 14,
+            "target_box": [
+              16,
+              752.06,
+              358,
+              125.98
+            ],
+            "screenshot_size": [
+              390,
+              1156
+            ],
+            "screenshot": "knowledge/fixtures/photo-agenda/bad-390.png",
+            "sha256": "9773a35bc100752c012af4519e29b73be95196209c7625f82fa73fd498028b7c",
+            "graph": "knowledge/fixtures/photo-agenda/bad-390.graph.json",
+            "graph_sha256": "dcdeb6b7ab1224fb2050796a27baf70dccbba9b3108f9503a4967b697477688d",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92496,
+                0.94753,
+                0.94651,
+                0.94509,
+                0.96049,
+                0.9887,
+                0.99289,
+                0.98592,
+                0.94712,
+                0.94506,
+                0.96135,
+                0.96325,
+                0.93163,
+                0.92329,
+                0.95404,
+                0.95936
+              ],
+              "edge_mean": [
+                0.05048,
+                0.0303,
+                0.02993,
+                0.03017,
+                0.02746,
+                0.00665,
+                0.00228,
+                0.00325,
+                0.0183,
+                0.02136,
+                0.0038,
+                0.00089,
+                0.03264,
+                0.0396,
+                0.0065,
+                0.00095
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              1192
+            ],
+            "overflow_x": 0,
+            "node_count": 14,
+            "target_box": [
+              16,
+              788.09,
+              288,
+              125.98
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 14,
+            "target_box": [
+              24,
+              610.39,
+              720,
+              93.98
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/photo-agenda/good.html",
+        "html_sha256": "e5326a122202dcdb0dd6eb4a9441e5fd8cd5c65a7ab8d6cb1533a30ddc57d200",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              160,
+              223.72,
+              1120,
+              93.98
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/photo-agenda/good-1440.png",
+            "sha256": "35c8ff3e89387e17c10b16338d27d0cf346149ab8992731ba8ce8dbec8cdd659",
+            "graph": "knowledge/fixtures/photo-agenda/good-1440.graph.json",
+            "graph_sha256": "8c629646ca0b1a2f5262c4fee410e0d67eee1c4bea6aa3e072d4ede3bb27d0b4",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.9092,
+                0.88932,
+                0.94554,
+                0.95764,
+                0.93124,
+                0.9429,
+                0.94522,
+                0.94905,
+                0.94866,
+                0.95669,
+                0.96005,
+                0.95875,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078
+              ],
+              "edge_mean": [
+                0.03776,
+                0.05302,
+                0.01009,
+                0.00328,
+                0.01939,
+                0.00381,
+                0.00145,
+                0.00421,
+                0.00905,
+                0.00338,
+                0.00051,
+                0.00173,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              16,
+              184.03,
+              358,
+              125.98
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/photo-agenda/good-390.png",
+            "sha256": "f49b30317f6740168319b0facda09a9ab641a7a836e11a73cfe8284d2acd234f",
+            "graph": "knowledge/fixtures/photo-agenda/good-390.graph.json",
+            "graph_sha256": "e2982bbaf713c1878adb076933e276d3088bca84d300d036c9b7123f11e6d615",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89218,
+                0.90956,
+                0.9126,
+                0.91659,
+                0.90786,
+                0.89369,
+                0.93665,
+                0.94643,
+                0.93155,
+                0.92741,
+                0.94534,
+                0.95956,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078
+              ],
+              "edge_mean": [
+                0.05998,
+                0.0426,
+                0.03729,
+                0.03625,
+                0.04055,
+                0.04828,
+                0.00838,
+                0.00099,
+                0.03186,
+                0.03557,
+                0.01569,
+                0.00081,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              16,
+              220.06,
+              288,
+              125.98
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 13,
+            "target_box": [
+              24,
+              198.7,
+              720,
+              93.98
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": [
+      "job0",
+      "y",
+      "lower"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "y",
+        "bad": 479.06,
+        "good": 223.72,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "y",
+        "bad": 752.06,
+        "good": 184.03,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 320,
+        "metric": "y",
+        "bad": 788.09,
+        "good": 220.06,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 768,
+        "metric": "y",
+        "bad": 610.39,
+        "good": 198.7,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

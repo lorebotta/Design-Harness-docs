@@ -35,4 +35,11 @@ interactions                   5     10      7
 
 - Recurrence warrants investigation before calling something a defect. Separate taste, usability, fidelity and originality. Record disagreements and cases where no intervention is justified.
 
+## Comparison against a real product
+
+- After blind selection, compare the finalist and the implemented screen with an authorized capture of a professional product in the same category when available. Match task, state and viewport. Keep this separate from the comparison between concepts and the fidelity check against the winner.
+- Record both evidence IDs, reference ID and intended role. Examine composition, type, spacing, hierarchy, density, identity, asset quality and interaction. Mark unavailable signals as unknown. Support interaction claims with a trace.
+- Separate deliberate differences from defects. For a generic pattern, name what it displaces and test a structural change. For example, put the next booking above summary statistics and verify that both namesakes remain distinguishable.
+- Record `professional`, `fixture_only` or `unavailable` in the report. An external URL alone cannot count as a visual comparison. Missing mandatory evidence leaves that check OPEN under 20. Otherwise disclose the gap and continue offline with the independent review.
+
 [English index](README.md) · [Originale italiano](../19-critica-e-rubriche.md)

@@ -32,6 +32,14 @@ COMMIT;
 SELECT r.id,r.origin,r.role,bm25(ref_fts,3.0,1.0) AS relevance
 FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid
 WHERE ref_fts MATCH :terms AND r.rights IN ('owned','permitted','metadata')
+ AND r.role IN ('direct','cross_domain')
+ORDER BY relevance ASC,r.id ASC LIMIT :n;
+]]></sql_query>
+<sql_query name="counterexamples"><![CDATA[
+SELECT r.id,r.origin,r.role,bm25(ref_fts,3.0,1.0) AS relevance
+FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid
+WHERE ref_fts MATCH :terms AND r.rights IN ('owned','permitted','metadata')
+ AND r.role = 'negative'
 ORDER BY relevance ASC,r.id ASC LIMIT :n;
 ]]></sql_query>
 ```
@@ -48,3 +56,13 @@ WHERE id=:id AND state='running' AND spent<cap RETURNING spent;
 ```
 
 - Dentro `BEGIN IMMEDIATE`, se UPDATE restituisce una riga inserire l’evento `reserved` con chiave univoca. Un duplicato annulla l’intera transazione. Commit prima del processo esterno. Nessuna riga implica stop. Una prenotazione incerta rimane addebitata finché non riconciliata.
+
+## Se manca FTS5
+
+Verificare la connessione prima della migrazione 2. Su un database nuovo senza FTS5, creare nella transazione solo la tabella ordinaria `refs` e impostare la versione 2. Registrare separatamente la disponibilità della ricerca e saltare MATCH. Quando FTS5 torna disponibile, creare indice e trigger insieme e ripopolare l’indice da `refs` prima di usarlo. Se un indice esistente perde il supporto FTS5, leggere i riferimenti in modalità ridotta e sospendere le scritture che attiverebbero i trigger.
+
+## Integrazione seed v1
+
+Integrare il seed reale secondo [38](38-ingestione-e-provenienza.md). Le chiavi testuali del catalogo sono stabili e si conservano in `structure.reference_id` accanto agli ID numerici di SQLite.
+
+Mantenere separati i risultati di `search` e `counterexamples` anche nella scansione lineare. Solo la critica riceve i controesempi etichettati. Una scheda con soli metadati orienta la ricerca.

@@ -22,4 +22,8 @@ max_similarity(d, empty) = 0
 - At equal relevance of 0.9, analogues with similarities of 0.95 and 0.35 score 0.345 and 0.525. The second adds information.
 - Later consider multimodal embeddings or UIClip with model-version caching. First verify selection improves. Never implicitly transmit private images to new providers.
 
+## Seed integration
+
+Exclude `external_not_captured` records in [37](37-visual-library.md) from structural and visual ranking until captured. Retrieve negatives separately for critique.
+
 [English index](README.md) · [Originale italiano](../13-recupero-e-diversita.md)

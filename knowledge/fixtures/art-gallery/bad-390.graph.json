@@ -1,0 +1,424 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    1014
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "light studies Series About",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        288.33,
+        10,
+        85.67,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Three light studies Study 1 · Original vector Study 2 · Original vector Study 3 · Original vector",
+      "box": [
+        16,
+        94,
+        358,
+        893.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Three light studies",
+      "box": [
+        16,
+        94,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "section",
+      "tag": "section",
+      "text": "Study 1 · Original vector Study 2 · Original vector Study 3 · Original vector",
+      "box": [
+        16,
+        148.03,
+        358,
+        839.69
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "piece0",
+      "role": "article",
+      "tag": "article",
+      "text": "Study 1 · Original vector",
+      "box": [
+        16,
+        148.03,
+        358,
+        262.56
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgb(46, 50, 48)",
+        "padding": "20px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pieceimg0",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        37,
+        169.03,
+        316,
+        191.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "piece1",
+      "role": "article",
+      "tag": "article",
+      "text": "Study 2 · Original vector",
+      "box": [
+        16,
+        436.59,
+        358,
+        262.56
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgb(46, 50, 48)",
+        "padding": "20px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pieceimg1",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        37,
+        457.59,
+        316,
+        191.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "piece2",
+      "role": "article",
+      "tag": "article",
+      "text": "Study 3 · Original vector",
+      "box": [
+        16,
+        725.16,
+        358,
+        262.56
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgb(46, 50, 48)",
+        "padding": "20px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pieceimg2",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        37,
+        746.16,
+        316,
+        191.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(244, 241, 232)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "piece0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "piece0",
+      "to": "pieceimg0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "piece1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "piece1",
+      "to": "pieceimg1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "piece2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "piece2",
+      "to": "pieceimg2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "piece0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "piece0",
+      "to": "pieceimg0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "pieceimg0",
+      "to": "piece1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "piece1",
+      "to": "pieceimg1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "pieceimg1",
+      "to": "piece2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "piece2",
+      "to": "pieceimg2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "piece0",
+      "to": "piece1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "piece0",
+      "to": "piece2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "piece1",
+      "to": "piece2",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

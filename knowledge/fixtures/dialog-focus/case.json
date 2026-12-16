@@ -1,0 +1,399 @@
+{
+  "key": "dialog-focus",
+  "family": "redesign",
+  "title": "Dialog: retain focus and explicit actions",
+  "task": "manage-modal-focus",
+  "tags": [
+    "dialog",
+    "keyboard",
+    "focus",
+    "accessibility",
+    "modal",
+    "redesign"
+  ],
+  "observation": "Il riquadro simula una modale visiva ma lascia il focus e i controlli esterni attivi.",
+  "impact": "La persona che usa la tastiera può interagire con la pagina sottostante.",
+  "change": "Usare dialog nativo con showModal, nome accessibile, chiusura e restituzione del focus.",
+  "retest": "Aprire con tastiera, verificare focus interno, Escape e ritorno al pulsante iniziale.",
+  "links": [
+    "w3c-dialog",
+    "apple-motion"
+  ],
+  "node": "dialog",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-w3c-dialog",
+    "ext-apple-motion"
+  ],
+  "capture": {
+    "key": "dialog-focus",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/dialog-focus/bad.html",
+        "html_sha256": "69cb951b676a6bbfda12c08441fdd0431cae8fd547e5d3dd3e97bfd78ff69ab3",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              485,
+              311.33,
+              470,
+              277.34
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/dialog-focus/bad-1440.png",
+            "sha256": "9ff284ffc38c3746c011226aa855f8354a7af8e8c64786031a9866d52754c282",
+            "graph": "knowledge/fixtures/dialog-focus/bad-1440.graph.json",
+            "graph_sha256": "23a11a66c31bb8361ceb3ccca118de674c3c9de3af5c137c08cac5edf4c6176a",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.58984,
+                0.60208,
+                0.63493,
+                0.63395,
+                0.62837,
+                0.75804,
+                0.77976,
+                0.63529,
+                0.63529,
+                0.76657,
+                0.69707,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529
+              ],
+              "edge_mean": [
+                0.02618,
+                0.02535,
+                0.00038,
+                0.00141,
+                0.00301,
+                0.0226,
+                0.00829,
+                0.0,
+                0.0,
+                0.01611,
+                0.03355,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              16,
+              283.33,
+              358,
+              277.34
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/dialog-focus/bad-390.png",
+            "sha256": "8086ea7f5252454489d54b3d98618c710f5e175ae123b5590e1ca7a6400ddc40",
+            "graph": "knowledge/fixtures/dialog-focus/bad-390.graph.json",
+            "graph_sha256": "2d8c3c2fd14980777ac8f4cc81225941c800f0172cb99f5401bfa45cf9855777",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.52618,
+                0.58599,
+                0.61384,
+                0.63038,
+                0.8052,
+                0.83305,
+                0.85147,
+                0.83238,
+                0.82588,
+                0.73569,
+                0.72656,
+                0.7448,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529
+              ],
+              "edge_mean": [
+                0.04894,
+                0.02856,
+                0.02066,
+                0.00477,
+                0.03378,
+                0.04306,
+                0.02534,
+                0.00981,
+                0.0155,
+                0.04573,
+                0.04047,
+                0.03065,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              16,
+              221.33,
+              288,
+              277.34
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              149,
+              373.33,
+              470,
+              277.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/dialog-focus/good.html",
+        "html_sha256": "550dab509f02c10d1d4f5a20dc459602e5c4886661228fdb4f99a115fccf94bd",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              485,
+              311.33,
+              470,
+              277.34
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/dialog-focus/good-1440.png",
+            "sha256": "191e40222c74fe67f7bf85f03e564b789705e3d66a88a4bc7043d41b50fc4b65",
+            "graph": "knowledge/fixtures/dialog-focus/good-1440.graph.json",
+            "graph_sha256": "bea25dcb0816cd758be42c7da8a1f22b5e90e7db0d1628d7f66a30abb4d63050",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.58984,
+                0.60208,
+                0.63493,
+                0.63395,
+                0.62837,
+                0.75318,
+                0.77493,
+                0.63529,
+                0.63529,
+                0.7607,
+                0.69118,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529
+              ],
+              "edge_mean": [
+                0.02618,
+                0.02535,
+                0.00038,
+                0.00141,
+                0.00301,
+                0.02498,
+                0.01236,
+                0.0,
+                0.0,
+                0.02012,
+                0.0378,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              19,
+              283.33,
+              352,
+              277.34
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/dialog-focus/good-390.png",
+            "sha256": "2045b605f10e78389d10d4dd419c78986f861dce8064dafefda3102a18791754",
+            "graph": "knowledge/fixtures/dialog-focus/good-390.graph.json",
+            "graph_sha256": "40fae7e7f6ad9e889924c6423278c19690cb8a9a6f2e4faffd55b606f85cf1a6",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.52618,
+                0.58599,
+                0.61384,
+                0.63038,
+                0.79344,
+                0.82456,
+                0.84198,
+                0.81974,
+                0.8107,
+                0.7216,
+                0.71857,
+                0.73405,
+                0.63529,
+                0.63529,
+                0.63529,
+                0.63529
+              ],
+              "edge_mean": [
+                0.04894,
+                0.02856,
+                0.02066,
+                0.00477,
+                0.03465,
+                0.04823,
+                0.03372,
+                0.01406,
+                0.02141,
+                0.05407,
+                0.04779,
+                0.03583,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              19,
+              191.33,
+              282,
+              337.34
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 11,
+            "target_box": [
+              149,
+              373.33,
+              470,
+              277.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {
+          "initial_modal_open": true,
+          "focus_inside": true,
+          "focus_returned": true,
+          "reopen_keyboard": true,
+          "name_updated": true
+        }
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

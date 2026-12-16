@@ -1,0 +1,418 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "Permit / application Save & exit",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        307.36,
+        10,
+        66.64,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Your permit 50% complete Contact details Location Supporting document Review and send",
+      "box": [
+        16,
+        94,
+        358,
+        588.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Your permit",
+      "box": [
+        16,
+        94,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "50% complete",
+      "box": [
+        16,
+        148.03,
+        358,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "tasks",
+      "role": "div",
+      "tag": "div",
+      "text": "Contact details Location Supporting document Review and send",
+      "box": [
+        16,
+        232.03,
+        358,
+        450
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-6",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Contact details",
+      "box": [
+        37,
+        271.03,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-7",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Location",
+      "box": [
+        37,
+        387.53,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-8",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Supporting document",
+      "box": [
+        37,
+        504.03,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-9",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Review and send",
+      "box": [
+        37,
+        620.53,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(35, 53, 43)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "tasks",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "tasks",
+      "to": "node-6",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "tasks",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "tasks",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "tasks",
+      "to": "node-9",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "tasks",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "tasks",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "tasks",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "tasks",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-8",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-9",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-9",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

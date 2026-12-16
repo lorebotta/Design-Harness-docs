@@ -1,0 +1,393 @@
+{
+  "key": "reconciliation",
+  "family": "operate",
+  "title": "Finance: compare transactions",
+  "task": "compare-and-manage-records",
+  "tags": [
+    "fintech",
+    "table",
+    "reconciliation",
+    "status",
+    "data",
+    "density"
+  ],
+  "observation": "Le transazioni sono distribuite in card senza asse comune per gli importi.",
+  "impact": "Importi uguali e stati differenti sono più difficili da confrontare.",
+  "change": "Usare righe con colonne per ID, controparte, importo allineato e stato testuale.",
+  "retest": "Verificare la colonna importo e il confronto tra A-018 e A-020; tabella scorrevole localmente.",
+  "links": [
+    "carbon-table",
+    "stripe-customer"
+  ],
+  "node": "r2",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-carbon-table",
+    "ext-stripe-customer"
+  ],
+  "capture": {
+    "key": "reconciliation",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/reconciliation/bad.html",
+        "html_sha256": "f51f61a9a149fc3885cfea774b80aa5595f2d237d8c611113eca8a29936510cc",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 25,
+            "target_box": [
+              917.33,
+              235.72,
+              362.66,
+              208.5
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/reconciliation/bad-1440.png",
+            "sha256": "8d633e570a45654cdcb9c3021cf5329742bcfa99edd657a7a7b3502abac80553",
+            "graph": "knowledge/fixtures/reconciliation/bad-1440.graph.json",
+            "graph_sha256": "9bf651f7c42530ad32f2e8629a9ed5d0cb9123980f22be2416c5f4cd64d9de18",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90975,
+                0.91595,
+                0.96017,
+                0.95717,
+                0.96741,
+                0.98206,
+                0.97996,
+                0.97944,
+                0.96882,
+                0.97603,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078
+              ],
+              "edge_mean": [
+                0.03692,
+                0.02713,
+                0.00063,
+                0.00374,
+                0.01226,
+                0.01289,
+                0.0141,
+                0.00167,
+                0.01133,
+                0.00133,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              1128
+            ],
+            "overflow_x": 0,
+            "node_count": 25,
+            "target_box": [
+              16,
+              645.03,
+              358,
+              208.5
+            ],
+            "screenshot_size": [
+              390,
+              1128
+            ],
+            "screenshot": "knowledge/fixtures/reconciliation/bad-390.png",
+            "sha256": "3d0a274343acb3abd91bd81d18e2ab93d08f3649f271877a6b80e44675782ea9",
+            "graph": "knowledge/fixtures/reconciliation/bad-390.graph.json",
+            "graph_sha256": "06143444011adce798494c12a3b7f8ed35d40c863e93a4622fb4c8e0cd9fd1cf",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.91078,
+                0.93087,
+                0.95465,
+                0.96362,
+                0.94595,
+                0.98662,
+                0.9962,
+                0.9886,
+                0.95366,
+                0.98692,
+                0.99645,
+                0.98876,
+                0.9534,
+                0.98632,
+                0.98897,
+                0.98282
+              ],
+              "edge_mean": [
+                0.05718,
+                0.0386,
+                0.01841,
+                0.0077,
+                0.04193,
+                0.00927,
+                0.00152,
+                0.00271,
+                0.03626,
+                0.01002,
+                0.00139,
+                0.00262,
+                0.03309,
+                0.00439,
+                0.00183,
+                0.00272
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              1128
+            ],
+            "overflow_x": 0,
+            "node_count": 25,
+            "target_box": [
+              16,
+              645.03,
+              288,
+              208.5
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 25,
+            "target_box": [
+              24,
+              435.2,
+              352,
+              208.5
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/reconciliation/good.html",
+        "html_sha256": "457248961210964dee867163c911127814cdd122c0abd235b6e4d1008019ec3b",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 30,
+            "target_box": [
+              160,
+              400.22,
+              1120,
+              61
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/reconciliation/good-1440.png",
+            "sha256": "11eeda4edcc13b7ceacaa9c4f318ad1e2689c25e3930d965ed751e7837f01ec7",
+            "graph": "knowledge/fixtures/reconciliation/good-1440.graph.json",
+            "graph_sha256": "45053f1edb5734d958a98c12302900eb7fcf4b1356bc2d4c68f9c7205d4f77d4",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90726,
+                0.91527,
+                0.96017,
+                0.95717,
+                0.94855,
+                0.93633,
+                0.9306,
+                0.9535,
+                0.95729,
+                0.95435,
+                0.95251,
+                0.95867,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078
+              ],
+              "edge_mean": [
+                0.03885,
+                0.02798,
+                0.00063,
+                0.00374,
+                0.00674,
+                0.01242,
+                0.01914,
+                0.00146,
+                0.00222,
+                0.00357,
+                0.00535,
+                0.0009,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 30,
+            "target_box": [
+              16,
+              360.53,
+              510,
+              61
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/reconciliation/good-390.png",
+            "sha256": "926d1c48a17aa85fb5e6c588a41dae9d61b347a6db3f2e8c33eab60f973a2ea2",
+            "graph": "knowledge/fixtures/reconciliation/good-390.graph.json",
+            "graph_sha256": "cdbc7087a7430c8de73a95bf755424c7f28cb3b6269e5cbb8d663dd7e12a243e",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89361,
+                0.8945,
+                0.93234,
+                0.95013,
+                0.92911,
+                0.90646,
+                0.94035,
+                0.91544,
+                0.9546,
+                0.94923,
+                0.95968,
+                0.95205,
+                0.96078,
+                0.96078,
+                0.96078,
+                0.96078
+              ],
+              "edge_mean": [
+                0.06282,
+                0.05876,
+                0.02828,
+                0.00939,
+                0.02168,
+                0.03865,
+                0.00582,
+                0.03423,
+                0.00702,
+                0.01265,
+                0.0007,
+                0.00973,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 30,
+            "target_box": [
+              16,
+              360.53,
+              510,
+              61
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 30,
+            "target_box": [
+              24,
+              375.2,
+              720,
+              61
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

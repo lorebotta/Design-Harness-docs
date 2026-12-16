@@ -1,0 +1,441 @@
+{
+  "key": "article-measure",
+  "family": "editorial",
+  "title": "Editorial: reading measure",
+  "task": "read-distinct-stories",
+  "tags": [
+    "editorial",
+    "typography",
+    "line-length",
+    "whitespace",
+    "reading"
+  ],
+  "observation": "Il corpo del testo si estende per quasi tutta la larghezza disponibile.",
+  "impact": "Le righe lunghe rendono più difficile tornare all’inizio della successiva.",
+  "change": "Limitare il testo a una misura di lettura, mantenendo visual e titolo con proporzioni distinte.",
+  "retest": "Confrontare la larghezza del blocco a 1440 px; controllare assenza di overflow a 390 px.",
+  "links": [
+    "netflix-queue",
+    "joshibi",
+    "powerhouse"
+  ],
+  "node": "body",
+  "predicate": [
+    "body",
+    "width",
+    "lower"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-netflix-queue",
+    "ext-joshibi",
+    "ext-powerhouse"
+  ],
+  "capture": {
+    "key": "article-measure",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/article-measure/bad.html",
+        "html_sha256": "7350721598d3f5692cc9ee69a82fc167c37e83e8229ba5e874179d4aacc41d8c",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              1138
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              160,
+              223.72,
+              1120,
+              176.97
+            ],
+            "screenshot_size": [
+              1440,
+              1138
+            ],
+            "screenshot": "knowledge/fixtures/article-measure/bad-1440.png",
+            "sha256": "88e56dd3e29030e56fef6b2e4af604de62e991739e0305c0f6760acef6f6053f",
+            "graph": "knowledge/fixtures/article-measure/bad-1440.graph.json",
+            "graph_sha256": "a1c32e17fe8e7a4d7c8fcc80a4f9c5196779d4f3470cf3841d11b2a764ee6268",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90549,
+                0.89859,
+                0.9437,
+                0.94666,
+                0.90341,
+                0.86148,
+                0.83778,
+                0.91119,
+                0.85648,
+                0.65607,
+                0.51911,
+                0.79001,
+                0.73918,
+                0.56653,
+                0.54811,
+                0.71619
+              ],
+              "edge_mean": [
+                0.03969,
+                0.04115,
+                0.00762,
+                0.00605,
+                0.01637,
+                0.02778,
+                0.02968,
+                0.00931,
+                0.0067,
+                0.04869,
+                0.04279,
+                0.01183,
+                0.01485,
+                0.02859,
+                0.03166,
+                0.01432
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              860
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              184.03,
+              358,
+              421.72
+            ],
+            "screenshot_size": [
+              390,
+              860
+            ],
+            "screenshot": "knowledge/fixtures/article-measure/bad-390.png",
+            "sha256": "e7562f8a2c85e7daef1ae517fe79ad78e02d99d301ce6f0f3d85cfc18aea92e6",
+            "graph": "knowledge/fixtures/article-measure/bad-390.graph.json",
+            "graph_sha256": "bf1a74c1dd21c8ba724449c42d85fa4b485e9735f83ddacd97de94cf4145e0f9",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.88251,
+                0.89324,
+                0.90119,
+                0.93766,
+                0.88527,
+                0.87415,
+                0.87298,
+                0.90726,
+                0.8906,
+                0.88942,
+                0.88833,
+                0.91228,
+                0.73362,
+                0.65404,
+                0.58327,
+                0.66742
+              ],
+              "edge_mean": [
+                0.06828,
+                0.05503,
+                0.04789,
+                0.01469,
+                0.06159,
+                0.07408,
+                0.07309,
+                0.04519,
+                0.04975,
+                0.04881,
+                0.04836,
+                0.03037,
+                0.01934,
+                0.04936,
+                0.0503,
+                0.02808
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              940
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              184.03,
+              288,
+              544.09
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              24,
+              198.7,
+              720,
+              238.16
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/article-measure/good.html",
+        "html_sha256": "d4403f497c96728d40dcd3b6173cb3b199a9bbcbf4099bec0ba139a953351340",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              1183
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              432,
+              805.89,
+              576,
+              299.34
+            ],
+            "screenshot_size": [
+              1440,
+              1183
+            ],
+            "screenshot": "knowledge/fixtures/article-measure/good-1440.png",
+            "sha256": "b7c749e9b3e0f4daafc8658a0cf3510b9790825be6d2e73fd352060254fa3329",
+            "graph": "knowledge/fixtures/article-measure/good-1440.graph.json",
+            "graph_sha256": "b98240e57d1c039c05141d393b93f1347cb71609ea36429815ad86b95f2b996a",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.94178,
+                0.89622,
+                0.92393,
+                0.94485,
+                0.92123,
+                0.70089,
+                0.58007,
+                0.89498,
+                0.88431,
+                0.63907,
+                0.63109,
+                0.87345,
+                0.95294,
+                0.91571,
+                0.92404,
+                0.95294
+              ],
+              "edge_mean": [
+                0.00588,
+                0.02699,
+                0.00542,
+                0.00318,
+                0.00296,
+                0.04072,
+                0.04689,
+                0.00563,
+                0.00835,
+                0.03604,
+                0.03677,
+                0.00816,
+                0.0,
+                0.03513,
+                0.02789,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              916
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              438.48,
+              358,
+              421.72
+            ],
+            "screenshot_size": [
+              390,
+              916
+            ],
+            "screenshot": "knowledge/fixtures/article-measure/good-390.png",
+            "sha256": "1a1db08fccdac3036d9801e9aa9d3a1af13295a70a2e4ca967363de243287d42",
+            "graph": "knowledge/fixtures/article-measure/good-390.graph.json",
+            "graph_sha256": "d3102152d17364a8140bc1dd50aa9ac5801b15fd9494d4f786cb2a425fd7640b",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89118,
+                0.90406,
+                0.92545,
+                0.9304,
+                0.74353,
+                0.66803,
+                0.60204,
+                0.68297,
+                0.88707,
+                0.87601,
+                0.87464,
+                0.90865,
+                0.9067,
+                0.9078,
+                0.907,
+                0.9265
+              ],
+              "edge_mean": [
+                0.04976,
+                0.03503,
+                0.01117,
+                0.00961,
+                0.02306,
+                0.05371,
+                0.05047,
+                0.03048,
+                0.06082,
+                0.07333,
+                0.07201,
+                0.04484,
+                0.04612,
+                0.04537,
+                0.04559,
+                0.02736
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              996
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              396.16,
+              288,
+              544.09
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1037
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              96,
+              672.05,
+              576,
+              299.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": [
+      "body",
+      "width",
+      "lower"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "width",
+        "bad": 1120,
+        "good": 576,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "width",
+        "bad": 358,
+        "good": 358,
+        "direction": "lower",
+        "improves": false,
+        "outcome": "equal",
+        "note": "Il viewport limita già la misura del testo; non richiedere ulteriore riduzione."
+      },
+      {
+        "viewport": 320,
+        "metric": "width",
+        "bad": 288,
+        "good": 288,
+        "direction": "lower",
+        "improves": false,
+        "outcome": "equal",
+        "note": "Il viewport limita già la misura del testo; non richiedere ulteriore riduzione."
+      },
+      {
+        "viewport": 768,
+        "metric": "width",
+        "bad": 720,
+        "good": 576,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

@@ -1,0 +1,346 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "document": [
+    1440,
+    900
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "reviewroom Patch 42 Files changed",
+      "box": [
+        160,
+        0,
+        1120,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        1126.28,
+        23.75,
+        153.72,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Review patch 42 settings.ts · line 8 − timeout = 0 + timeout = 3000 Question · line 8 Should a user be able to cancel du",
+      "box": [
+        160,
+        104,
+        1120,
+        382.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Review patch 42",
+      "box": [
+        160,
+        104,
+        1120,
+        65.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "62px",
+        "fontWeight": "650",
+        "lineHeight": "65.72px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "section",
+      "tag": "section",
+      "text": "settings.ts · line 8 − timeout = 0 + timeout = 3000 Question · line 8 Should a user be able to cancel during the timeout",
+      "box": [
+        160,
+        187.72,
+        760,
+        299
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "change",
+      "role": "div",
+      "tag": "div",
+      "text": "settings.ts · line 8 − timeout = 0 + timeout = 3000",
+      "box": [
+        161,
+        188.72,
+        758,
+        131
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(245, 245, 240)",
+        "backgroundColor": "rgb(24, 37, 43)",
+        "padding": "24px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "note",
+      "role": "aside",
+      "tag": "aside",
+      "text": "Question · line 8 Should a user be able to cancel during the timeout? Reply",
+      "box": [
+        161,
+        319.72,
+        758,
+        166
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgb(245, 242, 232)",
+        "padding": "22px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-7",
+      "role": "p",
+      "tag": "p",
+      "text": "Should a user be able to cancel during the timeout?",
+      "box": [
+        183,
+        377.72,
+        640.64,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 45, 56)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "Reply",
+      "box": [
+        183,
+        413.72,
+        83.11,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(63, 80, 105)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "change",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "note",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "note",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "note",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "change",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "change",
+      "to": "note",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "note",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "change",
+      "to": "note",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

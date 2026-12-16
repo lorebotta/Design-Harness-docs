@@ -2,6 +2,8 @@
 
 Caso inventato per testare le specifiche. Nessuna delle schermate o dei risultati qui descritti è stata generata.
 
+[Esercizio visivo collegato](../knowledge/fixtures/photo-agenda/README.md) con orari diversi e collegamenti dimostrativi. Illustra la gerarchia. Per T2 servono ancora navigazione reale e verifica della destinazione.
+
 ## Brief minimo
 
 «Sono un fotografo. Voglio vedere i prossimi servizi e aprire i dati del cliente anche dal telefono.»

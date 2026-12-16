@@ -27,4 +27,10 @@ T5  App redesign           Preserve deep link, filters, data and local edits
 - Run formatting, lint, Rust tests, TS type checks, worker tests, packaged CLI and integration tests. Repeat failed cases after fixes.
 - Approve only tested beta targets without unresolved known blockers. Advanced benchmarks are optional for release.
 
+## Seed integration
+
+The six library families in 37 differ from the five flows above. The content checks in 40 cannot establish that T1–T5 pass.
+
+Test three paths from 19. An authorized comparison records both image IDs. Offline review discloses reduced coverage. A required missing reference prevents PASS. Reject a report that presents a text card as visual proof.
+
 [English index](README.md) · [Originale italiano](../25-test-e-casi-reali.md)

@@ -1,6 +1,6 @@
 # Avvio in una chat nuova
 
-Estrai la cartella `docs/` nella radice di un repository dedicato al motore. Apri **quella radice** in Codex oppure Claude Code. Non serve allegare la conversazione precedente. Scegli un solo agente responsabile delle modifiche alla volta. Il motore potrà in seguito supportare entrambi i provider.
+Clona il repository oppure estrai lo ZIP completo. Mantieni insieme `docs/` e `knowledge/` nella radice del progetto. Apri **quella radice** in Codex oppure Claude Code. Non serve allegare la conversazione precedente. Scegli un solo agente responsabile delle modifiche alla volta. Il motore potrà in seguito supportare entrambi i provider.
 
 ## Primo incarico da incollare
 
@@ -8,7 +8,8 @@ Estrai la cartella `docs/` nella radice di un repository dedicato al motore. Apr
 Realizza in questo repository Design Harness, il software descritto in docs/.
 Il prodotto da costruire è il motore open source. Gli esempi di siti sono casi
 di collaudo. Leggi docs/README.md, poi tutti i documenti numerati, inclusi
-gli esempi XML. Ispeziona il repository e rispetta le modifiche già presenti.
+gli esempi XML e docs/37–40. Importa knowledge/manifest.json e i JSONL
+forniti, preserva diritti, screenshot e grafi; non ricreare il seed. Ispeziona il repository e rispetta le modifiche già presenti.
 
 Procedi direttamente all’implementazione completa della beta secondo il piano
 24. Usa Rust per il nucleo e TypeScript solo per il worker Playwright e il

@@ -1,0 +1,526 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "fieldwork Schedule Clients",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        265.31,
+        10,
+        108.69,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Tuesday, 16 December Next up · 09:30 09:30 M. Rossi Studio 2 · Via del Porto Open 12:15 M. Rossi Outdoor · Piazza Alta O",
+      "box": [
+        16,
+        94,
+        358,
+        527.98
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Tuesday, 16 December",
+      "box": [
+        16,
+        94,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "Next up · 09:30",
+      "box": [
+        16,
+        148.03,
+        358,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-5",
+      "role": "section",
+      "tag": "section",
+      "text": "09:30 M. Rossi Studio 2 · Via del Porto Open 12:15 M. Rossi Outdoor · Piazza Alta Open 16:00 L. Conti Studio 1 · Via del",
+      "box": [
+        16,
+        184.03,
+        358,
+        377.95
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "job0",
+      "role": "div",
+      "tag": "div",
+      "text": "09:30 M. Rossi Studio 2 · Via del Porto Open",
+      "box": [
+        16,
+        184.03,
+        358,
+        125.98
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgb(232, 240, 226)",
+        "padding": "22px 12px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-job0",
+      "role": "a",
+      "tag": "a",
+      "text": "Open 09:30 M. Rossi",
+      "box": [
+        108,
+        263.02,
+        254,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 76, 100)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "job1",
+      "role": "div",
+      "tag": "div",
+      "text": "12:15 M. Rossi Outdoor · Piazza Alta Open",
+      "box": [
+        16,
+        310.02,
+        358,
+        125.98
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "22px 4px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-job1",
+      "role": "a",
+      "tag": "a",
+      "text": "Open 12:15 M. Rossi",
+      "box": [
+        100,
+        389,
+        270,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 76, 100)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "job2",
+      "role": "div",
+      "tag": "div",
+      "text": "16:00 L. Conti Studio 1 · Via del Bosco Open",
+      "box": [
+        16,
+        436,
+        358,
+        125.98
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "22px 4px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-job2",
+      "role": "a",
+      "tag": "a",
+      "text": "Open 16:00 L. Conti",
+      "box": [
+        100,
+        514.98,
+        270,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(36, 76, 100)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-12",
+      "role": "p",
+      "tag": "p",
+      "text": "Today 3 · This week 8 · Completed 12",
+      "box": [
+        16,
+        597.98,
+        358,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(67, 84, 93)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-5",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "job0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "job0",
+      "to": "dom-job0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "job1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "job1",
+      "to": "dom-job1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "job2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "job2",
+      "to": "dom-job2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-12",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "node-5",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "job0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "job0",
+      "to": "dom-job0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-job0",
+      "to": "job1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "job1",
+      "to": "dom-job1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-job1",
+      "to": "job2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "job2",
+      "to": "dom-job2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-job2",
+      "to": "node-12",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-12",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "node-12",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-12",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "job0",
+      "to": "job1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "job0",
+      "to": "job2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "job1",
+      "to": "job2",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

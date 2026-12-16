@@ -1,0 +1,395 @@
+{
+  "key": "empty-recovery",
+  "family": "redesign",
+  "title": "Empty state: recover a filtered list",
+  "task": "recover-empty-state",
+  "tags": [
+    "empty",
+    "state",
+    "filter",
+    "search",
+    "recovery",
+    "redesign"
+  ],
+  "observation": "Il messaggio vuoto non distingue assenza di progetti da un filtro senza risultati.",
+  "impact": "L’utente può pensare che i dati siano persi.",
+  "change": "Mostrare filtro attivo, causa e azione specifica per recuperare i dati.",
+  "retest": "Premere Clear filter nella fixture corretta e verificare che il record riappaia.",
+  "links": [
+    "carbon-empty",
+    "baymard-search"
+  ],
+  "node": "empty",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-carbon-empty",
+    "ext-baymard-search"
+  ],
+  "capture": {
+    "key": "empty-recovery",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/empty-recovery/bad.html",
+        "html_sha256": "488220874724fba31db4751460a094fa30d5e86a91598664d852b0024eaaa15f",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              400,
+              246.72,
+              640,
+              179.77
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/empty-recovery/bad-1440.png",
+            "sha256": "1bc5cb28f087bbfe2329d80fb4f99534a6f94fa8fff6b408ff876efbd7d5f159",
+            "graph": "knowledge/fixtures/empty-recovery/bad-1440.graph.json",
+            "graph_sha256": "e7ecd510938da0faf6a7e74a08c7cca7c334be85929204679204f4d00843c8b2",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92256,
+                0.96998,
+                0.97586,
+                0.97367,
+                0.97647,
+                0.91927,
+                0.93619,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647
+              ],
+              "edge_mean": [
+                0.0415,
+                0.00603,
+                0.00063,
+                0.003,
+                0.0,
+                0.02253,
+                0.00939,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              207.03,
+              358,
+              179.77
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/empty-recovery/bad-390.png",
+            "sha256": "4e4023770e404e35f66f508561d19a0f17e03550b54f81e38302a2264cb06a02",
+            "graph": "knowledge/fixtures/empty-recovery/bad-390.graph.json",
+            "graph_sha256": "feb89d9dcfb00693ad2bb943b4e36ea5e8ff4ab808c04a03012ad2440a09a4b3",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90283,
+                0.93444,
+                0.96472,
+                0.96169,
+                0.91724,
+                0.90085,
+                0.93119,
+                0.94297,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647
+              ],
+              "edge_mean": [
+                0.06632,
+                0.0356,
+                0.00772,
+                0.01183,
+                0.02657,
+                0.03741,
+                0.00627,
+                0.00187,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              207.03,
+              288,
+              179.77
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              64,
+              221.7,
+              640,
+              179.77
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/empty-recovery/good.html",
+        "html_sha256": "91631153579e0462819587d46e02ed460d74c6f113a2feabbfd1eb7d8756d290",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              400,
+              246.72,
+              640,
+              229.77
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/empty-recovery/good-1440.png",
+            "sha256": "df5687041f62bfc41365e665bae26b35130bdb5867c72dec0fc83a6a6d25d9cb",
+            "graph": "knowledge/fixtures/empty-recovery/good-1440.graph.json",
+            "graph_sha256": "2ff08f089c8229ec43888bf284a944f0b27c151bdeb8c432575d978aa23a3dbb",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92256,
+                0.96998,
+                0.97586,
+                0.97367,
+                0.97647,
+                0.85849,
+                0.92961,
+                0.97647,
+                0.97647,
+                0.97168,
+                0.97168,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647
+              ],
+              "edge_mean": [
+                0.0415,
+                0.00603,
+                0.00063,
+                0.003,
+                0.0,
+                0.0457,
+                0.01054,
+                0.0,
+                0.0,
+                0.00076,
+                0.00079,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              16,
+              207.03,
+              358,
+              253.77
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/empty-recovery/good-390.png",
+            "sha256": "8b50ba44b2c697acc1c89015af8633fcb4d3ddfe6771deb1683b58e0f771f46c",
+            "graph": "knowledge/fixtures/empty-recovery/good-390.graph.json",
+            "graph_sha256": "64d2b33edf9044e477c9fae9e9f75b861337617bdb96b65cae9dc96a2218ace0",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90283,
+                0.93444,
+                0.96472,
+                0.96169,
+                0.82686,
+                0.78745,
+                0.88809,
+                0.93032,
+                0.96964,
+                0.96829,
+                0.96789,
+                0.9693,
+                0.97647,
+                0.97647,
+                0.97647,
+                0.97647
+              ],
+              "edge_mean": [
+                0.06632,
+                0.0356,
+                0.00772,
+                0.01183,
+                0.04798,
+                0.06798,
+                0.04032,
+                0.00715,
+                0.00095,
+                0.00098,
+                0.00076,
+                0.0008,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              16,
+              207.03,
+              288,
+              284.95
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              64,
+              221.7,
+              640,
+              229.77
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {
+          "record_restored": true
+        }
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

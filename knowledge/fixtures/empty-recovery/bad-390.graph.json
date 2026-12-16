@@ -1,0 +1,316 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "project cabinet Projects Archive",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        268.33,
+        10,
+        105.67,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Projects Filter: Archived Nothing here Try again later.",
+      "box": [
+        16,
+        94,
+        358,
+        292.8
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Projects",
+      "box": [
+        16,
+        94,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "Filter: Archived",
+      "box": [
+        16,
+        148.03,
+        358,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "empty",
+      "role": "section",
+      "tag": "section",
+      "text": "Nothing here Try again later.",
+      "box": [
+        16,
+        207.03,
+        358,
+        179.77
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgb(236, 239, 232)",
+        "padding": "44px 26px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-6",
+      "role": "h2",
+      "tag": "h2",
+      "text": "Nothing here",
+      "box": [
+        42,
+        254.03,
+        306,
+        31.19
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "26px",
+        "fontWeight": "700",
+        "lineHeight": "31.2px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-7",
+      "role": "p",
+      "tag": "p",
+      "text": "Try again later.",
+      "box": [
+        42,
+        306.8,
+        306,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "empty",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "empty",
+      "to": "node-6",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "empty",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "empty",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "empty",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "empty",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "empty",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

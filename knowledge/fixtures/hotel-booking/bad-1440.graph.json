@@ -1,0 +1,574 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "document": [
+    1440,
+    1117
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "garden rooms Rooms Visit",
+      "box": [
+        160,
+        0,
+        1120,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        1194.36,
+        23.75,
+        85.64,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "section",
+      "tag": "section",
+      "text": "Two nights by the garden. Three rooms, shared courtyard and a quiet place to read. Fictional property.",
+      "box": [
+        160,
+        68,
+        1120,
+        696.41
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "35px 0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "heading",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Two nights by the garden.",
+      "box": [
+        400.83,
+        127,
+        638.34,
+        131.44
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "62px",
+        "fontWeight": "650",
+        "lineHeight": "65.72px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "Three rooms, shared courtyard and a quiet place to read. Fictional property.",
+      "box": [
+        399.67,
+        282.44,
+        640.64,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "visual",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        400,
+        342.44,
+        640,
+        386.97
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-6",
+      "role": "section",
+      "tag": "section",
+      "text": "Arrival Departure Guests 2 1 Check availability",
+      "box": [
+        160,
+        944.41,
+        1120,
+        125
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "booking",
+      "role": "form",
+      "tag": "form",
+      "text": "Arrival Departure Guests 2 1 Check availability",
+      "box": [
+        160,
+        944.41,
+        1120,
+        125
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgb(236, 233, 217)",
+        "padding": "24px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-8",
+      "role": "label",
+      "tag": "label",
+      "text": "Arrival",
+      "box": [
+        184,
+        968.41,
+        286.36,
+        77
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-9",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        184,
+        997.41,
+        286.36,
+        48
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-10",
+      "role": "label",
+      "tag": "label",
+      "text": "Departure",
+      "box": [
+        484.36,
+        968.41,
+        286.38,
+        77
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-11",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        484.36,
+        997.41,
+        286.38,
+        48
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-12",
+      "role": "label",
+      "tag": "label",
+      "text": "Guests 2 1",
+      "box": [
+        784.73,
+        970.41,
+        286.36,
+        75
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-13",
+      "role": "select",
+      "tag": "select",
+      "text": "2 1",
+      "box": [
+        784.73,
+        999.41,
+        286.36,
+        46
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "normal",
+        "color": "rgb(57, 65, 53)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "Check availability",
+      "box": [
+        1085.09,
+        995.41,
+        170.91,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(70, 85, 64)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "visual",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "booking",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "booking",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "booking",
+      "to": "node-10",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "booking",
+      "to": "node-12",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "booking",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "visual",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "booking",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "booking",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "node-10",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-12",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "visual",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "visual",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-10",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-12",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-12",
+      "type": "aligned_top",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

@@ -1,0 +1,424 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "Apply for a studio pass Application",
+      "box": [
+        16,
+        0,
+        358,
+        72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        305.52,
+        10,
+        68.48,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Your details Something went wrong. Full name Email address Continue",
+      "box": [
+        16,
+        98,
+        358,
+        377.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Your details",
+      "box": [
+        16,
+        98,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "error",
+      "role": "div",
+      "tag": "div",
+      "text": "Something went wrong.",
+      "box": [
+        16,
+        152.03,
+        358,
+        64
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(116, 34, 23)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-5",
+      "role": "label",
+      "tag": "label",
+      "text": "Full name",
+      "box": [
+        16,
+        241.03,
+        358,
+        75
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "dom-name",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        16,
+        270.03,
+        358,
+        46
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-7",
+      "role": "label",
+      "tag": "label",
+      "text": "Email address",
+      "box": [
+        16,
+        333.03,
+        358,
+        75
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "dom-mail",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        16,
+        362.03,
+        358,
+        46
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(37, 49, 42)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "Continue",
+      "box": [
+        16,
+        425.03,
+        110.39,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(38, 74, 55)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "error",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-5",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "dom-name",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "dom-mail",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "error",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "error",
+      "to": "node-5",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "dom-name",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-name",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "dom-mail",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-mail",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "error",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "error",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "error",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "error",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

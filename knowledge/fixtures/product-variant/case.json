@@ -1,0 +1,442 @@
+{
+  "key": "product-variant",
+  "family": "commerce",
+  "title": "Product page: keep buying information together",
+  "task": "choose-product-variant",
+  "tags": [
+    "ecommerce",
+    "furniture",
+    "product",
+    "variant",
+    "delivery",
+    "price"
+  ],
+  "observation": "La variante e la CTA sono lontane dal prezzo e dalla disponibilità.",
+  "impact": "L’utente deve ricomporre le informazioni prima di decidere.",
+  "change": "Riunire prezzo, scelta, scorte, consegna e acquisto nel medesimo blocco, vicino al visual.",
+  "retest": "Verificare distanza del prezzo dalla CTA, selezione radio da tastiera; dati e immagine sono illustrativi.",
+  "links": [
+    "baymard-product",
+    "akris",
+    "polaroid-i2"
+  ],
+  "node": "purchase",
+  "predicate": [
+    "purchase",
+    "y",
+    "lower"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-baymard-product",
+    "ext-akris",
+    "ext-polaroid-i2"
+  ],
+  "capture": {
+    "key": "product-variant",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/product-variant/bad.html",
+        "html_sha256": "0bbfc6cc145b3132e4535db8662ced6845e06a3b21863f411b5fde15050896d1",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 16,
+            "target_box": [
+              160,
+              574.5,
+              1120,
+              213
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/product-variant/bad-1440.png",
+            "sha256": "e80cfeca502639730983df846cca5c61321e8fedab8ebf44f70b21e5e594b84a",
+            "graph": "knowledge/fixtures/product-variant/bad-1440.graph.json",
+            "graph_sha256": "259e146bbace381b7cdfa9a90b58854bf8e307daf561765e0508b7fc68dae771",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.80192,
+                0.7166,
+                0.83922,
+                0.89067,
+                0.79802,
+                0.69944,
+                0.90141,
+                0.90588,
+                0.9002,
+                0.90588,
+                0.90588,
+                0.90588,
+                0.84992,
+                0.90506,
+                0.90588,
+                0.90588
+              ],
+              "edge_mean": [
+                0.01721,
+                0.02646,
+                0.04989,
+                0.01143,
+                0.01315,
+                0.0297,
+                0.00449,
+                0.0,
+                0.00572,
+                0.0,
+                0.0,
+                0.0,
+                0.02131,
+                0.00077,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              904
+            ],
+            "overflow_x": 0,
+            "node_count": 16,
+            "target_box": [
+              16,
+              664.83,
+              358,
+              213
+            ],
+            "screenshot_size": [
+              390,
+              904
+            ],
+            "screenshot": "knowledge/fixtures/product-variant/bad-390.png",
+            "sha256": "f5e89b0ceb6d00677bc5a2e95f27b460e5dd6261a75f5e72fccd90aa4f41e775",
+            "graph": "knowledge/fixtures/product-variant/bad-390.graph.json",
+            "graph_sha256": "cc05a79ad140dc337cb6e5ee8636e2867599e446c292bec743fa384933226a31",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.73455,
+                0.70087,
+                0.69707,
+                0.7347,
+                0.81203,
+                0.78658,
+                0.80612,
+                0.85955,
+                0.89698,
+                0.90588,
+                0.90588,
+                0.90588,
+                0.78362,
+                0.80811,
+                0.9008,
+                0.90588
+              ],
+              "edge_mean": [
+                0.02899,
+                0.03126,
+                0.02714,
+                0.01785,
+                0.04748,
+                0.05401,
+                0.03429,
+                0.00657,
+                0.00718,
+                0.0,
+                0.0,
+                0.0,
+                0.04627,
+                0.03803,
+                0.00516,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              862
+            ],
+            "overflow_x": 0,
+            "node_count": 16,
+            "target_box": [
+              16,
+              622.5,
+              288,
+              213
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1147
+            ],
+            "overflow_x": 0,
+            "node_count": 16,
+            "target_box": [
+              24,
+              898.39,
+              720,
+              213
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/product-variant/good.html",
+        "html_sha256": "fd9c7beb8c2c138b241c81d3ded5ad83b29f4800d72e96133252e7e9d809506a",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 15,
+            "target_box": [
+              740,
+              318.94,
+              540,
+              213
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/product-variant/good-1440.png",
+            "sha256": "511e3c0bd6bff735cce20af3c77731b01d338c67cc561609dd53920cc63a48fd",
+            "graph": "knowledge/fixtures/product-variant/good-1440.graph.json",
+            "graph_sha256": "d8c246c9a5e108fb034e2f7ece8ef7d913fe45098980c558493f73c4267e7202",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.86025,
+                0.82953,
+                0.84941,
+                0.89292,
+                0.74726,
+                0.59918,
+                0.88923,
+                0.90588,
+                0.89818,
+                0.89282,
+                0.84952,
+                0.90588,
+                0.90588,
+                0.90588,
+                0.90588,
+                0.90588
+              ],
+              "edge_mean": [
+                0.01122,
+                0.01163,
+                0.04132,
+                0.00974,
+                0.01884,
+                0.04498,
+                0.01581,
+                0.0,
+                0.00128,
+                0.00209,
+                0.0214,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 15,
+            "target_box": [
+              16,
+              517.7,
+              358,
+              213
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/product-variant/good-390.png",
+            "sha256": "a9b9d52b5f21d0a6750c2d0eabc5cd5514bd4a55e4bf0b13c95e14fc79648230",
+            "graph": "knowledge/fixtures/product-variant/good-390.graph.json",
+            "graph_sha256": "b59476751258d97c0114da15ebaa1991e91739ae92390187e0e9e43de51b0b92",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.78107,
+                0.75339,
+                0.74783,
+                0.78528,
+                0.76943,
+                0.72464,
+                0.74192,
+                0.79342,
+                0.86224,
+                0.88783,
+                0.90263,
+                0.90588,
+                0.78711,
+                0.80825,
+                0.90041,
+                0.90588
+              ],
+              "edge_mean": [
+                0.02801,
+                0.02767,
+                0.02598,
+                0.01667,
+                0.03712,
+                0.04876,
+                0.03298,
+                0.00907,
+                0.04366,
+                0.01724,
+                0.00335,
+                0.0,
+                0.03537,
+                0.03239,
+                0.0054,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 15,
+            "target_box": [
+              16,
+              475.38,
+              288,
+              213
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 15,
+            "target_box": [
+              24,
+              753.39,
+              720,
+              213
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {
+          "radio_select": true
+        }
+      }
+    },
+    "predicate": [
+      "purchase",
+      "y",
+      "lower"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "y",
+        "bad": 574.5,
+        "good": 318.94,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "y",
+        "bad": 664.83,
+        "good": 517.7,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 320,
+        "metric": "y",
+        "bad": 622.5,
+        "good": 475.38,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 768,
+        "metric": "y",
+        "bad": 898.39,
+        "good": 753.39,
+        "direction": "lower",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

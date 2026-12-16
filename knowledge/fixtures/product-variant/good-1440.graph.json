@@ -1,0 +1,622 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "document": [
+    1440,
+    900
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "FORM / supply Objects Basket (0)",
+      "box": [
+        160,
+        0,
+        1120,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        1156.44,
+        23.75,
+        123.56,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "section",
+      "tag": "section",
+      "text": "Arc desk lamp Powder-coated steel · 38 cm € 125 Finish Clay Ink In stock · Dispatch in 2–3 days Add to basket",
+      "box": [
+        160,
+        68,
+        1120,
+        463.94
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "35px 0px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "visual",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        160,
+        154.22,
+        540,
+        326.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "heading",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Arc desk lamp",
+      "box": [
+        740,
+        139,
+        540,
+        63.59
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "60px",
+        "fontWeight": "650",
+        "lineHeight": "63.6px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-5",
+      "role": "p",
+      "tag": "p",
+      "text": "Powder-coated steel · 38 cm",
+      "box": [
+        740,
+        220.59,
+        540,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "price",
+      "role": "h2",
+      "tag": "h2",
+      "text": "€ 125",
+      "box": [
+        740,
+        266.17,
+        540,
+        31.19
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "26px",
+        "fontWeight": "700",
+        "lineHeight": "31.2px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "purchase",
+      "role": "div",
+      "tag": "div",
+      "text": "Finish Clay Ink In stock · Dispatch in 2–3 days Add to basket",
+      "box": [
+        740,
+        318.94,
+        540,
+        213
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-8",
+      "role": "p",
+      "tag": "p",
+      "text": "Finish",
+      "box": [
+        740,
+        318.94,
+        540,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-9",
+      "role": "label",
+      "tag": "label",
+      "text": "Clay",
+      "box": [
+        740,
+        354.94,
+        82.55,
+        79
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "12px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-10",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        758,
+        370.94,
+        13,
+        44
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-11",
+      "role": "label",
+      "tag": "label",
+      "text": "Ink",
+      "box": [
+        840.55,
+        354.94,
+        75.03,
+        79
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "12px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-12",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        858.55,
+        370.94,
+        13,
+        44
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-13",
+      "role": "p",
+      "tag": "p",
+      "text": "In stock · Dispatch in 2–3 days",
+      "box": [
+        740,
+        445.94,
+        540,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(52, 43, 37)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "Add to basket",
+      "box": [
+        740,
+        481.94,
+        145.52,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(119, 67, 43)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "visual",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-5",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "price",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "purchase",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "node-9",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "node-10",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "node-11",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-12",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "visual",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "heading",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-5",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "price",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "price",
+      "to": "purchase",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "purchase",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "node-10",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-12",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "price",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "purchase",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "price",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "purchase",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "price",
+      "to": "purchase",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-13",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "node-11",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "node-13",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "primary",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

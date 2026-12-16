@@ -1,8 +1,8 @@
 # Design Harness · Specifiche per la beta
 
-15 dicembre 2026 · Progetto di un motore open source per Codex e Claude Code.
+16 dicembre 2026 · Progetto di un motore open source per Codex e Claude Code.
 
-**Inizia da [00-avvio.md](00-avvio.md)** per il messaggio da incollare nella nuova chat. Questa cartella contiene solo documentazione. Comandi, opzioni ed esempi descrivono il software da realizzare.
+**Inizia da [00-avvio.md](00-avvio.md)** per il messaggio da incollare nella nuova chat. Questa cartella contiene le specifiche. La radice include anche `knowledge/`, biblioteca visiva seed v1 già popolata. Comandi, opzioni ed esempi descrivono il software da realizzare.
 
 La decisione tecnica è Rust per CLI, sessioni, selezione, stato e budget con TypeScript per Playwright. La beta deve funzionare per chi non conosce il design. L’obiettivo è arrivare alla prova sul campo con una pipeline completa. La validazione comparativa estesa viene dopo il rilascio.
 
@@ -69,3 +69,11 @@ La decisione tecnica è Rust per CLI, sessioni, selezione, stato e budget con Ty
 - [34 · Come interpretare le cifre della conversazione](34-giudizio-e-limiti.md)
 - [35 · Esempio guidato per verificare l’intera pipeline](35-esempio-completo.md)
 - [36 · Regole di integrazione tra i moduli](36-contratti-e-invarianti.md)
+
+## Biblioteca visiva ampliata
+
+- [37 · Biblioteca seed](37-biblioteca-visiva.md)
+- [38 · Import e provenienza](38-ingestione-e-provenienza.md)
+- [39 · Fonti e dataset](39-ricerca-fonti-e-dataset.md)
+- [40 · Fixture e calibrazione](40-fixture-e-calibrazione.md)
+- [Galleria su GitHub](../knowledge/GALLERY.md) · [Galleria locale](../knowledge/index.html) · [Guida dati](../knowledge/README.md)

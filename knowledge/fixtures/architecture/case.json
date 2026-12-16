@@ -1,0 +1,439 @@
+{
+  "key": "architecture",
+  "family": "landing",
+  "title": "Architecture: image-led composition",
+  "task": "understand-architecture-project",
+  "tags": [
+    "architecture",
+    "portfolio",
+    "editorial",
+    "negative-space",
+    "photography"
+  ],
+  "observation": "Il soggetto architettonico è ridotto a una miniatura dentro una card e il titolo lo precede in una sezione troppo alta.",
+  "impact": "La scala e la geometria del progetto non determinano l’esperienza.",
+  "change": "Fare del disegno un grande campo compositivo con un blocco testuale distinto e una sola azione.",
+  "retest": "Verificare area del disegno e posizione del titolo; immagine reale necessaria in un sito effettivo.",
+  "links": [
+    "powerhouse",
+    "rare-violins",
+    "yawn-yard"
+  ],
+  "node": "visual",
+  "predicate": [
+    "visual",
+    "width",
+    "higher"
+  ],
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-powerhouse",
+    "ext-rare-violins",
+    "ext-yawn-yard"
+  ],
+  "capture": {
+    "key": "architecture",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/architecture/bad.html",
+        "html_sha256": "e2166f84e0c6e9cd548b1d5a5dfe60639343d5c6830edd97cc889df080f18818",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              571,
+              426.72,
+              298,
+              180.17
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/architecture/bad-1440.png",
+            "sha256": "8532291330b15dcb2597c2d5a54db7c54558bcd78a171fbd8fcd92df6260a3ac",
+            "graph": "knowledge/fixtures/architecture/bad-1440.graph.json",
+            "graph_sha256": "e1d7c299df9820366bc8f67ef7835ab62a870a6b0c526faa7eeb3c30cb9d5309",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89049,
+                0.84798,
+                0.8457,
+                0.89441,
+                0.89804,
+                0.86788,
+                0.86792,
+                0.89804,
+                0.89804,
+                0.83397,
+                0.81357,
+                0.89804,
+                0.89804,
+                0.89782,
+                0.89782,
+                0.89804
+              ],
+              "edge_mean": [
+                0.00625,
+                0.03829,
+                0.0403,
+                0.00393,
+                0.0,
+                0.01304,
+                0.01415,
+                0.0,
+                0.0,
+                0.02704,
+                0.02975,
+                0.0,
+                0.0,
+                0.00012,
+                0.00013,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              46,
+              404.03,
+              298,
+              180.17
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/architecture/bad-390.png",
+            "sha256": "0eb165f1e28e4cf89ee3cb6c48e0a8511e1ad544ea3e2f5ae5a62c970cc2ca1d",
+            "graph": "knowledge/fixtures/architecture/bad-390.graph.json",
+            "graph_sha256": "11c316a9744497d483918efb3fc169456f5e904ae46679dcad99ac072e759756",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.84905,
+                0.83687,
+                0.84255,
+                0.85799,
+                0.90255,
+                0.79776,
+                0.79796,
+                0.90255,
+                0.83239,
+                0.69506,
+                0.63734,
+                0.80964,
+                0.90343,
+                0.90588,
+                0.90588,
+                0.90344
+              ],
+              "edge_mean": [
+                0.04871,
+                0.05494,
+                0.0471,
+                0.0366,
+                0.00347,
+                0.03174,
+                0.03121,
+                0.00363,
+                0.02294,
+                0.05369,
+                0.04989,
+                0.01746,
+                0.00179,
+                0.00215,
+                0.00215,
+                0.00185
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              37,
+              444.06,
+              246,
+              148.73
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 9,
+            "target_box": [
+              235,
+              401.7,
+              298,
+              180.17
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/architecture/good.html",
+        "html_sha256": "161b2c786fe3abc70962a8e3f2f9a04b414bca27480e74640a2a1daeba9baa02",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              160,
+              113,
+              697.48,
+              581.23
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/architecture/good-1440.png",
+            "sha256": "274d4757f9ebdfbd022528e56603808cf7e950b58b9546c8e89e6c8bc63e193f",
+            "graph": "knowledge/fixtures/architecture/good-1440.graph.json",
+            "graph_sha256": "fabcda5aa75efbe9c4ed66e1b30be3818961c7a8d87e7c926acaf1d51d2ad29a",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.88581,
+                0.88836,
+                0.89359,
+                0.89441,
+                0.82963,
+                0.63811,
+                0.78258,
+                0.87965,
+                0.72903,
+                0.60834,
+                0.71291,
+                0.89748,
+                0.89804,
+                0.89804,
+                0.89804,
+                0.89804
+              ],
+              "edge_mean": [
+                0.007,
+                0.00234,
+                0.00172,
+                0.00393,
+                0.00565,
+                0.06033,
+                0.03972,
+                0.0142,
+                0.01231,
+                0.03834,
+                0.03296,
+                0.00054,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              92,
+              358,
+              216.45
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/architecture/good-390.png",
+            "sha256": "a3e82f43bff6611e94be6e0f5d491266442087ece1924d85d44c7c57841288a8",
+            "graph": "knowledge/fixtures/architecture/good-390.graph.json",
+            "graph_sha256": "4ccaf07439d87993da10e17457bbdc7c5c17056c6a6d3fd81446738dfad0f00d",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.83951,
+                0.7943,
+                0.7391,
+                0.80913,
+                0.7308,
+                0.7024,
+                0.69511,
+                0.72079,
+                0.74921,
+                0.80272,
+                0.89027,
+                0.89278,
+                0.89804,
+                0.89804,
+                0.89804,
+                0.89804
+              ],
+              "edge_mean": [
+                0.02243,
+                0.03913,
+                0.03484,
+                0.01814,
+                0.03442,
+                0.04784,
+                0.04245,
+                0.01809,
+                0.0535,
+                0.03326,
+                0.00681,
+                0.00439,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              96,
+              288,
+              174.13
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              24,
+              92,
+              720,
+              435.34
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": [
+      "visual",
+      "width",
+      "higher"
+    ],
+    "browser": "144.0.7559.96",
+    "measurements": [
+      {
+        "viewport": 1440,
+        "metric": "width",
+        "bad": 298,
+        "good": 697.48,
+        "direction": "higher",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 390,
+        "metric": "width",
+        "bad": 298,
+        "good": 358,
+        "direction": "higher",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 320,
+        "metric": "width",
+        "bad": 246,
+        "good": 288,
+        "direction": "higher",
+        "improves": true,
+        "outcome": "improved"
+      },
+      {
+        "viewport": 768,
+        "metric": "width",
+        "bad": 298,
+        "good": 720,
+        "direction": "higher",
+        "improves": true,
+        "outcome": "improved"
+      }
+    ]
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

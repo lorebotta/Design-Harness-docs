@@ -1,0 +1,328 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "STUDIO / QUOTA Work Practice Contact",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        222.8,
+        10,
+        151.2,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "section",
+      "tag": "section",
+      "text": "A house on the slope. Study of light, stone and a courtyard. Fictional project, 2025. View project",
+      "box": [
+        16,
+        68,
+        358,
+        315.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 0px 90px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "heading",
+      "role": "h1",
+      "tag": "h1",
+      "text": "A house on the slope.",
+      "box": [
+        19.97,
+        110,
+        350.06,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "Study of light, stone and a courtyard. Fictional project, 2025.",
+      "box": [
+        16,
+        170.03,
+        358,
+        48
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "View project",
+      "box": [
+        128.2,
+        243.03,
+        133.59,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(51, 63, 56)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-6",
+      "role": "section",
+      "tag": "section",
+      "text": "Courtyard study",
+      "box": [
+        25,
+        383.03,
+        340,
+        270.17
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "20px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "visual",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        46,
+        404.03,
+        298,
+        180.17
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-8",
+      "role": "p",
+      "tag": "p",
+      "text": "Courtyard study",
+      "box": [
+        46,
+        596.2,
+        298,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(48, 47, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "visual",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "primary",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "visual",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "node-8",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

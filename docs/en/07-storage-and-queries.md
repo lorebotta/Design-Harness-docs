@@ -32,6 +32,14 @@ COMMIT;
 SELECT r.id,r.origin,r.role,bm25(ref_fts,3.0,1.0) AS relevance
 FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid
 WHERE ref_fts MATCH :terms AND r.rights IN ('owned','permitted','metadata')
+ AND r.role IN ('direct','cross_domain')
+ORDER BY relevance ASC,r.id ASC LIMIT :n;
+]]></sql_query>
+<sql_query name="counterexamples"><![CDATA[
+SELECT r.id,r.origin,r.role,bm25(ref_fts,3.0,1.0) AS relevance
+FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid
+WHERE ref_fts MATCH :terms AND r.rights IN ('owned','permitted','metadata')
+ AND r.role = 'negative'
 ORDER BY relevance ASC,r.id ASC LIMIT :n;
 ]]></sql_query>
 ```
@@ -48,5 +56,15 @@ WHERE id=:id AND state='running' AND spent<cap RETURNING spent;
 ```
 
 - Inside `BEGIN IMMEDIATE`, if UPDATE returns a row, insert a uniquely keyed `reserved` event. A duplicate rolls back the entire transaction. Commit before starting the external process. Stop if no row returns. Uncertain reservations remain charged until reconciled.
+
+## Without FTS5
+
+Probe the connection before migration 2. On a new database without FTS5, create only the ordinary `refs` table in that transaction and set version 2. Track search capability separately. Never issue MATCH in this mode. When FTS5 becomes available, create the index and triggers together and rebuild from `refs` before enabling search. If an existing index loses FTS5 support, use read-only fallback for references until support returns. Never write through unavailable triggers.
+
+## Seed integration
+
+Import the catalog per [38](38-import-and-provenance.md). Keep stable text IDs in `structure.reference_id` alongside SQLite numeric keys.
+
+Keep the two result sets separate, including during linear fallback. Only the critic receives the labeled counterexamples. A metadata match is a research lead.
 
 [English index](README.md) · [Originale italiano](../07-archivio-e-query.md)

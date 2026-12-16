@@ -26,4 +26,8 @@ Integrate working increments into one beta. Use the first end-to-end slice to te
 
 Create `docs/STATO.md` in the implementation repository with status, files, test command, result and next step per item. Update after every increment. Exclude keys and transcripts. Verify current code before trusting recorded status when resuming.
 
+## Seed integration
+
+In phase 2 import `knowledge/manifest.json` and the six catalogs. Run the tests in [38](38-import-and-provenance.md). Reuse the supplied fixtures. Runtime integration remains to be implemented.
+
 [English index](README.md) · [Originale italiano](../24-piano-di-sviluppo.md)

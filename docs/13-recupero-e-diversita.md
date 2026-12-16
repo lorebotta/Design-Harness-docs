@@ -21,3 +21,7 @@ max_similarity(d, empty) = 0
 - Fermarsi a 3–6 esempi utili, puntando a due diretti, uno trasversale e un controesempio marcato. Deduplicare ripubblicazioni, mantenere ordine stabile per ID. Se non c’è pertinenza sufficiente, esplicitare la lacuna.
 - Esempio. A parità di rilevanza 0,9, due analoghi con somiglianza 0,95 e 0,35 ottengono 0,345 e 0,525. Il secondo aggiunge informazione.
 - Estensione futura, embedding multimodali o UIClip con cache per versione del modello. Prima verificare se migliorano la selezione. Nessuna trasmissione di immagini private a nuovi provider implicita.
+
+## Integrazione seed v1
+
+Il seed di [37](37-biblioteca-visiva.md) contiene schede `external_not_captured`: non entrano nei ranghi visuali o strutturali senza acquisizione. I negativi sono recuperati per criticare, non come concept positivi.

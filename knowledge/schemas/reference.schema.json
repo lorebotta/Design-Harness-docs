@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Design Harness seed reference envelope v1",
+  "type": "object",
+  "required": [
+    "id",
+    "origin",
+    "captured",
+    "digest",
+    "rights",
+    "role",
+    "task",
+    "summary",
+    "structure"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(ext|local)-[a-z0-9-]+$"
+    },
+    "origin": {
+      "type": "string",
+      "minLength": 1
+    },
+    "captured": {
+      "type": "string",
+      "format": "date"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rights": {
+      "enum": [
+        "owned",
+        "permitted",
+        "metadata"
+      ]
+    },
+    "role": {
+      "enum": [
+        "direct",
+        "cross_domain",
+        "negative"
+      ]
+    },
+    "task": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "structure": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "kind",
+        "family",
+        "title",
+        "tags",
+        "quality",
+        "verification",
+        "measurement",
+        "visual_status",
+        "digest_scope"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "enum": [
+            "case_study",
+            "product_documentation",
+            "pattern",
+            "research",
+            "standard",
+            "fixture"
+          ]
+        },
+        "family": {
+          "enum": [
+            "landing",
+            "operate",
+            "commerce",
+            "service",
+            "editorial",
+            "redesign"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "visual_status": {
+          "enum": [
+            "external_not_captured",
+            "captured_local"
+          ]
+        },
+        "observed_graph": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visual_features": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

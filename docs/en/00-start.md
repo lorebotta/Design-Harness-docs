@@ -1,6 +1,6 @@
 # Starting a new chat
 
-Extract the `docs/` folder into the root of a repository dedicated to the engine. Open **that root** in Codex or Claude Code. You can leave the previous conversation behind. Assign changes to one agent at a time. The engine can support both providers later.
+Clone this repository or extract the full archive. Keep `docs/` and `knowledge/` together at the project root. Open **that root** in Codex or Claude Code. You can leave the previous conversation behind. Assign changes to one agent at a time. The engine can support both providers later.
 
 ## Paste this first assignment
 
@@ -8,6 +8,8 @@ Extract the `docs/` folder into the root of a repository dedicated to the engine
 Build Design Harness in this repository as specified in docs/en/.
 The product is the open-source engine. The sample sites are test cases.
 Read docs/en/README.md and all numbered documents, including the XML examples.
+Include 37–40. Import knowledge/manifest.json and the supplied JSONL files.
+Preserve rights, screenshots and graphs. Never regenerate the seed on install.
 Inspect the repository and preserve existing changes.
 
 Proceed directly to full beta implementation following plan 24. Use Rust for

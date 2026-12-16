@@ -1,0 +1,394 @@
+{
+  "key": "science-method",
+  "family": "landing",
+  "title": "Research landing: explanatory visual",
+  "task": "explain-scientific-research",
+  "tags": [
+    "science",
+    "data",
+    "diagram",
+    "motion",
+    "method"
+  ],
+  "observation": "La sequenza del metodo è presentata come tre card indipendenti, senza relazione esplicita.",
+  "impact": "Non si comprende la dipendenza fra misurazione e stima.",
+  "change": "Rappresentare una sequenza reale con connettori e un ordine di lettura.",
+  "retest": "Leggere tre passaggi nell’ordine, anche senza colore o movimento.",
+  "links": [
+    "ctrees",
+    "pienso",
+    "isomorphic"
+  ],
+  "node": "proof",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-ctrees",
+    "ext-pienso",
+    "ext-isomorphic"
+  ],
+  "capture": {
+    "key": "science-method",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/science-method/bad.html",
+        "html_sha256": "c25c4c8b44e26e2917c27577e0e4675ad6e251e53881d1e7ce1ee93e7f8589d5",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              160,
+              405.44,
+              1120,
+              66
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/science-method/bad-1440.png",
+            "sha256": "04d75ab7a9530b3614d67eb5408c018292e4d5e4ba28893ffac80573d5169057",
+            "graph": "knowledge/fixtures/science-method/bad-1440.graph.json",
+            "graph_sha256": "33fb6aa2f2137bfd724b545cb689cf8764753c17eb799fc275bafdbac8d0ea53",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.94007,
+                0.88382,
+                0.88113,
+                0.94262,
+                0.9481,
+                0.87748,
+                0.87842,
+                0.94741,
+                0.94721,
+                0.94872,
+                0.94872,
+                0.94721,
+                0.9451,
+                0.9451,
+                0.9451,
+                0.9451
+              ],
+              "edge_mean": [
+                0.00471,
+                0.04303,
+                0.04601,
+                0.00287,
+                0.00257,
+                0.03761,
+                0.03852,
+                0.00299,
+                0.00076,
+                0.00135,
+                0.00135,
+                0.0008,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              353.06,
+              358,
+              230
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/science-method/bad-390.png",
+            "sha256": "8b3d59290f4602467935aae20a81a53b4b7ebaeb84407fb04a7f9b6503a57efb",
+            "graph": "knowledge/fixtures/science-method/bad-390.graph.json",
+            "graph_sha256": "df08715e596d908c871c40207bc2a14235d5055a1b179b8f4fc2569b3ab50b2f",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89482,
+                0.86593,
+                0.86461,
+                0.90584,
+                0.9458,
+                0.80327,
+                0.8006,
+                0.94539,
+                0.96845,
+                0.9576,
+                0.95685,
+                0.96843,
+                0.9451,
+                0.9451,
+                0.9451,
+                0.9451
+              ],
+              "edge_mean": [
+                0.04509,
+                0.06871,
+                0.06518,
+                0.03583,
+                0.01096,
+                0.05878,
+                0.06245,
+                0.01209,
+                0.0049,
+                0.02026,
+                0.02208,
+                0.00505,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              377.06,
+              288,
+              230
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              24,
+              355.41,
+              720,
+              148
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/science-method/good.html",
+        "html_sha256": "2deaf9a5a3eec3de11849fd94ac854b67961e81c76bc8c0c09f43c774a23a2ae",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              160,
+              477,
+              1120,
+              117
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/science-method/good-1440.png",
+            "sha256": "0bd8383a49cd6b6b6aee61d91bcbb5ad16bcc0caa9f3c376d4bb984b0c94fed4",
+            "graph": "knowledge/fixtures/science-method/good-1440.graph.json",
+            "graph_sha256": "90a94fe1b4d911140c885ce8dc9229162274c800092a6ee9fd68a546f9d7988e",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.91304,
+                0.8952,
+                0.93893,
+                0.94262,
+                0.81999,
+                0.83179,
+                0.93521,
+                0.9451,
+                0.91672,
+                0.90473,
+                0.90728,
+                0.92064,
+                0.9451,
+                0.9451,
+                0.9451,
+                0.9451
+              ],
+              "edge_mean": [
+                0.02167,
+                0.02789,
+                0.00388,
+                0.00287,
+                0.06708,
+                0.0835,
+                0.00846,
+                0.0,
+                0.01115,
+                0.00952,
+                0.00754,
+                0.00842,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              415,
+              358,
+              282
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/science-method/good-390.png",
+            "sha256": "41060c13b92fe3a60457bd5a9f4a8aa8d610da8986d93e59c57074ee470448aa",
+            "graph": "knowledge/fixtures/science-method/good-390.graph.json",
+            "graph_sha256": "5fa3d310394c9ef6fae186adb5a7fd731b476e8ba3e5fa355fc2e0e3689b8c1f",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.89427,
+                0.8983,
+                0.903,
+                0.93308,
+                0.77136,
+                0.7497,
+                0.88516,
+                0.93715,
+                0.8789,
+                0.86466,
+                0.8864,
+                0.89606,
+                0.91179,
+                0.90571,
+                0.91595,
+                0.92459
+              ],
+              "edge_mean": [
+                0.04653,
+                0.03817,
+                0.03343,
+                0.01116,
+                0.06931,
+                0.07849,
+                0.04785,
+                0.00593,
+                0.02074,
+                0.02377,
+                6e-05,
+                0.001,
+                0.01922,
+                0.02365,
+                0.01195,
+                0.00668
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              889
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              16,
+              439,
+              288,
+              282
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 8,
+            "target_box": [
+              24,
+              425.16,
+              720,
+              117
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

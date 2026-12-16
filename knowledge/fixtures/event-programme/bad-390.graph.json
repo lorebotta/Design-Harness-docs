@@ -1,0 +1,598 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "OPEN / ROOM Programme Visit",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        263.67,
+        10,
+        110.33,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Open Room · 17 January 10:00 Material and light Hall A 12:00 Working with paper Hall B 15:30 Open studio Hall A",
+      "box": [
+        16,
+        94,
+        358,
+        557.02
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Open Room · 17 January",
+      "box": [
+        16,
+        94,
+        358,
+        72.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "visual",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        16,
+        184.06,
+        358,
+        216.45
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-5",
+      "role": "section",
+      "tag": "section",
+      "text": "10:00 Material and light Hall A 12:00 Working with paper Hall B 15:30 Open studio Hall A",
+      "box": [
+        16,
+        400.52,
+        358,
+        250.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "event0",
+      "role": "article",
+      "tag": "article",
+      "text": "10:00 Material and light Hall A",
+      "box": [
+        16,
+        400.52,
+        358,
+        83.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-7",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Material and light",
+      "box": [
+        127,
+        419.52,
+        247,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-8",
+      "role": "p",
+      "tag": "p",
+      "text": "Hall A",
+      "box": [
+        127,
+        442.02,
+        247,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "event1",
+      "role": "article",
+      "tag": "article",
+      "text": "12:00 Working with paper Hall B",
+      "box": [
+        16,
+        484.02,
+        358,
+        83.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-10",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Working with paper",
+      "box": [
+        127,
+        503.02,
+        247,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-11",
+      "role": "p",
+      "tag": "p",
+      "text": "Hall B",
+      "box": [
+        127,
+        525.52,
+        247,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "event2",
+      "role": "article",
+      "tag": "article",
+      "text": "15:30 Open studio Hall A",
+      "box": [
+        16,
+        567.52,
+        358,
+        83.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-13",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Open studio",
+      "box": [
+        127,
+        586.52,
+        247,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-14",
+      "role": "p",
+      "tag": "p",
+      "text": "Hall A",
+      "box": [
+        127,
+        609.02,
+        247,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(44, 37, 36)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "visual",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-5",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "event0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event0",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event0",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "event1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event1",
+      "to": "node-10",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event1",
+      "to": "node-11",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "event2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event2",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "event2",
+      "to": "node-14",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "visual",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "node-5",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "event0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "event0",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "event1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "event1",
+      "to": "node-10",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "event2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "event2",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "visual",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "visual",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "event0",
+      "to": "event1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "event0",
+      "to": "event2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "event1",
+      "to": "event2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

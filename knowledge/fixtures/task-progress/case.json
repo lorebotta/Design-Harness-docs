@@ -1,0 +1,393 @@
+{
+  "key": "task-progress",
+  "family": "service",
+  "title": "Service: meaningful progress",
+  "task": "complete-multi-step-task",
+  "tags": [
+    "civic",
+    "task",
+    "list",
+    "progress",
+    "status",
+    "resume"
+  ],
+  "observation": "Il numero di avanzamento è l’unico indicatore e gli step non mostrano stato testuale.",
+  "impact": "Una persona che riprende la pratica non sa cosa manca.",
+  "change": "Mostrare ogni attività con stato, dipendenza e prossimo passo utile.",
+  "retest": "Individuare l’attività mancante senza dipendere dal colore; verificare stato testuale.",
+  "links": [
+    "gov-tasks",
+    "gov-check"
+  ],
+  "node": "tasks",
+  "predicate": null,
+  "source": "original_educational_fixture",
+  "quality": "authored_fixture_not_human_rated",
+  "rights": "owned",
+  "date": "2026-12-16",
+  "related_reference_ids": [
+    "ext-gov-tasks",
+    "ext-gov-check"
+  ],
+  "capture": {
+    "key": "task-progress",
+    "variants": {
+      "bad": {
+        "html": "knowledge/fixtures/task-progress/bad.html",
+        "html_sha256": "008705fad1fe7e25846275907e622b630db2f5e9432b026d9a47a25129443c44",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              380,
+              271.72,
+              680,
+              239.5
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/task-progress/bad-1440.png",
+            "sha256": "f85959879273bc7625e71480f0a8090055c2aef9367dbd759064cb5519d2f9ef",
+            "graph": "knowledge/fixtures/task-progress/bad-1440.graph.json",
+            "graph_sha256": "7e2199ac11f266087c7140dc4a22bd44b43242034f4bb6088e7e81b885f636c2",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.97511,
+                0.91541,
+                0.98355,
+                0.98224,
+                0.98431,
+                0.97321,
+                0.97826,
+                0.98431,
+                0.98431,
+                0.97766,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431
+              ],
+              "edge_mean": [
+                0.00783,
+                0.04771,
+                0.00098,
+                0.00215,
+                0.0,
+                0.0167,
+                0.01108,
+                0.0,
+                0.0,
+                0.0075,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              232.03,
+              358,
+              450
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/task-progress/bad-390.png",
+            "sha256": "0e396818ebc1f2919865ea501e9f0cf0468dd1baff8ecfe10ade5c3c283f1ca5",
+            "graph": "knowledge/fixtures/task-progress/bad-390.graph.json",
+            "graph_sha256": "32789ae8bf3466d385944d5f95381c284cb45af83b32e05a71718a4fe651f808",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.90906,
+                0.91392,
+                0.97984,
+                0.97693,
+                0.96497,
+                0.97438,
+                0.99436,
+                0.99115,
+                0.96912,
+                0.96406,
+                0.98527,
+                0.99064,
+                0.97836,
+                0.97683,
+                0.98701,
+                0.98613
+              ],
+              "edge_mean": [
+                0.07045,
+                0.06006,
+                0.00422,
+                0.00774,
+                0.02716,
+                0.02091,
+                0.00228,
+                0.00346,
+                0.02098,
+                0.02769,
+                0.01126,
+                0.00424,
+                0.00725,
+                0.00955,
+                0.00089,
+                0.00119
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              736
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              16,
+              236.03,
+              288,
+              450
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 10,
+            "target_box": [
+              44,
+              246.7,
+              680,
+              217
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      },
+      "good": {
+        "html": "knowledge/fixtures/task-progress/good.html",
+        "html_sha256": "974550a817545484f3d401a3edc50451aba2e57752fb0454bf1b3e42c38db87a",
+        "captures": [
+          {
+            "viewport": [
+              1440,
+              900
+            ],
+            "document": [
+              1440,
+              900
+            ],
+            "overflow_x": 0,
+            "node_count": 7,
+            "target_box": [
+              380,
+              223.72,
+              680,
+              245
+            ],
+            "screenshot_size": [
+              1440,
+              900
+            ],
+            "screenshot": "knowledge/fixtures/task-progress/good-1440.png",
+            "sha256": "3e57cd74250188852562122c3459bb77004fa55ebeee9ca62944cd54d0452307",
+            "graph": "knowledge/fixtures/task-progress/good-1440.graph.json",
+            "graph_sha256": "a8bafa54710e917d12b11cf2c323ad6ab5a2b414b9200596d205ef7642119222",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.97511,
+                0.91325,
+                0.98309,
+                0.98224,
+                0.98431,
+                0.95806,
+                0.97118,
+                0.98431,
+                0.98431,
+                0.87974,
+                0.98351,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431
+              ],
+              "edge_mean": [
+                0.00783,
+                0.04949,
+                0.00122,
+                0.00215,
+                0.0,
+                0.02406,
+                0.0117,
+                0.0,
+                0.0,
+                0.03093,
+                0.00076,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              390,
+              844
+            ],
+            "document": [
+              390,
+              844
+            ],
+            "overflow_x": 0,
+            "node_count": 7,
+            "target_box": [
+              16,
+              184.03,
+              358,
+              287
+            ],
+            "screenshot_size": [
+              390,
+              844
+            ],
+            "screenshot": "knowledge/fixtures/task-progress/good-390.png",
+            "sha256": "6416224703432ab924c1e6e88c4492526bf711a237935d3d7d2edc274ccbcb02",
+            "graph": "knowledge/fixtures/task-progress/good-390.graph.json",
+            "graph_sha256": "07f872efc4a2130dce1220e6603c0548988587ba60e4393a206d49a5926980f0",
+            "features": {
+              "method": "grayscale-128-grid4-v1",
+              "source": "full_page_screenshot",
+              "luminance_proxy": [
+                0.92698,
+                0.90794,
+                0.978,
+                0.97611,
+                0.91831,
+                0.96854,
+                0.95716,
+                0.97883,
+                0.83494,
+                0.81361,
+                0.86901,
+                0.98064,
+                0.98431,
+                0.98431,
+                0.98431,
+                0.98431
+              ],
+              "edge_mean": [
+                0.05881,
+                0.06766,
+                0.0054,
+                0.00819,
+                0.05772,
+                0.01216,
+                0.02281,
+                0.00438,
+                0.04168,
+                0.04412,
+                0.03471,
+                0.0032,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "viewport": [
+              320,
+              720
+            ],
+            "document": [
+              320,
+              720
+            ],
+            "overflow_x": 0,
+            "node_count": 7,
+            "target_box": [
+              16,
+              188.03,
+              288,
+              308
+            ]
+          },
+          {
+            "viewport": [
+              768,
+              1024
+            ],
+            "document": [
+              768,
+              1024
+            ],
+            "overflow_x": 0,
+            "node_count": 7,
+            "target_box": [
+              44,
+              198.7,
+              680,
+              245
+            ]
+          }
+        ],
+        "errors": [],
+        "functional": {}
+      }
+    },
+    "predicate": null,
+    "browser": "144.0.7559.96",
+    "measurements": []
+  },
+  "scope_limit": "Prototipo isolato; le azioni non esplicitamente provate possono essere statiche o simulate. Non usare come template finale."
+}

@@ -2,6 +2,8 @@
 
 This fictional scenario tests the specifications. All screens and outcomes described here are hypothetical.
 
+[Separate visual exercise](../../knowledge/fixtures/photo-agenda/README.md) with different times and static links. This illustrates hierarchy only. T2 still requires real navigation and a check of the destination.
+
 ## Minimal brief
 
 “I’m a photographer. I want to see upcoming shoots and open client details from my phone too.”

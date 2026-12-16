@@ -1,0 +1,1324 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    844
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "Ledger room Transactions Reports",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        237.47,
+        10,
+        136.53,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Reconciliation 4 transactions · 1 unmatched ID Counterparty Amount Status A-018 North Studio € 1,250.00 Matched A-019 Oa",
+      "box": [
+        16,
+        94,
+        358,
+        389.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Reconciliation",
+      "box": [
+        16,
+        94,
+        358,
+        36.03
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "4 transactions · 1 unmatched",
+      "box": [
+        16,
+        148.03,
+        358,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-5",
+      "role": "table",
+      "tag": "table",
+      "text": "ID Counterparty Amount Status A-018 North Studio € 1,250.00 Matched A-019 Oak Works € 260.00 Review A-020 North Studio €",
+      "box": [
+        16,
+        184.03,
+        510,
+        299
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-6",
+      "role": "th",
+      "tag": "th",
+      "text": "ID",
+      "box": [
+        16,
+        184.03,
+        85.27,
+        54.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "lineHeight": "18px",
+        "color": "rgb(67, 84, 93)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-7",
+      "role": "th",
+      "tag": "th",
+      "text": "Counterparty",
+      "box": [
+        101.27,
+        184.03,
+        153.56,
+        54.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "lineHeight": "18px",
+        "color": "rgb(67, 84, 93)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-8",
+      "role": "th",
+      "tag": "th",
+      "text": "Amount",
+      "box": [
+        254.83,
+        184.03,
+        128.61,
+        54.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "lineHeight": "18px",
+        "color": "rgb(67, 84, 93)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "right"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-9",
+      "role": "th",
+      "tag": "th",
+      "text": "Status",
+      "box": [
+        383.44,
+        184.03,
+        142.56,
+        54.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "12px",
+        "fontWeight": "700",
+        "lineHeight": "18px",
+        "color": "rgb(67, 84, 93)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "r0",
+      "role": "tr",
+      "tag": "tr",
+      "text": "A-018 North Studio € 1,250.00 Matched",
+      "box": [
+        16,
+        238.53,
+        510,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-11",
+      "role": "td",
+      "tag": "td",
+      "text": "A-018",
+      "box": [
+        16,
+        238.53,
+        85.27,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-12",
+      "role": "td",
+      "tag": "td",
+      "text": "North Studio",
+      "box": [
+        101.27,
+        238.53,
+        153.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-13",
+      "role": "td",
+      "tag": "td",
+      "text": "€ 1,250.00",
+      "box": [
+        254.83,
+        238.53,
+        128.61,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "right"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-14",
+      "role": "td",
+      "tag": "td",
+      "text": "Matched",
+      "box": [
+        383.44,
+        238.53,
+        142.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "r1",
+      "role": "tr",
+      "tag": "tr",
+      "text": "A-019 Oak Works € 260.00 Review",
+      "box": [
+        16,
+        299.53,
+        510,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-16",
+      "role": "td",
+      "tag": "td",
+      "text": "A-019",
+      "box": [
+        16,
+        299.53,
+        85.27,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-17",
+      "role": "td",
+      "tag": "td",
+      "text": "Oak Works",
+      "box": [
+        101.27,
+        299.53,
+        153.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-18",
+      "role": "td",
+      "tag": "td",
+      "text": "€ 260.00",
+      "box": [
+        254.83,
+        299.53,
+        128.61,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "right"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-19",
+      "role": "td",
+      "tag": "td",
+      "text": "Review",
+      "box": [
+        383.44,
+        299.53,
+        142.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "r2",
+      "role": "tr",
+      "tag": "tr",
+      "text": "A-020 North Studio € 1,250.00 Unmatched",
+      "box": [
+        16,
+        360.53,
+        510,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgb(243, 231, 210)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-21",
+      "role": "td",
+      "tag": "td",
+      "text": "A-020",
+      "box": [
+        16,
+        360.53,
+        85.27,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-22",
+      "role": "td",
+      "tag": "td",
+      "text": "North Studio",
+      "box": [
+        101.27,
+        360.53,
+        153.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-23",
+      "role": "td",
+      "tag": "td",
+      "text": "€ 1,250.00",
+      "box": [
+        254.83,
+        360.53,
+        128.61,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "right"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-24",
+      "role": "td",
+      "tag": "td",
+      "text": "Unmatched",
+      "box": [
+        383.44,
+        360.53,
+        142.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "r3",
+      "role": "tr",
+      "tag": "tr",
+      "text": "A-021 West Print € 48.00 Matched",
+      "box": [
+        16,
+        421.53,
+        510,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-26",
+      "role": "td",
+      "tag": "td",
+      "text": "A-021",
+      "box": [
+        16,
+        421.53,
+        85.27,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-27",
+      "role": "td",
+      "tag": "td",
+      "text": "West Print",
+      "box": [
+        101.27,
+        421.53,
+        153.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-28",
+      "role": "td",
+      "tag": "td",
+      "text": "€ 48.00",
+      "box": [
+        254.83,
+        421.53,
+        128.61,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "right"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-29",
+      "role": "td",
+      "tag": "td",
+      "text": "Matched",
+      "box": [
+        383.44,
+        421.53,
+        142.56,
+        61
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 35, 42)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 12px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-5",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-6",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-9",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "r0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "node-11",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "node-12",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "node-14",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "r1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "node-16",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "node-17",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "node-18",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "node-19",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "r2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "node-21",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "node-22",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "node-23",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "node-24",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "r3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r3",
+      "to": "node-26",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r3",
+      "to": "node-27",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r3",
+      "to": "node-28",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "r3",
+      "to": "node-29",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "node-5",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-5",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "r0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "node-11",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-12",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-14",
+      "to": "r1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "node-16",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-17",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-17",
+      "to": "node-18",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-18",
+      "to": "node-19",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-19",
+      "to": "r2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "node-21",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-21",
+      "to": "node-22",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-22",
+      "to": "node-23",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-23",
+      "to": "node-24",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-24",
+      "to": "r3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "r3",
+      "to": "node-26",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-26",
+      "to": "node-27",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-27",
+      "to": "node-28",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-28",
+      "to": "node-29",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "node-5",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-8",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-9",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "r0",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-9",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "r1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "r2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "r0",
+      "to": "r3",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "r2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "r1",
+      "to": "r3",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "r2",
+      "to": "r3",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-12",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-13",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "node-14",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-14",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-17",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-18",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-19",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-17",
+      "to": "node-18",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-17",
+      "to": "node-19",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-18",
+      "to": "node-19",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-21",
+      "to": "node-22",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-21",
+      "to": "node-23",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-21",
+      "to": "node-24",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-22",
+      "to": "node-23",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-22",
+      "to": "node-24",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-23",
+      "to": "node-24",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-26",
+      "to": "node-27",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-26",
+      "to": "node-28",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-26",
+      "to": "node-29",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-27",
+      "to": "node-28",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-27",
+      "to": "node-29",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-28",
+      "to": "node-29",
+      "type": "aligned_top",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

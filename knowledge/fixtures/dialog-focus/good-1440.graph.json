@@ -1,0 +1,418 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "document": [
+    1440,
+    900
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "workspace Preferences",
+      "box": [
+        160,
+        0,
+        1120,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        1207.61,
+        23.75,
+        72.39,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Courtyard study Rename Rename project Project name Cancel Save name",
+      "box": [
+        160,
+        104,
+        1120,
+        133.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "dom-project-title",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Courtyard study",
+      "box": [
+        160,
+        104,
+        1120,
+        65.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "62px",
+        "fontWeight": "650",
+        "lineHeight": "65.72px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-open-dialog",
+      "role": "button",
+      "tag": "button",
+      "text": "Rename",
+      "box": [
+        160,
+        187.72,
+        103.83,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(47, 83, 104)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dialog",
+      "role": "dialog",
+      "tag": "dialog",
+      "text": "Rename project Project name Cancel Save name",
+      "box": [
+        485,
+        311.33,
+        470,
+        277.34
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 34, 30)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "28px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-dialog-title",
+      "role": "h2",
+      "tag": "h2",
+      "text": "Rename project",
+      "box": [
+        514,
+        361.91,
+        412,
+        31.19
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "26px",
+        "fontWeight": "700",
+        "lineHeight": "31.2px",
+        "color": "rgb(23, 34, 30)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-7",
+      "role": "label",
+      "tag": "label",
+      "text": "Project name",
+      "box": [
+        514,
+        414.67,
+        412,
+        75
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(23, 34, 30)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "dom-rename-input",
+      "role": "input",
+      "tag": "input",
+      "text": "",
+      "box": [
+        514,
+        443.67,
+        412,
+        46
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(31, 41, 51)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "10px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-cancel",
+      "role": "button",
+      "tag": "button",
+      "text": "Cancel",
+      "box": [
+        700.27,
+        509.67,
+        91.81,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(47, 83, 104)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "dom-save-name",
+      "role": "button",
+      "tag": "button",
+      "text": "Save name",
+      "box": [
+        802.08,
+        509.67,
+        123.92,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(47, 83, 104)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "dom-project-title",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "dom-open-dialog",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "dialog",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "dialog",
+      "to": "dom-dialog-title",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "dialog",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "dom-rename-input",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "dialog",
+      "to": "dom-cancel",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "dialog",
+      "to": "dom-save-name",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "dom-project-title",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-project-title",
+      "to": "dom-open-dialog",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-open-dialog",
+      "to": "dialog",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dialog",
+      "to": "dom-dialog-title",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-dialog-title",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "dom-rename-input",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-rename-input",
+      "to": "dom-cancel",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-cancel",
+      "to": "dom-save-name",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "dom-project-title",
+      "to": "dom-open-dialog",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "dom-dialog-title",
+      "to": "node-7",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "dom-cancel",
+      "to": "dom-save-name",
+      "type": "aligned_top",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

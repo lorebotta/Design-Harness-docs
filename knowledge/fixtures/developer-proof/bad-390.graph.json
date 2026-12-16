@@ -1,0 +1,652 @@
+{
+  "viewport": [
+    390,
+    844
+  ],
+  "document": [
+    390,
+    1233
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "branch / tools Docs Changelog",
+      "box": [
+        16,
+        0,
+        358,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "10px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        266.05,
+        10,
+        107.95,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "section",
+      "tag": "section",
+      "text": "A BETTER WORKFLOW Review a patch before it merges. Inspect changes, leave a line comment and approve a local pull reques",
+      "box": [
+        16,
+        68,
+        358,
+        1139.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "18px 0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "heading",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Review a patch before it merges.",
+      "box": [
+        19.97,
+        126.5,
+        350.06,
+        72.06
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "34px",
+        "fontWeight": "650",
+        "lineHeight": "36.04px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "Inspect changes, leave a line comment and approve a local pull request.",
+      "box": [
+        16,
+        222.56,
+        358,
+        48
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "primary",
+      "role": "button",
+      "tag": "button",
+      "text": "Open patch",
+      "box": [
+        130.2,
+        295.56,
+        129.58,
+        50
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(255, 255, 255)",
+        "backgroundColor": "rgb(36, 73, 96)",
+        "padding": "12px 20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "c0",
+      "role": "div",
+      "tag": "div",
+      "text": "Inspect See the file",
+      "box": [
+        16,
+        369.56,
+        358,
+        149.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-7",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Inspect",
+      "box": [
+        37,
+        408.56,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-8",
+      "role": "p",
+      "tag": "p",
+      "text": "See the file",
+      "box": [
+        37,
+        449.06,
+        316,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "c1",
+      "role": "div",
+      "tag": "div",
+      "text": "Discuss Leave a note",
+      "box": [
+        16,
+        535.06,
+        358,
+        149.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-10",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Discuss",
+      "box": [
+        37,
+        574.06,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-11",
+      "role": "p",
+      "tag": "p",
+      "text": "Leave a note",
+      "box": [
+        37,
+        614.56,
+        316,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "c2",
+      "role": "div",
+      "tag": "div",
+      "text": "Approve Review the change",
+      "box": [
+        16,
+        700.56,
+        358,
+        149.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "20px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-13",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Approve",
+      "box": [
+        37,
+        739.56,
+        316,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-14",
+      "role": "p",
+      "tag": "p",
+      "text": "Review the change",
+      "box": [
+        37,
+        780.06,
+        316,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(20, 40, 50)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "center"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "proof",
+      "role": "div",
+      "tag": "div",
+      "text": "src / parser.ts +2 −1 − return input.trim() + const value = input.trim() + return validate(value) Review note: validate ",
+      "box": [
+        16,
+        960.06,
+        358,
+        229
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(229, 236, 238)",
+        "backgroundColor": "rgb(23, 33, 40)",
+        "padding": "22px",
+        "textAlign": "left"
+      },
+      "source": "dom",
+      "stable_id": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "primary",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "c0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "c1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c1",
+      "to": "node-10",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c1",
+      "to": "node-11",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "c2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c2",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "c2",
+      "to": "node-14",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "proof",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "heading",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "heading",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "primary",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "primary",
+      "to": "c0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "c1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "c1",
+      "to": "node-10",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-11",
+      "to": "c2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "c2",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-14",
+      "to": "proof",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "c0",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "c1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "c2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "c1",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "c2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c0",
+      "to": "proof",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c1",
+      "to": "c2",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c1",
+      "to": "proof",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "c2",
+      "to": "proof",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-10",
+      "to": "node-11",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "node-14",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}

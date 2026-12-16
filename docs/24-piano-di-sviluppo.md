@@ -25,3 +25,7 @@ Procedere per incrementi funzionanti e integrarli nella stessa beta. Il primo pe
 ## Continuità tra chat
 
 Creare `docs/STATO.md` nel repository di implementazione, indicando per ciascun punto esito, file, comando di prova, risultato e prossimo passo. Aggiornarlo dopo ogni incremento. Non inserire chiavi o transcript. Chi riprende deve verificare il codice corrente prima di fidarsi dello stato.
+
+## Integrazione seed v1
+
+Nella fase 2 importare `knowledge/manifest.json` e i sei cataloghi, con test di 38. Le fixture sono già fornite, non generare copie inutili. Il runtime rimane da implementare.

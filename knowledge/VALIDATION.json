@@ -1,0 +1,133 @@
+{
+  "stats": {
+    "reference_records": 90,
+    "external_cards": 54,
+    "fixture_variants": 36,
+    "critique_pairs": 18,
+    "screenshots": 72,
+    "graphs": 72,
+    "captures_including_checks": 144,
+    "corrected_captures_no_horizontal_overflow": 72,
+    "corrected_captures_total": 72,
+    "targeted_interaction_assertions_passed": 10,
+    "targeted_interaction_assertions_total": 10,
+    "comparison_measurements": 48,
+    "comparison_improved": 44,
+    "comparison_equal": 4,
+    "browser": "144.0.7559.96",
+    "external_screenshots": 0,
+    "human_reviews": 0
+  },
+  "schema_records_validated": 90,
+  "fixture_hashes_verified": 36,
+  "screenshot_hashes_verified": 72,
+  "graph_hashes_verified": 72,
+  "graph_node_edge_integrity": true,
+  "sqlite_integrity": "ok",
+  "double_import_count": 90,
+  "fts_query_examples": {
+    "fintech": {
+      "search": [
+        "ext-stripe-customer",
+        "local-reconciliation-good",
+        "ext-mercury"
+      ],
+      "counterexamples": [
+        "local-reconciliation-bad"
+      ]
+    },
+    "checkout": {
+      "search": [
+        "ext-baymard-checkout",
+        "local-checkout-total-good"
+      ],
+      "counterexamples": [
+        "local-checkout-total-bad"
+      ]
+    },
+    "photography": {
+      "search": [
+        "local-photo-agenda-good",
+        "ext-netflix-queue",
+        "ext-rare-violins",
+        "ext-pace",
+        "ext-polaroid-i2",
+        "ext-powerhouse"
+      ],
+      "counterexamples": [
+        "local-photo-agenda-bad",
+        "local-architecture-bad"
+      ]
+    },
+    "typography": {
+      "search": [
+        "ext-netflix-queue",
+        "local-event-programme-good",
+        "ext-pace",
+        "ext-akris",
+        "local-article-measure-good",
+        "ext-mercury"
+      ],
+      "counterexamples": [
+        "local-event-programme-bad",
+        "local-article-measure-bad"
+      ]
+    },
+    "architecture": {
+      "search": [
+        "local-architecture-good",
+        "ext-powerhouse",
+        "ext-path",
+        "ext-alphasense",
+        "ext-one-fukuoka",
+        "ext-joshibi"
+      ],
+      "counterexamples": [
+        "local-architecture-bad"
+      ]
+    },
+    "focus": {
+      "search": [
+        "local-dialog-focus-good",
+        "ext-w3c-dialog",
+        "ext-atlassian-inline"
+      ],
+      "counterexamples": [
+        "local-dialog-focus-bad"
+      ]
+    },
+    "developer": {
+      "search": [
+        "local-diff-review-good",
+        "local-developer-proof-good",
+        "ext-pienso",
+        "ext-github-review",
+        "ext-twelvelabs"
+      ],
+      "counterexamples": [
+        "local-diff-review-bad",
+        "local-developer-proof-bad"
+      ]
+    },
+    "table": {
+      "search": [
+        "ext-carbon-table",
+        "local-reconciliation-good",
+        "ext-notion-views"
+      ],
+      "counterexamples": [
+        "local-reconciliation-bad"
+      ]
+    },
+    "negative-space": {
+      "search": [
+        "local-architecture-good"
+      ],
+      "counterexamples": [
+        "local-architecture-bad"
+      ]
+    }
+  },
+  "missing_markdown_links": [],
+  "scope": "seed and specification only; future runtime and live external pages not tested"
+}

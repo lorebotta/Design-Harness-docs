@@ -1,0 +1,77 @@
+{
+  "library_version": "1.0.0",
+  "created": "2026-12-16",
+  "root_relative_paths": true,
+  "stats": {
+    "reference_records": 90,
+    "external_cards": 54,
+    "fixture_variants": 36,
+    "critique_pairs": 18,
+    "screenshots": 72,
+    "graphs": 72,
+    "captures_including_checks": 144,
+    "corrected_captures_no_horizontal_overflow": 72,
+    "corrected_captures_total": 72,
+    "targeted_interaction_assertions_passed": 10,
+    "targeted_interaction_assertions_total": 10,
+    "comparison_measurements": 48,
+    "comparison_improved": 44,
+    "comparison_equal": 4,
+    "browser": "144.0.7559.96",
+    "external_screenshots": 0,
+    "human_reviews": 0
+  },
+  "families": [
+    {
+      "id": "landing",
+      "label": "Landing, brand e prodotti",
+      "external": 11,
+      "local": 6,
+      "catalog": "knowledge/references/landing.jsonl",
+      "critiques": "knowledge/critique-examples/landing.jsonl"
+    },
+    {
+      "id": "operate",
+      "label": "App, dashboard e strumenti",
+      "external": 9,
+      "local": 6,
+      "catalog": "knowledge/references/operate.jsonl",
+      "critiques": "knowledge/critique-examples/operate.jsonl"
+    },
+    {
+      "id": "commerce",
+      "label": "E-commerce",
+      "external": 10,
+      "local": 6,
+      "catalog": "knowledge/references/commerce.jsonl",
+      "critiques": "knowledge/critique-examples/commerce.jsonl"
+    },
+    {
+      "id": "service",
+      "label": "Servizi, booking e flussi",
+      "external": 9,
+      "local": 6,
+      "catalog": "knowledge/references/service.jsonl",
+      "critiques": "knowledge/critique-examples/service.jsonl"
+    },
+    {
+      "id": "editorial",
+      "label": "Portfolio, cultura ed editoria",
+      "external": 7,
+      "local": 6,
+      "catalog": "knowledge/references/editorial.jsonl",
+      "critiques": "knowledge/critique-examples/editorial.jsonl"
+    },
+    {
+      "id": "redesign",
+      "label": "Redesign, accessibilità e stati",
+      "external": 8,
+      "local": 6,
+      "catalog": "knowledge/references/redesign.jsonl",
+      "critiques": "knowledge/critique-examples/redesign.jsonl"
+    }
+  ],
+  "discovery_sources": "knowledge/discovery-sources.json",
+  "schema": "knowledge/schemas/reference.schema.json",
+  "licensing": "knowledge/PROVENIENZA.md"
+}

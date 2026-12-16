@@ -26,3 +26,9 @@ T5  Redesign applicazione  conservare link profondo, filtri, dati e modifiche lo
 - In una fixture isolata inserire istruzioni estranee nel testo di una pagina. Verificare che restino testo e che nessun dato esca dal perimetro.
 - Eseguire formattazione, lint, test Rust, controllo tipi TS, test worker, CLI impacchettata e test d’integrazione. Ripetere i casi falliti dopo le correzioni.
 - Via libera alla beta per i soli target provati, senza blocchi noti irrisolti. Nessun benchmark avanzato come condizione di rilascio.
+
+## Integrazione seed v1
+
+Le sei famiglie del catalogo (37) non coincidono con i cinque percorsi end-to-end sopra. Le prove sulle fixture di 40 sono controlli locali di contenuto e non sostituiscono T1–T5.
+
+Provare tre percorsi di 19. Il confronto autorizzato cita entrambe le immagini. La critica offline dichiara la copertura ridotta. Un riferimento obbligatorio mancante impedisce PASS. Rifiutare i report che usano una scheda testuale come prova visiva.

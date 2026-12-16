@@ -32,6 +32,8 @@ Inspect screenshots and task first. Compare equivalent content, then check
 behavior. Choose one, declare a tie or reject both. Report up to five issues
 with location, impact, fix and test. Request structural changes where needed.
 Give no credit for complexity, author explanations or build success alone.
+After blind selection, follow 19 for the separate reference comparison.
+Cite both images or record the gap. Justify intentional differences.
 </independent_critic>
 <visual_qa>
 Check version, evidence and flow. Compare with the previous best version.

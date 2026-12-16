@@ -1,0 +1,910 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "document": [
+    1440,
+    900
+  ],
+  "dpr": 1,
+  "nodes": [
+    {
+      "id": "nav",
+      "role": "header",
+      "tag": "header",
+      "text": "paper / object Shop Basket",
+      "box": [
+        160,
+        0,
+        1120,
+        68
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-1",
+      "role": "nav",
+      "tag": "nav",
+      "text": "Main",
+      "box": [
+        1190.03,
+        23.75,
+        89.97,
+        19.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "13px",
+        "fontWeight": "400",
+        "lineHeight": "19.5px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-2",
+      "role": "main",
+      "tag": "main",
+      "text": "Prints 3 prints Size All A4 A3 Sort Featured Price Study A € 24 · A4 Study B € 32 · A3 Study C € 24 · A4",
+      "box": [
+        160,
+        104,
+        1120,
+        556.08
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-3",
+      "role": "h1",
+      "tag": "h1",
+      "text": "Prints",
+      "box": [
+        160,
+        104,
+        1120,
+        65.72
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "62px",
+        "fontWeight": "650",
+        "lineHeight": "65.72px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-4",
+      "role": "p",
+      "tag": "p",
+      "text": "3 prints",
+      "box": [
+        160,
+        187.72,
+        640.64,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "filters",
+      "role": "form",
+      "tag": "form",
+      "text": "Size All A4 A3 Sort Featured Price",
+      "box": [
+        160,
+        229.72,
+        1120,
+        107
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "16px 0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-6",
+      "role": "label",
+      "tag": "label",
+      "text": "Size All A4 A3",
+      "box": [
+        160,
+        246.72,
+        58,
+        73
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-7",
+      "role": "select",
+      "tag": "select",
+      "text": "All A4 A3",
+      "box": [
+        160,
+        275.72,
+        58,
+        44
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "normal",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "8px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-8",
+      "role": "label",
+      "tag": "label",
+      "text": "Sort Featured Price",
+      "box": [
+        238,
+        246.72,
+        106,
+        73
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-9",
+      "role": "select",
+      "tag": "select",
+      "text": "Featured Price",
+      "box": [
+        238,
+        275.72,
+        106,
+        44
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "normal",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgb(255, 255, 255)",
+        "padding": "8px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "p0",
+      "role": "article",
+      "tag": "article",
+      "text": "Study A € 24 · A4",
+      "box": [
+        160,
+        360.72,
+        358.66,
+        299.36
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pimg0",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        160,
+        360.72,
+        358.66,
+        216.86
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-12",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Study A",
+      "box": [
+        160,
+        589.58,
+        358.66,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-13",
+      "role": "p",
+      "tag": "p",
+      "text": "€ 24 · A4",
+      "box": [
+        160,
+        624.08,
+        358.66,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "p1",
+      "role": "article",
+      "tag": "article",
+      "text": "Study B € 32 · A3",
+      "box": [
+        540.66,
+        360.72,
+        358.67,
+        299.36
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pimg1",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        540.66,
+        360.72,
+        358.67,
+        216.86
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-16",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Study B",
+      "box": [
+        540.66,
+        589.58,
+        358.67,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-17",
+      "role": "p",
+      "tag": "p",
+      "text": "€ 32 · A3",
+      "box": [
+        540.66,
+        624.08,
+        358.67,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "p2",
+      "role": "article",
+      "tag": "article",
+      "text": "Study C € 24 · A4",
+      "box": [
+        921.33,
+        360.72,
+        358.66,
+        299.36
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "pimg2",
+      "role": "figure",
+      "tag": "figure",
+      "text": "",
+      "box": [
+        921.33,
+        360.72,
+        358.66,
+        216.86
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": true
+    },
+    {
+      "id": "node-20",
+      "role": "h3",
+      "tag": "h3",
+      "text": "Study C",
+      "box": [
+        921.33,
+        589.58,
+        358.66,
+        22.5
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "18px",
+        "fontWeight": "700",
+        "lineHeight": "22.5px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    },
+    {
+      "id": "node-21",
+      "role": "p",
+      "tag": "p",
+      "text": "€ 24 · A4",
+      "box": [
+        921.33,
+        624.08,
+        358.66,
+        24
+      ],
+      "style": {
+        "fontFamily": "system-ui, -apple-system, sans-serif",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "lineHeight": "24px",
+        "color": "rgb(50, 41, 31)",
+        "backgroundColor": "rgba(0, 0, 0, 0)",
+        "padding": "0px",
+        "textAlign": "start"
+      },
+      "source": "dom",
+      "stable_id": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-4",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "filters",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "filters",
+      "to": "node-6",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "filters",
+      "to": "node-8",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "p0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "pimg0",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "node-12",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "node-13",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "p1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p1",
+      "to": "pimg1",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p1",
+      "to": "node-16",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p1",
+      "to": "node-17",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "p2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p2",
+      "to": "pimg2",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p2",
+      "to": "node-20",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "p2",
+      "to": "node-21",
+      "type": "contains",
+      "confidence": 1
+    },
+    {
+      "from": "nav",
+      "to": "node-1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-1",
+      "to": "node-2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-2",
+      "to": "node-3",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "filters",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "filters",
+      "to": "node-6",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-7",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-7",
+      "to": "node-8",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-8",
+      "to": "node-9",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-9",
+      "to": "p0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "pimg0",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "pimg0",
+      "to": "node-12",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-13",
+      "to": "p1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "p1",
+      "to": "pimg1",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "pimg1",
+      "to": "node-16",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-17",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-17",
+      "to": "p2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "p2",
+      "to": "pimg2",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "pimg2",
+      "to": "node-20",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-20",
+      "to": "node-21",
+      "type": "dom_order",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "node-4",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "filters",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-3",
+      "to": "p0",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "filters",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-4",
+      "to": "p0",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "filters",
+      "to": "p0",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "p1",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "p0",
+      "to": "p2",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "p1",
+      "to": "p2",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "node-6",
+      "to": "node-8",
+      "type": "aligned_top",
+      "confidence": 1
+    },
+    {
+      "from": "pimg0",
+      "to": "node-12",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "pimg0",
+      "to": "node-13",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-12",
+      "to": "node-13",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "pimg1",
+      "to": "node-16",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "pimg1",
+      "to": "node-17",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-16",
+      "to": "node-17",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "pimg2",
+      "to": "node-20",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "pimg2",
+      "to": "node-21",
+      "type": "aligned_left",
+      "confidence": 1
+    },
+    {
+      "from": "node-20",
+      "to": "node-21",
+      "type": "aligned_left",
+      "confidence": 1
+    }
+  ],
+  "measurement": "browser_dom_css_px",
+  "notes": [
+    "DOM order is not accessibility reading order",
+    "Font family is computed CSS, not measured glyph-level fallback",
+    "Background is computed CSS, not composited pixel contrast",
+    "IDs without stable_id are capture-local"
+  ]
+}
