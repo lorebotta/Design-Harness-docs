@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:design-harness:browser-request:1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "run",
+        "timeout_ms",
+        "op",
+        "input"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 120000
+        },
+        "op": {
+          "enum": [
+            "hello",
+            "close"
+          ]
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {}
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "run",
+        "timeout_ms",
+        "op",
+        "input"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 120000
+        },
+        "op": {
+          "enum": [
+            "capture",
+            "inspect",
+            "audit"
+          ]
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate",
+            "route",
+            "origin_id",
+            "viewport",
+            "state",
+            "locale"
+          ],
+          "properties": {
+            "candidate": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^/(?!/)[^\\\\\\u0000-\\u001F]*$",
+              "maxLength": 1300
+            },
+            "origin_id": {
+              "const": "preview1"
+            },
+            "viewport": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "width",
+                "height",
+                "dpr"
+              ],
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 240,
+                  "maximum": 2400
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 240,
+                  "maximum": 1800
+                },
+                "dpr": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              }
+            },
+            "state": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "locale": {
+              "enum": [
+                "it-IT",
+                "en-US"
+              ]
+            },
+            "reduced_motion": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "v",
+        "id",
+        "run",
+        "timeout_ms",
+        "op",
+        "input"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "run": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 120000
+        },
+        "op": {
+          "const": "exercise"
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate",
+            "route",
+            "origin_id",
+            "viewport",
+            "state",
+            "locale",
+            "steps"
+          ],
+          "properties": {
+            "candidate": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "route": {
+              "type": "string",
+              "pattern": "^/(?!/)[^\\\\\\u0000-\\u001F]*$",
+              "maxLength": 1300
+            },
+            "origin_id": {
+              "const": "preview1"
+            },
+            "viewport": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "width",
+                "height",
+                "dpr"
+              ],
+              "properties": {
+                "width": {
+                  "type": "integer",
+                  "minimum": 240,
+                  "maximum": 2400
+                },
+                "height": {
+                  "type": "integer",
+                  "minimum": 240,
+                  "maximum": 1800
+                },
+                "dpr": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              }
+            },
+            "state": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+            },
+            "locale": {
+              "enum": [
+                "it-IT",
+                "en-US"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action",
+                      "role",
+                      "name"
+                    ],
+                    "properties": {
+                      "action": {
+                        "enum": [
+                          "click",
+                          "focus",
+                          "check",
+                          "expectFocus",
+                          "expectVisible",
+                          "expectDisabled"
+                        ]
+                      },
+                      "role": {
+                        "enum": [
+                          "button",
+                          "link",
+                          "textbox",
+                          "heading",
+                          "checkbox",
+                          "radio",
+                          "combobox",
+                          "option",
+                          "alert",
+                          "status",
+                          "dialog",
+                          "tab",
+                          "region",
+                          "main",
+                          "navigation",
+                          "listitem",
+                          "article",
+                          "spinbutton",
+                          "switch",
+                          "menuitem"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action",
+                      "role",
+                      "name",
+                      "value"
+                    ],
+                    "properties": {
+                      "action": {
+                        "enum": [
+                          "fill",
+                          "select",
+                          "expectText",
+                          "expectValue"
+                        ]
+                      },
+                      "role": {
+                        "enum": [
+                          "button",
+                          "link",
+                          "textbox",
+                          "heading",
+                          "checkbox",
+                          "radio",
+                          "combobox",
+                          "option",
+                          "alert",
+                          "status",
+                          "dialog",
+                          "tab",
+                          "region",
+                          "main",
+                          "navigation",
+                          "listitem",
+                          "article",
+                          "spinbutton",
+                          "switch",
+                          "menuitem"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "value": {
+                        "type": "string",
+                        "maxLength": 512
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action",
+                      "value"
+                    ],
+                    "properties": {
+                      "action": {
+                        "const": "expectURL"
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^/(?!/)[^\\\\\\u0000-\\u001F]*$",
+                        "maxLength": 512
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action",
+                      "value"
+                    ],
+                    "properties": {
+                      "action": {
+                        "const": "press"
+                      },
+                      "value": {
+                        "enum": [
+                          "Tab",
+                          "Shift+Tab",
+                          "Enter",
+                          "Escape",
+                          "ArrowDown",
+                          "ArrowUp",
+                          "ArrowLeft",
+                          "ArrowRight",
+                          "Space",
+                          "Home",
+                          "End"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "action"
+                    ],
+                    "properties": {
+                      "action": {
+                        "const": "back"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "reduced_motion": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

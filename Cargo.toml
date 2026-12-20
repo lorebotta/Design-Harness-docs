@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["crates/cli", "crates/core", "crates/store", "crates/providers", "crates/design", "crates/runtime"]
+[workspace.package]
+version = "0.1.0-beta.1"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+rusqlite = { version = "0.38", features = ["bundled","backup"] }
+tempfile = "3"
+uuid = { version = "1", features = ["v4","serde"] }
+[profile.dev]
+debug = 0
+incremental = false
+[profile.test]
+debug = 0
+incremental = false

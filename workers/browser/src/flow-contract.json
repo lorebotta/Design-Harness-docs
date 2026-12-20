@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "max_steps": 40,
+  "max_name_units": 200,
+  "max_value_units": 512,
+  "max_route_units": 1300,
+  "roles": ["button", "link", "textbox", "heading", "checkbox", "radio", "combobox", "option", "alert", "status", "dialog", "tab", "region", "main", "navigation", "listitem", "article", "spinbutton", "switch", "menuitem"],
+  "keys": ["Tab", "Shift+Tab", "Enter", "Escape", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Space", "Home", "End"],
+  "forms": [
+    { "actions": ["click", "focus", "check", "expectVisible", "expectDisabled", "expectFocus"], "target": true, "value": "none" },
+    { "actions": ["fill", "select", "expectText", "expectValue"], "target": true, "value": "text" },
+    { "actions": ["back"], "target": false, "value": "none" },
+    { "actions": ["press"], "target": false, "value": "key" },
+    { "actions": ["expectURL"], "target": false, "value": "local_route" }
+  ]
+}

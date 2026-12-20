@@ -1,0 +1,2 @@
+# Visual QA v1
+Verify that each finding cites the exact run, candidate, snapshot, route, state, viewport and evidence. Describe location, observed consequence, severity, correction and retest. Distinguish technical defects from taste. Preserve earlier evidence; never silently advance the baseline. Failure to observe a required check is OPEN, not success. Report the winning and rejected alternatives and unresolved limitations in ordinary language. The local coordinator computes the final verdict, not this role.

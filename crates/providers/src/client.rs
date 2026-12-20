@@ -1,0 +1,651 @@
+use super::*;
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use serde_json::json;
+use std::{
+    ffi::OsString,
+    io::{Read, Write},
+    process::{Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+};
+const CAP: usize = 4 * 1024 * 1024;
+/// Avoid resolving an executable relative to a project-controlled cwd or
+/// invoking a shell or .cmd shim. PATH must come from the trusted launcher.
+pub(super) fn resolve(name: &str) -> Option<PathBuf> {
+    let paths = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&paths).filter(|p| p.is_absolute()) {
+        let p = dir.join(if cfg!(windows) {
+            format!("{name}.exe")
+        } else {
+            name.into()
+        });
+        let Ok(m) = std::fs::metadata(&p) else {
+            continue;
+        };
+        if !m.is_file() {
+            continue;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if m.permissions().mode() & 0o111 == 0 {
+                continue;
+            }
+        }
+        if let Ok(p) = p.canonicalize() {
+            return Some(p);
+        }
+    }
+    None
+}
+fn named(q: &ProviderRequest) -> &'static str {
+    if q.provider == Provider::Codex {
+        "codex"
+    } else {
+        "claude"
+    }
+}
+pub(super) fn generate(
+    q: &ProviderRequest,
+    img: &[Image],
+    c: &CancelToken,
+    d: Instant,
+) -> R<(Value, Usage)> {
+    let program = resolve(named(q))
+        .ok_or_else(|| err("CLI_MISSING", "Installa la CLI ufficiale scelta e riprova."))?;
+    using(&program, q, img, c, d)
+}
+fn using(
+    program: &Path,
+    q: &ProviderRequest,
+    img: &[Image],
+    c: &CancelToken,
+    d: Instant,
+) -> R<(Value, Usage)> {
+    // Private, ephemeral and outside the target checkout. No inherited project
+    // hooks, MCP configuration, docs, or transcripts belong in a blind review.
+    let temp = tempfile::Builder::new()
+        .prefix("design-harness-role-")
+        .tempdir()
+        .map_err(|_| err("STAGING_FAILED", "Cartella temporanea non disponibile."))?;
+    let cwd = temp.path();
+    let mut args = vec![];
+    let input;
+    if q.provider == Provider::Codex {
+        let schema = cwd.join("output.schema.json");
+        std::fs::write(&schema, q.schema.to_string()).map_err(|_| {
+            err(
+                "STAGING_FAILED",
+                "Impossibile scrivere lo schema temporaneo.",
+            )
+        })?;
+        args.extend(strings(&[
+            "exec",
+            "--ignore-user-config",
+            "--ignore-rules",
+            "--ephemeral",
+            "--skip-git-repo-check",
+            "--sandbox",
+            "read-only",
+            "--json",
+            "-c",
+            "forced_login_method=\"chatgpt\"",
+            "-c",
+            "approval_policy=\"never\"",
+            "-c",
+            "web_search=\"disabled\"",
+            "-c",
+            "features.shell_tool=false",
+            "-c",
+            "features.view_image=false",
+            "-c",
+            "features.skill_mcp_dependency_install=false",
+            "-c",
+            "mcp_servers={}",
+            "--output-schema",
+        ]));
+        args.push(schema.into_os_string());
+        for (i, x) in img.iter().enumerate() {
+            let f = cwd.join(format!("evidence-{i}.{}", x.ext));
+            std::fs::write(&f, &x.bytes)
+                .map_err(|_| err("STAGING_FAILED", "Impossibile preparare la prova visiva."))?;
+            args.push("-i".into());
+            args.push(f.into_os_string())
+        }
+        if let Some(model) = &q.model {
+            args.push("--model".into());
+            args.push(model.into())
+        }
+        args.push("-".into());
+        input = q.prompt.as_bytes().to_vec();
+    } else {
+        let status = run(program, &strings(&["auth", "status"]), &[], cwd, c, d)?;
+        if !status.0.success() {
+            return Err(err(
+                "AUTH_REQUIRED",
+                "Accedi tu a Claude Code tramite la CLI ufficiale.",
+            ));
+        }
+        let signed: Value = serde_json::from_slice(&status.1).map_err(|_| {
+            err(
+                "AUTH_METHOD_UNVERIFIED",
+                "Questa CLI non dichiara il metodo di accesso; aggiornarla prima di procedere.",
+            )
+        })?;
+        if signed.get("loggedIn") == Some(&Value::Bool(false)) || signed["authMethod"] == "none" {
+            return Err(err("AUTH_REQUIRED", "Accedi dalla CLI ufficiale."));
+        }
+        if signed["authMethod"] != "claude.ai" {
+            return Err(err(
+                "AUTH_METHOD_UNVERIFIED",
+                "È richiesto l’accesso personale dall’app Claude Code; nessun passaggio automatico a crediti API.",
+            ));
+        }
+        args.extend(strings(&[
+            "-p",
+            "--permission-mode",
+            "dontAsk",
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--mcp-config",
+            "{\"mcpServers\":{}}",
+            "--setting-sources",
+            "",
+            "--settings",
+            "{\"disableAllHooks\":true}",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--max-turns",
+            "2",
+            "--json-schema",
+        ]));
+        args.push(q.schema.to_string().into());
+        if let Some(model) = &q.model {
+            args.push("--model".into());
+            args.push(model.into())
+        }
+        if img.is_empty() {
+            args.extend(strings(&["--output-format", "json"]));
+            input = q.prompt.as_bytes().to_vec()
+        } else {
+            args.extend(strings(&[
+                "--input-format",
+                "stream-json",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+            ]));
+            let mut blocks = vec![json!({"type":"text","text":q.prompt})];
+            for x in img {
+                blocks.push(json!({"type":"image","source":{"type":"base64","media_type":x.mime,"data":STANDARD.encode(&x.bytes)}}))
+            }
+            input = format!(
+                "{}\n",
+                json!({"type":"user","message":{"role":"user","content":blocks}})
+            )
+            .into_bytes();
+        }
+    }
+    let (rc, stdout, stderr) = run(program, &args, &input, cwd, c, d)?;
+    if !rc.success() {
+        return Err(classify(&stderr, &stdout));
+    }
+    if q.provider == Provider::Codex {
+        codex_response(&stdout)
+    } else {
+        claude_response(&stdout, !img.is_empty())
+    }
+}
+fn strings(args: &[&str]) -> Vec<OsString> {
+    args.iter().map(OsString::from).collect()
+}
+fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
+    // Never return raw logs: they may hold prompts, emails, paths or account data.
+    let s = format!(
+        "{} {}",
+        String::from_utf8_lossy(stderr),
+        String::from_utf8_lossy(stdout)
+    )
+    .to_lowercase();
+    if [
+        "429",
+        "rate_limit",
+        "rate limit",
+        "quota",
+        "usage limit",
+        "insufficient credits",
+    ]
+    .iter()
+    .any(|w| s.contains(w))
+    {
+        err(
+            "QUOTA_EXHAUSTED",
+            "Limite del provider raggiunto: nessun fallback a pagamento.",
+        )
+    } else if [
+        "401",
+        "unauthorized",
+        "not logged in",
+        "not authenticated",
+        "login required",
+        "sign in",
+        "authentication",
+    ]
+    .iter()
+    .any(|w| s.contains(w))
+    {
+        err(
+            "AUTH_REQUIRED",
+            "Accedi dalla CLI ufficiale; non inviare credenziali a Design Harness.",
+        )
+    } else if [
+        "unknown option",
+        "unexpected argument",
+        "unknown argument",
+        "unrecognized option",
+    ]
+    .iter()
+    .any(|w| s.contains(w))
+    {
+        err(
+            "CLI_INCOMPATIBLE",
+            "La versione installata non supporta i parametri richiesti.",
+        )
+    } else if ["503", "temporarily unavailable", "connection reset"]
+        .iter()
+        .any(|w| s.contains(w))
+    {
+        err(
+            "PROVIDER_TRANSIENT",
+            "Il servizio non è temporaneamente disponibile.",
+        )
+    } else {
+        err("PROVIDER_ERROR", "Il provider ha rifiutato l’operazione.")
+    }
+}
+fn bad() -> ProviderError {
+    err("PROTOCOL_ERROR", "Risposta CLI incompleta o incompatibile.")
+}
+fn decode(bytes: &[u8]) -> R<Value> {
+    serde_json::from_slice(bytes).map_err(|_| bad())
+}
+fn codex_response(bytes: &[u8]) -> R<(Value, Usage)> {
+    let mut last = None;
+    let mut completed = false;
+    let mut usage = Usage::default();
+    for line in bytes
+        .split(|&b| b == b'\n')
+        .filter(|l| !l.iter().all(u8::is_ascii_whitespace))
+    {
+        let event = decode(line)?;
+        if completed {
+            return Err(bad());
+        }
+        match event["type"].as_str() {
+            Some("turn.failed" | "error") => return Err(classify(&[], line)),
+            Some("item.completed")
+                if event.pointer("/item/type") == Some(&json!("agent_message")) =>
+            {
+                last = Some(
+                    event
+                        .pointer("/item/text")
+                        .and_then(Value::as_str)
+                        .ok_or_else(bad)?
+                        .to_owned(),
+                );
+            }
+            Some("turn.completed") => {
+                completed = true;
+                usage.input_tokens = event.pointer("/usage/input_tokens").and_then(Value::as_u64);
+                usage.output_tokens = event
+                    .pointer("/usage/output_tokens")
+                    .and_then(Value::as_u64);
+            }
+            Some(_) => {}
+            None => return Err(bad()),
+        }
+    }
+    if !completed {
+        return Err(bad());
+    }
+    let text = last.ok_or_else(bad)?;
+    Ok((
+        serde_json::from_str(&text)
+            .map_err(|_| err("OUTPUT_SCHEMA_INVALID", "Testo finale non JSON."))?,
+        usage,
+    ))
+}
+fn claude_response(bytes: &[u8], stream: bool) -> R<(Value, Usage)> {
+    let v = if stream {
+        let mut result = None;
+        for line in bytes
+            .split(|&b| b == b'\n')
+            .filter(|l| !l.iter().all(u8::is_ascii_whitespace))
+        {
+            let v = decode(line)?;
+            if v["type"] == "result" && result.replace(v).is_some() {
+                return Err(bad());
+            }
+        }
+        result.ok_or_else(bad)?
+    } else {
+        decode(bytes)?
+    };
+    if v["type"] != "result" {
+        return Err(bad());
+    }
+    if v["is_error"] == true || v["subtype"] != "success" {
+        return Err(classify(&[], &v.to_string().into_bytes()));
+    }
+    let out = v
+        .get("structured_output")
+        .ok_or_else(|| err("OUTPUT_SCHEMA_INVALID", "Risposta strutturata mancante."))?
+        .clone();
+    Ok((
+        out,
+        Usage {
+            input_tokens: v.pointer("/usage/input_tokens").and_then(Value::as_u64),
+            output_tokens: v.pointer("/usage/output_tokens").and_then(Value::as_u64),
+            cost_known: false,
+        },
+    ))
+}
+fn drain(mut pipe: impl Read, flag: Arc<AtomicBool>) -> Vec<u8> {
+    let mut out = vec![];
+    let mut buf = [0; 8192];
+    loop {
+        match pipe.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => {
+                if out.len() + n > CAP {
+                    flag.store(true, Ordering::SeqCst);
+                    break;
+                }
+                out.extend_from_slice(&buf[..n]);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => {
+                flag.store(true, Ordering::SeqCst);
+                break;
+            }
+        }
+    }
+    out
+}
+#[cfg(unix)]
+fn run(
+    program: &Path,
+    args: &[OsString],
+    input: &[u8],
+    cwd: &Path,
+    c: &CancelToken,
+    d: Instant,
+) -> R<(std::process::ExitStatus, Vec<u8>, Vec<u8>)> {
+    use std::os::unix::process::CommandExt;
+    tick(c, d)?;
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .current_dir(cwd)
+        .env_clear()
+        .env("LC_ALL", "C")
+        .env("NO_COLOR", "1");
+    // Auth is intentionally retained only through official CLI-owned storage.
+    // No API keys, base URLs, proxy settings, agent plugins, tokens or SSH agent
+    // are copied. The CLI alone owns sign-in, tokens and token refresh.
+    for k in [
+        "PATH",
+        "HOME",
+        "TMPDIR",
+        "XDG_RUNTIME_DIR",
+        "DBUS_SESSION_BUS_ADDRESS",
+        "SYSTEMROOT",
+    ] {
+        if let Some(v) = std::env::var_os(k) {
+            cmd.env(k, v);
+        }
+    }
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .process_group(0);
+    // A freshly installed executable can briefly be ETXTBSY. No child was
+    // created on this OS error, so a single start retry cannot duplicate a call.
+    let mut child = match cmd.spawn() {
+        Ok(child) => child,
+        Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => {
+            thread::sleep(Duration::from_millis(25));
+            tick(c, d)?;
+            cmd.spawn()
+                .map_err(|_| err("CLI_START_FAILED", "Avvio della CLI non riuscito."))?
+        }
+        Err(_) => return Err(err("CLI_START_FAILED", "Avvio della CLI non riuscito.")),
+    };
+    let pid = child.id() as i32;
+    let limit = Arc::new(AtomicBool::new(false));
+    let o = child.stdout.take().unwrap();
+    let e = child.stderr.take().unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let data = input.to_vec();
+    thread::scope(|s| {
+        let so = s.spawn(|| drain(o, limit.clone()));
+        let se = s.spawn(|| drain(e, limit.clone()));
+        let si = s.spawn(move || stdin.write_all(&data));
+        let end = loop {
+            if let Err(e) = tick(c, d) {
+                break Err(e);
+            }
+            if limit.load(Ordering::SeqCst) {
+                break Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+            }
+            match child.try_wait() {
+                Ok(Some(st)) => break Ok(st),
+                Ok(None) => thread::sleep(Duration::from_millis(12)),
+                Err(_) => break Err(bad()),
+            }
+        };
+        // Kill any descendants that retained a pipe even if the parent exited.
+        // SAFETY: this PID is the new process group explicitly requested above.
+        unsafe {
+            libc::kill(-pid, libc::SIGKILL);
+        }
+        let _ = child.wait();
+        let write_ok = si.join().map_err(|_| bad())?;
+        let stdout = so.join().map_err(|_| bad())?;
+        let stderr = se.join().map_err(|_| bad())?;
+        let status = end?;
+        if limit.load(Ordering::SeqCst) {
+            return Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+        }
+        if status.success() && write_ok.is_err() {
+            return Err(bad());
+        }
+        Ok((status, stdout, stderr))
+    })
+}
+#[cfg(not(unix))]
+fn run(
+    _program: &Path,
+    _args: &[OsString],
+    _input: &[u8],
+    _cwd: &Path,
+    _c: &CancelToken,
+    _d: Instant,
+) -> R<(std::process::ExitStatus, Vec<u8>, Vec<u8>)> {
+    Err(err(
+        "PLATFORM_UNVERIFIED",
+        "Le CLI remote su questo sistema restano disattivate finché l’arresto dell’intero albero di processi non è verificato.",
+    ))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn final_only() {
+        let v=b"{\"type\":\"item.completed\",\"item\":{\"type\":\"agent_message\",\"text\":\"{\\\"ok\\\":true}\"}}\n{\"type\":\"turn.completed\",\"usage\":{\"output_tokens\":1}}\n";
+        assert_eq!(codex_response(v).unwrap().0["ok"], true);
+        assert!(codex_response(&v[..40]).is_err());
+        assert!(codex_response(b"{\"type\":\"turn.failed\",\"error\":\"429\"}\n").is_err());
+        assert!(
+            claude_response(
+                b"{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"{}\"}",
+                false
+            )
+            .is_err()
+        );
+    }
+}
+
+#[cfg(all(test, unix))]
+mod executable_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    fn fixture(src: &str) -> (tempfile::TempDir, PathBuf) {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("official-client-fixture");
+        std::fs::write(&p, format!("#!/bin/sh\nset -eu\n{src}\n")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o700)).unwrap();
+        (d, p)
+    }
+    #[test]
+    fn codex_contract_argv_and_stdin() {
+        let (_d, p) = fixture(
+            r#"test "$1" = exec
+test -z "${OPENAI_API_KEY:-}"
+test ! -e .git
+case " $* " in *" --sandbox read-only "*) ;; *) exit 11;; esac
+arg=; for val in "$@"; do if [ "$arg" = --output-schema ]; then test -f "$val"; grep -q required "$val"; fi; arg="$val"; done
+p=$(cat); test "$p" = 'Titolo; $(not-a-command) "reale"'
+printf '%s\n' '{"type":"item.completed","item":{"type":"agent_message","text":"{\"title\":\"Fatto\"}"}}' '{"type":"turn.completed","usage":{"input_tokens":8,"output_tokens":2}}'"#,
+        );
+        let q = ProviderRequest::new(
+            Provider::Codex,
+            r#"Titolo; $(not-a-command) "reale""#,
+            json!({"type":"object","required":["title"]}),
+        );
+        let (v, u) = using(
+            &p,
+            &q,
+            &[],
+            &Default::default(),
+            Instant::now() + Duration::from_secs(3),
+        )
+        .unwrap();
+        assert_eq!(v["title"], "Fatto");
+        assert_eq!(u.input_tokens, Some(8));
+    }
+    #[test]
+    fn claude_subscription_result_not_intermediate_log() {
+        let (_d, p) = fixture(
+            r#"if [ "$1" = auth ]; then printf '%s\n' '{"loggedIn":true,"authMethod":"claude.ai"}'; exit; fi
+test "$1" = -p; case " $* " in *" --no-session-persistence "*) ;; *) exit 22;; esac
+test "$(cat)" = 'Test italiano'; printf '%s\n' '{"type":"result","subtype":"success","result":"DONOTUSE","structured_output":{"text":"ok"},"usage":{"output_tokens":4}}'"#,
+        );
+        let q = ProviderRequest::new(Provider::Claude, "Test italiano", json!({}));
+        let (v, u) = using(
+            &p,
+            &q,
+            &[],
+            &Default::default(),
+            Instant::now() + Duration::from_secs(2),
+        )
+        .unwrap();
+        assert_eq!(v["text"], "ok");
+        assert_eq!(u.output_tokens, Some(4));
+    }
+    #[test]
+    fn refuse_cli_key_instead_of_switching_billing() {
+        let (_d, p) = fixture(
+            r#"if [ "$1" = auth ]; then echo '{"loggedIn":true,"authMethod":"api_key"}'; else exit 112; fi"#,
+        );
+        let q = ProviderRequest::new(Provider::Claude, "brief", json!({}));
+        assert_eq!(
+            using(
+                &p,
+                &q,
+                &[],
+                &Default::default(),
+                Instant::now() + Duration::from_secs(1)
+            )
+            .unwrap_err()
+            .code,
+            "AUTH_METHOD_UNVERIFIED"
+        );
+    }
+    #[test]
+    fn classify_quota_and_hide_logs() {
+        let (_d, p) = fixture("cat >/dev/null; echo '429 PRIVATE-CONTENT' >&2; exit 2");
+        let q = ProviderRequest::new(Provider::Codex, "brief", json!({}));
+        let e = using(
+            &p,
+            &q,
+            &[],
+            &Default::default(),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .unwrap_err();
+        assert_eq!(e.code, "QUOTA_EXHAUSTED");
+        assert!(!e.to_string().contains("PRIVATE"));
+    }
+    #[test]
+    fn deadline_kills_process_tree_and_cancellation_returns() {
+        let (_d, p) = fixture("sleep 20 & wait");
+        let q = ProviderRequest::new(Provider::Codex, "brief", json!({}));
+        let t = Instant::now();
+        assert_eq!(
+            using(
+                &p,
+                &q,
+                &[],
+                &Default::default(),
+                t + Duration::from_millis(100)
+            )
+            .unwrap_err()
+            .code,
+            "PROVIDER_TIMEOUT"
+        );
+        assert!(t.elapsed() < Duration::from_secs(2));
+        let c = CancelToken::default();
+        let w = c.clone();
+        let trigger = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(100));
+            w.cancel();
+        });
+        assert_eq!(
+            using(&p, &q, &[], &c, Instant::now() + Duration::from_secs(3))
+                .unwrap_err()
+                .code,
+            "CANCELLED"
+        );
+        trigger.join().unwrap();
+    }
+    #[test]
+    fn claude_blind_visual_input_reaches_stdin_not_tools() {
+        let (_d, p) = fixture(
+            r#"if [ "$1" = auth ]; then echo '{"loggedIn":true,"authMethod":"claude.ai"}'; exit; fi
+p=$(cat); case "$p" in *'image/png'*'base64'*) ;; *'base64'*'image/png'*) ;; *) exit 88;; esac
+printf '%s\n' '{"type":"system","subtype":"init"}' '{"type":"result","subtype":"success","structured_output":{"ok":true}}'"#,
+        );
+        let q = ProviderRequest::new(Provider::Claude, "Inspect", json!({}));
+        let img = Image {
+            mime: "image/png",
+            ext: "png",
+            bytes: vec![1, 2, 3],
+        };
+        assert_eq!(
+            using(
+                &p,
+                &q,
+                &[img],
+                &Default::default(),
+                Instant::now() + Duration::from_secs(2)
+            )
+            .unwrap()
+            .0["ok"],
+            true
+        )
+    }
+}

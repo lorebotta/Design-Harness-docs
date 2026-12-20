@@ -1,0 +1,13 @@
+Design Harness – application source: license pending
+
+The maintainer has not yet selected a license for the original application code,
+documentation additions or artwork. Making this source available for review does
+not add an open-source license grant. Do not treat the suggested license in the
+original design specifications as a grant.
+
+The existing project specification and reference library retain their original
+terms and provenance (see knowledge/PROVENIENZA.md). Third-party works and
+dependencies retain their own licenses. In particular, see
+apps/desktop/THIRD_PARTY_NOTICES.md for the MIT clipboard helper and the SIL
+Open Font License notices distributed with IBM Plex Sans and Lora. Linked
+websites and their assets are not relicensed here.

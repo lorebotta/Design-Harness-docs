@@ -1,0 +1,16 @@
+[package]
+publish.workspace = true
+name = "design-harness-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+[dependencies]
+design-harness-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+tempfile.workspace = true
+png = "0.17"
+thiserror.workspace = true
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", features = ["fs"] }

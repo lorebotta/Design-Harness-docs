@@ -1,0 +1,23 @@
+[package]
+publish.workspace = true
+name="design-harness-runtime"
+version.workspace=true
+edition.workspace=true
+[dependencies]
+base64="0.22"
+scraper={version="0.24",default-features=false}
+cssparser="0.35"
+serde.workspace=true
+serde_json.workspace=true
+sha2.workspace=true
+uuid.workspace=true
+tempfile.workspace=true
+design-harness-core={path="../core"}
+design-harness-store={path="../store"}
+design-harness-design={path="../design"}
+design-harness-providers={path="../providers"}
+[dev-dependencies]
+tempfile.workspace=true
+
+[target.'cfg(unix)'.dependencies]
+libc="0.2"

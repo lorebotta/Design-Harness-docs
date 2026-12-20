@@ -1,0 +1,93 @@
+name: Verify a candidate (manual only)
+on:
+  workflow_dispatch:
+    inputs:
+      authorized:
+        description: I have reviewed this ref and runner budget; start one manual Linux job
+        type: boolean
+        default: false
+        required: true
+      node_lts:
+        description: Test exactly one pinned Linux Node runtime
+        type: choice
+        options:
+          - "26.15.1"
+          - "24.24.0"
+        default: "26.15.1"
+      browser_qa:
+        description: Also download the pinned Chromium shell and run full local acceptance
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' && inputs.authorized
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # checkout v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install reviewed, checksum-pinned Node in the runner temporary directory
+        shell: bash
+        env:
+          NODE_VERSION: ${{ inputs.node_lts }}
+        run: |
+          set -euo pipefail
+          case "$NODE_VERSION" in
+            26.15.1) sha=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae ;;
+            24.24.0) sha=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17 ;;
+            *) exit 2 ;;
+          esac
+          f="node-v$NODE_VERSION-linux-x64.tar.xz"
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --retry 2 -o "$f" "https://nodejs.org/dist/v$NODE_VERSION/$f"
+          printf '%s  %s\n' "$sha" "$f" | sha256sum --check -
+          tar -xJf "$f"
+          "$RUNNER_TEMP/node-v$NODE_VERSION-linux-x64/bin/node" --version
+          echo "$RUNNER_TEMP/node-v$NODE_VERSION-linux-x64/bin" >> "$GITHUB_PATH"
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked -p design-harness-cli
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: workers/browser
+      - run: npm ci --ignore-scripts && npm test
+        working-directory: apps/desktop
+      - run: python3 tools/verify_seed.py
+      - run: node tests/independent-gates.mjs
+        env:
+          DESIGN_HARNESS_BIN: ${{ github.workspace }}/target/release/design-harness
+          DESIGN_HARNESS_RESOURCES: ${{ github.workspace }}
+      - name: Prepare explicit optional browser (no sudo or personal profiles)
+        if: inputs.browser_qa
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/dh-pinned-browsers"
+          ./workers/browser/node_modules/.bin/playwright install chromium --only-shell
+          mapfile -t browsers < <(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
+          test "${#browsers[@]}" -eq 1
+          test -x "${browsers[0]}"
+          printf 'DESIGN_HARNESS_CHROMIUM=%s\n' "${browsers[0]}" >> "$GITHUB_ENV"
+      - name: Build unpublished offline kit and verify bytes and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" ]; then rustup component add rust-docs; fi
+          node packaging/package-local.mjs --binary "$PWD/target/release/design-harness" --out "$RUNNER_TEMP/design-harness-kit"
+          python3 tests/acceptance/check-package.py "$RUNNER_TEMP/design-harness-kit"
+      - name: Fresh install, startup, interrupted upgrade, check and removal
+        run: node tests/acceptance/install-smoke.mjs "$RUNNER_TEMP/design-harness-kit"
+      - name: Validate full browser cases on the actual installed release
+        if: inputs.browser_qa
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test workers/browser/test/worker.test.mjs
+          kit="$RUNNER_TEMP/design-harness-kit"
+          prefix="$RUNNER_TEMP/Release verificata è"
+          sh "$kit/INSTALLA-LINUX.sh" --prefix "$prefix"
+          export DESIGN_HARNESS_BIN="$prefix/node_modules/.bin/design-harness"
+          node tests/acceptance/run-cli.mjs --external-assets
+          node "$kit/local-install.mjs" remove --prefix "$prefix"

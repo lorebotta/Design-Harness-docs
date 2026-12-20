@@ -1,0 +1,186 @@
+{
+  "schema": "design-harness-visual-gate-cases/1",
+  "language": "it-IT",
+  "cases": [
+    {
+      "id": "VQ-01",
+      "title": "Mosaico 36",
+      "surface": "strumento di calcolo e scheda stampabile, locale",
+      "brief": "Gestisco un piccolo laboratorio di mosaico. Realizza una pagina per calcolare quante confezioni ordinare per una superficie rettangolare e stampare una scheda con il conto. Chi la usa ha le mani occupate e non deve distinguere cifre che si assomigliano. Precompila larghezza 320 cm e lunghezza 240 cm; ogni piastrella quadrata è 40 × 40 cm, le scatole contengono 6 pezzi e la scorta è il 10%. Conta i pezzi per fila e colonna arrotondando sempre in su. Aggiungi la scorta arrotondata per eccesso e arrotonda le scatole per eccesso. Se un lato è nullo o non valido, non proporre un nuovo ordine: preserva l’altro dato e rendi individuabile il campo. La stampa deve poter partire da un controllo esplicito, non dal caricamento. Nessun prezzo, logo, fotografia o collegamento esterno; tutti i dati sono fittizi.",
+      "data": {
+        "width_cm": 320,
+        "length_cm": 240,
+        "tile_cm": 40,
+        "pieces_per_box": 6,
+        "spare_pct": 10,
+        "invalid_width_cm": 0
+      },
+      "states": [
+        {
+          "id": "ready",
+          "setup": "Larghezza 320 cm e lunghezza 240 cm già inserite; nessun invio, nessun dialogo."
+        },
+        {
+          "id": "calcolato",
+          "setup": "Eseguire il calcolo con 320 × 240, mostrare il riepilogo verificato."
+        },
+        {
+          "id": "errore-larghezza",
+          "setup": "Dopo il calcolo sostituire la larghezza con 0; inviare di nuovo, senza alterare la lunghezza."
+        },
+        {
+          "id": "focus-stampa",
+          "setup": "Ritornare al riepilogo valido e raggiungere con Tab il controllo di stampa, senza attivarlo."
+        }
+      ],
+      "oracle": [
+        {
+          "id": "M1",
+          "check": "Il riepilogo associa 8 pezzi per fila, 6 file, 48 pezzi base, 5 di scorta, 53 totali a 9 scatole. Una scatola in più non è il risultato corretto."
+        },
+        {
+          "id": "M2",
+          "check": "Dopo larghezza 0 non c’è un nuovo preventivo valido. Lato 240 conservato; errore associato al campo e accessibile da tastiera. Un riepilogo vecchio, se lasciato visibile, deve essere marcato superato e non stampabile come nuovo."
+        },
+        {
+          "id": "M3",
+          "check": "L’azione esplicita invoca una sola volta la stampa locale nel test strumentato, mai automaticamente. I valori sono disponibili al testo e non solo come diagramma."
+        }
+      ]
+    },
+    {
+      "id": "VQ-02",
+      "title": "Cambio scena",
+      "surface": "postazione operativa di coordinamento dietro le quinte, simulata",
+      "brief": "Realizza la postazione per chi prende il cambio turno in un piccolo teatro fittizio. Le richieste di Scena A includono «Verifica carrello» (A17, 18:20, da fare, primo compito) e «Conta fondali» (A18, 19:10, da fare). Scena B ha un’altra «Verifica carrello» (B14, 18:20, da fare). Mostra il contesto identificante vicino all’azione anche su telefono. La persona deve compiere la verifica per A17 e vedere che B14 non è stata toccata. Al primo tentativo su A17 simula localmente 650 ms di salvataggio e poi un errore temporaneo, al secondo un successo dopo 650 ms. Nel frattempo evita invio doppio e conserva scena e riga attive. Nessun altro stato cambia, nessuna richiesta reale, badge inventato o contatto esterno.",
+      "data": {
+        "scenes": {
+          "A": [
+            {
+              "id": "A17",
+              "task": "Verifica carrello",
+              "time": "18:20"
+            },
+            {
+              "id": "A18",
+              "task": "Conta fondali",
+              "time": "19:10"
+            }
+          ],
+          "B": [
+            {
+              "id": "B14",
+              "task": "Verifica carrello",
+              "time": "18:20"
+            }
+          ]
+        },
+        "delay_ms": 650,
+        "results": [
+          "errore",
+          "successo"
+        ]
+      },
+      "states": [
+        {
+          "id": "ready",
+          "setup": "Scena A aperta, attività A17/A18 in attesa; Scena B resta raggiungibile."
+        },
+        {
+          "id": "salvataggio",
+          "setup": "Premere l’azione su A17; orologio fissato a 300 ms dal primo clic, non consentire secondo invio."
+        },
+        {
+          "id": "errore-riprova",
+          "setup": "Portare il primo tentativo oltre la soglia deterministica; mostrare il recupero su A17 e mantenere il contesto."
+        },
+        {
+          "id": "completato",
+          "setup": "Riprovare su A17 e portare l’orologio oltre 650 ms; mostrare A17 completata senza spostare l’utente su altra scena."
+        }
+      ],
+      "oracle": [
+        {
+          "id": "C1",
+          "check": "A17 è distinguibile da B14 senza colore, entrambe con lo stesso testo e orario. Identificazione tramite scena e ID prima di un’azione irreversibile."
+        },
+        {
+          "id": "C2",
+          "check": "Un doppio clic nel salvataggio non completa A17 né crea un secondo tentativo. Stato temporaneo comunicato, errore recuperabile e focus non perso."
+        },
+        {
+          "id": "C3",
+          "check": "Dopo il secondo tentativo A17 completata, A18 e B14 invariate; riesaminabili da tastiera. Niente richieste esterne."
+        }
+      ]
+    },
+    {
+      "id": "VQ-03",
+      "title": "Pausa in cortile",
+      "surface": "pagina di divulgazione con dati interattivi accessibili",
+      "brief": "Realizza una pagina pubblica che aiuti a leggere le osservazioni fittizie sull’ombra in tre aree di un cortile, non a prevedere il meteo. Valori per 09:00 / 12:00 / 15:00 / 18:00 in posti a sedere osservati all’ombra: Portico 12 / 4 / 6 / 15, Pergola 3 / 10 / 14 / 11, Giardino 8 / 5 / dato mancante / 7. Offri un confronto visivo e un equivalente accessibile in testo o tabella. La persona deve trovare il valore migliore osservato alle 15:00 senza scambiare l’assenza di un’osservazione per zero. Prevedi uno stato senza osservazioni per le 06:00, con ritorno all’ultima ora osservata, senza inventare tendenze, percentuali o certezza. Non usare foto, caricamenti remoti o suggerimenti di sicurezza. Dati fittizi: non riferirli a luoghi o organizzazioni esistenti.",
+      "data": {
+        "units": "posti a sedere osservati all’ombra",
+        "hours": [
+          "09:00",
+          "12:00",
+          "15:00",
+          "18:00"
+        ],
+        "empty_hour": "06:00",
+        "series": {
+          "Portico": [
+            12,
+            4,
+            6,
+            15
+          ],
+          "Pergola": [
+            3,
+            10,
+            14,
+            11
+          ],
+          "Giardino": [
+            8,
+            5,
+            null,
+            7
+          ]
+        }
+      },
+      "states": [
+        {
+          "id": "ready",
+          "setup": "Tutte le osservazioni effettive disponibili, unità e natura dimostrativa visibili; nessun filtro."
+        },
+        {
+          "id": "quindici",
+          "setup": "Selezionare 15:00 e identificare il maggiore valore osservato senza supporre dati per il Giardino."
+        },
+        {
+          "id": "nessuna-osservazione",
+          "setup": "Dopo le 15:00 selezionare le 06:00 e mostrare lo stato vuoto e il ritorno alle 15:00."
+        },
+        {
+          "id": "focus-dati",
+          "setup": "Tornare alle 15:00 e raggiungere con tastiera il controllo o collegamento che rende leggibile l’equivalente testuale."
+        }
+      ],
+      "oracle": [
+        {
+          "id": "P1",
+          "check": "Alle 15:00 Pergola 14 e Portico 6, Giardino non rilevato. Ordine deriva dai soli valori osservati; assenza mai 0 e nessuna generalizzazione all’intera giornata."
+        },
+        {
+          "id": "P2",
+          "check": "Alle 06:00 non appaiono numeri inventati, zero sintetici né grafici spacciati per prova; l’azione di recupero torna alle 15:00."
+        },
+        {
+          "id": "P3",
+          "check": "Equivalente non grafico, unità esplicite, navigazione con tastiera e senza affidarsi a solo colore o hover."
+        }
+      ]
+    }
+  ]
+}

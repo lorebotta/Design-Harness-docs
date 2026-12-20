@@ -1,0 +1,605 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:design-harness:ui:request:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "id",
+    "op",
+    "input"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,180}$"
+    },
+    "op": {
+      "enum": [
+        "candidate.reject_all",
+        "candidate.select",
+        "evidence.purge",
+        "history.restore",
+        "journal.resume",
+        "message.send",
+        "preview.get",
+        "project.create",
+        "run.cancel",
+        "session.create",
+        "settings.update",
+        "version.apply",
+        "version.export",
+        "version.undo",
+        "workspace.get"
+      ]
+    },
+    "input": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "workspace.get"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "project.create"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 8192
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "session.create"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "project_id",
+              "title"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "settings.update"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "provider": {
+                "enum": [
+                  "ollama",
+                  "codex",
+                  "claude"
+                ]
+              },
+              "profile": {
+                "enum": [
+                  "fast",
+                  "studio",
+                  "flagship"
+                ]
+              },
+              "model": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "allow_remote": {
+                "type": "boolean"
+              },
+              "offline": {
+                "type": "boolean"
+              },
+              "online_research": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "project_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "message.send"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "text": {
+                "type": "string",
+                "maxLength": 16000
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "text"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "candidate.reject_all"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 2048
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "candidate.select"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "candidate_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "candidate_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "preview.get"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "candidate_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "candidate_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "history.restore"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "revision_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "revision_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "version.apply"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "version.undo"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "journal_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id",
+              "journal_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "journal.resume"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "journal_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id",
+              "journal_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "run.cancel"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "evidence.purge"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "confirm": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id",
+              "confirm"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "op": {
+            "const": "version.export"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "run_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,180}$"
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 8192
+              },
+              "confirm": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "project_id",
+              "session_id",
+              "run_id",
+              "path",
+              "confirm"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
