@@ -45,7 +45,17 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             "allow_remote",
             "online_research",
         ],
-        "message.send" => &["project_id", "session_id", "text"],
+        "message.send" => &[
+            "project_id",
+            "session_id",
+            "text",
+            "public_page",
+            "explore_site",
+            "required_materials",
+        ],
+        "pr1.message" => &["project_id", "session_id", "text"],
+        "studio" => &["project_id", "session_id", "command"],
+        "library" => &["project_id", "command"],
         "candidate.reject_all" => &["project_id", "session_id", "reason"],
         "candidate.select" | "preview.get" => &["project_id", "session_id", "candidate_id"],
         "history.restore" => &["project_id", "session_id", "revision_id"],
@@ -119,7 +129,13 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             put(&p.meta()?.join("settings.json"), &s)?;
             Ok(json!({}))
         }
-        "message.send" => {
+        "studio" => studio::dispatch(
+            &project(id(i, "project_id")?)?,
+            id(i, "session_id")?,
+            &i["command"],
+        ),
+        "library" => library::dispatch(&project(id(i, "project_id")?)?, &i["command"]),
+        "message.send" | "pr1.message" => {
             let p = project(id(i, "project_id")?)?;
             let sid = id(i, "session_id")?;
             let mode = if p.root.join("index.html").try_exists()? {
@@ -127,6 +143,15 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             } else {
                 Mode::Create
             };
+            if op == "message.send" {
+                let mut options = json!({});
+                for key in ["public_page", "required_materials", "explore_site"] {
+                    if let Some(value) = i.get(key) {
+                        options[key] = value.clone();
+                    }
+                }
+                return studio::open(&p, sid, text(i, "text")?, mode, &options);
+            }
             let mut extra = json!({});
             let s = p.store()?;
             let recent = s.runs(sid)?;
@@ -215,6 +240,9 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             let p = project(id(i, "project_id")?)?;
             let sid = id(i, "session_id")?;
             let s = p.store()?;
+            if op != "preview.get" && s.studio(sid)?.is_some() {
+                return fail("STUDIO_COMMAND_REQUIRED");
+            }
             let runs = s.runs(sid)?;
             let mut chosen = None;
             if op == "candidate.reject_all" {
@@ -263,6 +291,7 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             }
             let (run, d, mut st, c) = chosen.ok_or("UNKNOWN_CANDIDATE")?;
             if op == "preview.get" {
+                studio::allow_preview(&s, sid, &run)?;
                 let bytes = s.artifact(&run, cid)?;
                 if digest(&bytes) != c["digest"].as_str().unwrap_or("") {
                     return fail("ARTIFACT_CHANGED");
@@ -468,6 +497,7 @@ fn workspace(i: &Value) -> R<Value> {
         return fail("UNKNOWN_SESSION");
     }
     w["session_id"] = json!(sid);
+    w["studio"] = studio::workspace(&s, sid)?;
     w["messages"] = json!(
         s.messages(sid)?
             .into_iter()
@@ -475,9 +505,21 @@ fn workspace(i: &Value) -> R<Value> {
             .collect::<Vec<_>>()
     );
     let runs = s.runs(sid)?;
-    let selected = match active_choice(&p, &s, sid, &runs)? {
-        Some(v) if s.evidence_purge(id(&v, "run")?)?.is_none() => Some(v),
-        _ => None,
+    let runs = if w["studio"].is_object() {
+        let active = w["studio"]["active_version"].as_str();
+        runs.into_iter()
+            .filter(|r| Some(r.id.as_str()) == active)
+            .collect::<Vec<_>>()
+    } else {
+        runs
+    };
+    let selected = if w["studio"].is_object() {
+        None
+    } else {
+        match active_choice(&p, &s, sid, &runs)? {
+            Some(v) if s.evidence_purge(id(&v, "run")?)?.is_none() => Some(v),
+            _ => None,
+        }
     };
     let mut history = vec![];
     for r in &runs {
@@ -569,6 +611,9 @@ pub(super) fn start(
         return fail("INVALID_BRIEF");
     }
     let mut s = p.store()?;
+    if matches!(mode, Mode::Create | Mode::Redesign) && s.studio(sid)?.is_some() {
+        return fail("STUDIO_COMMAND_REQUIRED");
+    }
     if s.runs(sid)?.iter().any(|r| r.state == RunState::Running) {
         return fail("RUN_ALREADY_ACTIVE");
     }
@@ -684,6 +729,8 @@ fn preview_bundle(p: &Project, s: &Store, run: &str, cid: &str, html: &[u8]) -> 
                 "webp" => "image/webp",
                 "gif" => "image/gif",
                 "woff2" => "font/woff2",
+                "ttf" => "font/ttf",
+                "otf" => "font/otf",
                 "woff" => "font/woff",
                 _ => continue,
             };

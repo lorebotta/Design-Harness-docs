@@ -24,6 +24,49 @@ test('single-use bootstrap, matching host and origin, protected RPC',async t=>{
  assert.equal((await b.post('/rpc',request(),{Cookie:cookie})).status,200);assert.equal((await b.post('/rpc',request(),{Cookie:cookie,Origin:'null'})).status,403);
  assert.equal((await b.post('/rpc',request('not_supported'),{Cookie:cookie})).status,400);
 });
+test('studio exposes only local inspection, research and human decisions',async t=>{
+ const seen=[];
+ const b=await context(t,async v=>{seen.push(v.input.command.action);return {v:1,id:v.id,ok:true,output:{}}});
+ const Cookie=await b.login();
+ const submit=command=>b.post('/rpc',request('studio',{project_id:'p',session_id:'s',command}),{Cookie});
+ const allowed=['get','picture','favorite','note','reject_all','choose','research','capture','compare','diagnose','restore'];
+ for(const action of allowed)assert.equal((await submit({action})).status,200);
+ assert.equal((await submit({action:'contrast',assessment:{author:'user'}})).status,200);
+ for(const assessment of [undefined,null,{}, {author:'agent'}, {author:'USER'}, {author:['user']}]){
+  assert.equal((await submit({action:'contrast',author:'user',assessment})).status,400);
+ }
+ for(const command of [null,[],{},...['import','compose','extend','context','handoff','approve','implement','plan','recheck','__proto__'].map(action=>({action}))]){
+  assert.equal((await submit(command)).status,400);
+ }
+ assert.deepEqual(seen,[...allowed,'contrast']);
+});
+test('library is confined to the project and has no import, paths or outbound search',async t=>{
+ const seen=[];
+ const b=await context(t,async v=>{seen.push(v.input.command.action);return {v:1,id:v.id,ok:true,output:{}}});
+ const Cookie=await b.login();
+ const submit=command=>b.post('/rpc',request('library',{project_id:'p',command}),{Cookie});
+ for(const command of [{action:'list'},{action:'methods'},{action:'picture',id:'sample'},{action:'search',query:{task:'leggere'}}]){
+  assert.equal((await submit(command)).status,200);
+ }
+ for(const command of [{action:'import'},{action:'font_import'},{action:'picture',file:'/non-ammesso'},
+  {action:'search',query:{},external:true},{action:'remove'},null]){
+  assert.equal((await submit(command)).status,400);
+ }
+ assert.deepEqual(seen,['list','methods','picture','search']);
+});
+test('only a bounded derivative of a library ID can be requested from the window',async t=>{
+ const seen=[];
+ const b=await context(t,async v=>{seen.push(v.input.command);return {v:1,id:v.id,ok:true,output:{}}});
+ const Cookie=await b.login();
+ const valid={action:'derive',parent_id:'studio.brand',id:'light',width:600,height:400,focus_x:0,focus_y:1,brightness:115};
+ const submit=extra=>b.post('/rpc',request('library',{project_id:'p',command:{...valid,...extra}}),{Cookie});
+ for(const change of [{file:'raw'},{external:true},{parent_id:'../original'},{id:'a.jpg'},{id:'open-image'},{focus_x:-1},
+  {width:8000,height:8000},{height:1.5},{brightness:180},{focus_y:'1'},{brightness:undefined}]){
+  assert.equal((await submit(change)).status,400);
+ }
+ assert.equal((await submit({})).status,200);
+ assert.deepEqual(seen,[valid]);
+});
 test('client input size is bounded and query strings are rejected',async t=>{
  const b=await context(t);let ck=await b.login();assert.equal((await b.post('/rpc',request('message.send',{text:'x'.repeat(100_000)}),{Cookie:ck})).status,413);
  assert.equal((await fetch(b.origin+'/?query=1')).status,400);
@@ -57,6 +100,38 @@ test('handoff reports missing binary and bounds noisy or hung children',async t=
  await assert.rejects(rpcRequest(join(tmp,'missing'),request()),{code:'ENGINE_UNAVAILABLE'});
  const p=join(tmp,'bad.mjs');await writeFile(p,"setTimeout(()=>{},16000)");await assert.rejects(rpcRequest(process.execPath,request(),{inputArgs:[p],timeout:100}),{code:'ENGINE_TIMEOUT'});
  await writeFile(p,"process.stdout.write('a'.repeat(5*1024*1024))");await assert.rejects(rpcRequest(process.execPath,request(),{inputArgs:[p]}),{code:'OUTPUT_LIMIT'});
+});
+test('only studio and library PNG replies may cross 4 MiB and all stay bounded',async()=>{
+ const large=(command,op='studio')=>rpcRequest(process.execPath,request(op,{command}),{inputArgs:['-e',
+  "process.stdin.resume(); console.log(JSON.stringify({v:1,id:'a3c2',ok:true,output:{png:'x'.repeat("+command.size+"*1024*1024)}}))"]});
+ await assert.rejects(large({action:'get',size:5}),{code:'OUTPUT_LIMIT'});
+ await assert.rejects(large({action:'list',size:5},'library'),{code:'OUTPUT_LIMIT'});
+ assert.equal((await large({action:'picture',size:5},'library')).output.png.length,5*1024*1024);
+ await assert.rejects(large({action:'picture',size:24},'library'),{code:'OUTPUT_LIMIT'});
+ assert.equal((await large({action:'capture',size:5})).output.png.length,5*1024*1024);
+ await assert.rejects(large({action:'capture',size:24}),{code:'OUTPUT_LIMIT'});
+ assert.equal((await large({action:'compare',size:5})).output.png.length,5*1024*1024);
+ assert.equal((await large({action:'picture',size:5})).output.png.length,5*1024*1024);
+ await assert.rejects(large({action:'picture',size:45}),{code:'OUTPUT_LIMIT'});
+});
+test('private font files require matching extensions, MIME types and sfnt signatures',async t=>{
+ const font=await readFile(new URL('../public/fonts/Lora_400Regular.ttf',import.meta.url));
+ const otf=Buffer.from(font);otf.write('OTTO');
+ const assets={'body.ttf':{media:'font/ttf',b64:font.toString('base64')},
+  'label.otf':{media:'font/otf',b64:otf.toString('base64')},
+  'wrong.ttf':{media:'font/ttf',b64:otf.toString('base64')},
+  'short.otf':{media:'font/otf',b64:Buffer.from('OTTO').toString('base64')},
+  'bad.otf':{media:'font/ttf',b64:font.toString('base64')}};
+ const b=await context(t,async v=>({v:1,id:v.id,ok:true,output:{html:'<p>Test</p>',assets}}));
+ const Cookie=await b.login();
+ const {output}=await (await b.post('/rpc',request('preview.get'),{Cookie})).json();
+ for(const file of Object.keys(assets)){
+  const res=await fetch(new URL(file,b.origin+output.url));
+  if(file==='body.ttf'||file==='label.otf'){
+   assert.equal(res.status,200);assert.equal(res.headers.get('content-type'),assets[file].media);
+   assert.equal(res.headers.get('access-control-allow-origin'),'null');
+  }else assert.equal(res.status,404);
+ }
 });
 test('browser finder only accepts absolute executable paths',async t=>{
  const tmp=await mkdtemp(join(tmpdir(),'dh-browser-'));t.after(()=>rm(tmp,{recursive:true,force:true}));const filename=join(tmp,'chromium');await writeFile(filename,'#!/bin/sh\nexit 0');await chmod(filename,0o700);

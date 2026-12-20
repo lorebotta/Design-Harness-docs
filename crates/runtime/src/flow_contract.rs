@@ -433,7 +433,7 @@ mod tests {
     fn closed_forms_preserve_roles_and_reject_bad_model_step_shapes() {
         let c = contract();
         let action_count = c.forms.iter().map(|f| f.actions.len()).sum::<usize>();
-        assert_eq!(action_count, 13);
+        assert_eq!(action_count, 15);
         assert_eq!(
             c.forms
                 .iter()

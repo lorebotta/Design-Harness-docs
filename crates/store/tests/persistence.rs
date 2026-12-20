@@ -16,7 +16,7 @@ impl D {
         std::fs::create_dir(&project).unwrap();
         Self {
             data: t.path().join("privato"),
-            project,
+            project: project.canonicalize().unwrap(),
             _temp: t,
         }
     }
@@ -491,6 +491,136 @@ fn bounds_charge_only_enforceable_maxima_and_do_not_create_free_unknowns() {
     assert_eq!(s.reserved_usage(&r2).unwrap().cost_micros, None);
 }
 #[test]
+fn committed_bounds_always_fit_sqlite_totals() {
+    use design_harness_store::{CallBounds, Error};
+    let d = D::new();
+    let mut s = d.open();
+    let (_, r) = run(&mut s, json!({"limits":{"cost_micros":u64::MAX}}));
+    let h = digest(b"job");
+    let maximum = CallBounds {
+        cost_micros: Some(i64::MAX as u64),
+        tokens: Some(i64::MAX as u64),
+        ..Default::default()
+    };
+    s.reserve_bounded(&r, "large", &h, maximum).unwrap();
+    for (tokens, cost) in [(0, 1), (1, 0)] {
+        let next = CallBounds {
+            tokens: Some(tokens),
+            cost_micros: Some(cost),
+            ..Default::default()
+        };
+        assert!(matches!(
+            s.reserve_bounded(&r, "small", &h, next),
+            Err(Error::Guard("RESOURCE_BOUND_RANGE"))
+        ));
+    }
+    assert_eq!(
+        s.reserved_usage(&r).unwrap().cost_micros,
+        maximum.cost_micros
+    );
+    assert_eq!(s.run(&r).unwrap().spent, 1);
+}
+#[test]
+fn concurrent_repairs_cannot_spend_the_final_review() {
+    use design_harness_store::{CallBounds, Error};
+    use std::{sync::Barrier, thread, time::Duration};
+
+    let d = D::new();
+    let mut s = d.open();
+    let (_, r) = run(&mut s, json!({"limits":{"calls":3,"cost_micros":12}}));
+    let (_, capped) = run(&mut s, json!({"limits":{"cost_micros":8}}));
+    for phase in [
+        Phase::Brief,
+        Phase::Research,
+        Phase::Concepts,
+        Phase::Prototypes,
+        Phase::Arena,
+        Phase::Implement,
+        Phase::Capture,
+        Phase::Critique,
+        Phase::Decide,
+        Phase::Repair,
+    ] {
+        s.transition(&r, phase).unwrap();
+    }
+    drop(s);
+
+    let h = digest(b"job");
+    let bound = CallBounds {
+        cost_micros: Some(4),
+        ..Default::default()
+    };
+    let race = |id: &str, expected| {
+        let start = Barrier::new(3);
+        let compete = |key| {
+            start.wait();
+            // The vault is single-writer. Release it before work, leaving the claim in flight.
+            for _ in 0..500 {
+                match Store::open(&d.data, &d.project) {
+                    Err(Error::Guard("PROJECT_BUSY")) => thread::sleep(Duration::from_millis(10)),
+                    other => return other.unwrap().reserve_bounded(id, key, &h, bound),
+                }
+            }
+            panic!("writer lock was not released")
+        };
+        thread::scope(|scope| {
+            let workers = ["a", "b", "c"].map(|key| scope.spawn(move || compete(key)));
+            let results = workers.map(|worker| worker.join().unwrap());
+            assert_eq!(
+                results
+                    .iter()
+                    .filter(|v| matches!(v, Ok(Reservation::Granted)))
+                    .count(),
+                2,
+                "{results:?}"
+            );
+            assert!(
+                results
+                    .iter()
+                    .any(|v| matches!(v, Err(Error::Guard(code)) if *code == expected))
+            );
+        });
+    };
+    race(&r, "FINAL_VERIFICATION_RESERVE");
+    race(&capped, "COST_LIMIT_OR_UNENFORCEABLE");
+    let mut s = d.open();
+    assert_eq!(s.reserved_usage(&capped).unwrap().cost_micros, Some(8));
+    assert_eq!(s.reserved_usage(&r).unwrap().cost_micros, Some(8));
+    s.transition(&r, Phase::Capture).unwrap();
+    assert!(matches!(
+        s.reserve_bounded(&r, "repeat", &h, bound),
+        Err(Error::Guard("FINAL_VERIFICATION_RESERVE"))
+    ));
+    s.transition(&r, Phase::Critique).unwrap();
+    assert!(s.reserve(&r, "unknown", &h).is_err());
+    assert!(
+        s.reserve_bounded(
+            &r,
+            "expensive",
+            &h,
+            CallBounds {
+                cost_micros: Some(5),
+                ..bound
+            }
+        )
+        .is_err()
+    );
+    assert_eq!(
+        s.reserve_bounded(&r, "final", &h, bound).unwrap(),
+        Reservation::Granted
+    );
+    assert_eq!(s.reserved_usage(&r).unwrap().cost_micros, Some(12));
+    assert_eq!(s.run(&r).unwrap().spent, 3);
+    let free = CallBounds {
+        cost_micros: Some(0),
+        ..bound
+    };
+    assert!(matches!(
+        s.reserve_bounded(&r, "extra", &h, free),
+        Err(Error::Guard("CALL_LIMIT"))
+    ));
+}
+#[test]
 fn final_call_capacity_is_preserved() {
     let d = D::new();
     let mut s = d.open();
@@ -688,6 +818,38 @@ fn closed(s: &mut Store, id: &str) {
     .unwrap();
 }
 #[test]
+fn purge_preserves_original_material_and_its_working_png() {
+    let d = D::new();
+    let mut store = d.open();
+    let (_, run_id) = run(&mut store, json!({}));
+    let png = image_bytes(34);
+    // Opaque fixture. The worker tests cover decoding before registration.
+    let original = b"private encoded original";
+    let record = json!({"id":"logo","client":store.project_id(),"sha256":digest(&png),
+        "original":{"format":"webp","sha256":digest(original)}});
+    assert!(
+        store
+            .add_visual_source_with_original(&record, &png, Some(b"changed"))
+            .is_err()
+    );
+    store
+        .add_visual_source_with_original(&record, &png, Some(original))
+        .unwrap();
+    store
+        .put_artifact(&run_id, "copy", "image/webp", original)
+        .unwrap();
+    store
+        .put_artifact(&run_id, "work", "image/png", &png)
+        .unwrap();
+    closed(&mut store, &run_id);
+    let receipt = store.purge_run_evidence(&run_id).unwrap();
+    assert_eq!(receipt.protected_or_shared_blobs, 2);
+    drop(store);
+    let store = d.open();
+    assert_eq!(store.read_blob(&digest(original)).unwrap(), original);
+    assert_eq!(store.read_blob(&digest(&png)).unwrap(), png);
+}
+#[test]
 fn explicit_purge_is_idempotent_and_keeps_shared_and_snapshotted_bytes() {
     let d = D::new();
     let mut s = d.open();
@@ -810,6 +972,38 @@ fn purged_pass_never_applies_and_active_recovery_is_never_purged() {
     assert!(!d.project.join("index.html").exists());
 }
 
+#[test]
+fn final_seconds_are_held_once_across_retries_and_resume() {
+    let d = D::new();
+    let mut s = d.open();
+    let (_, id) = run(&mut s, json!({"limits":{"minutes":2,"final_seconds":80}}));
+    let h = digest(b"job");
+    let first = s.work_time_remaining(&id).unwrap().as_secs();
+    assert!(first <= 40);
+    s.reserve(&id, "one", &h).unwrap();
+    assert_eq!(s.reserve(&id, "one", &h).unwrap(), Reservation::Uncertain);
+    closed(&mut s, &id);
+    let child = s.resume(&id, &digest(b"brief")).unwrap();
+    assert!(s.work_time_remaining(&child).unwrap().as_secs() <= first);
+    for phase in [
+        Phase::Brief,
+        Phase::Research,
+        Phase::Concepts,
+        Phase::Prototypes,
+        Phase::Arena,
+        Phase::Implement,
+        Phase::Capture,
+    ] {
+        s.transition(&child, phase).unwrap();
+    }
+    assert!(s.final_capture_time_remaining(&child).unwrap().as_secs() > first);
+    assert!(s.work_time_remaining(&child).unwrap().as_secs() <= first);
+    s.transition(&child, Phase::Critique).unwrap();
+    assert!(s.work_time_remaining(&child).unwrap().as_secs() > first);
+    let (_, only_final) = run(&mut s, json!({"limits":{"minutes":1,"final_seconds":60}}));
+    assert!(s.reserve(&only_final, "blocked", &h).is_err());
+    assert_eq!(s.run(&only_final).unwrap().spent, 0);
+}
 #[test]
 fn budget_deadline_stops_new_local_work_even_without_a_provider() {
     let d = D::new();

@@ -30,7 +30,19 @@ node apps/desktop/register-linux.mjs remove
 
 La registrazione opera sotto XDG_DATA_HOME dell'utente, non richiede privilegi e protegge le voci modificate. Non installa il binario e non cancella i progetti. Nei pacchetti che già forniscono la scorciatoia questa procedura è facoltativa.
 
-## Come orientarti
+## Dalla ricerca alla scelta
+
+Il primo messaggio di una nuova sessione apre **Ricerca visiva**. Scrivi una domanda, scegli un criterio e indica parole chiave per cercare nella raccolta locale. Puoi salvare più ricerche. Per un obiettivo diverso, crea una nuova sessione.
+
+Le tavole vengono preparate separatamente dall’agente attraverso la CLI. **Aggiorna** rilegge la sessione. La **Galleria** mostra tutte le direzioni e **Confronta** ne affianca due. Apri una tavola per ingrandirla e cambia vista prima di aggiungere una nota. Il cuore salva un preferito. **Scegli** richiede la conferma di una sola finalista con tutte e quattro le viste disponibili. Occorrono almeno due direzioni, salvo il caso di un mockup già approvato. Con **Rifiuta tutte** puoi spiegare cosa cambiare e riaprire la ricerca.
+
+Quando è disponibile un’implementazione, **Versioni** mostra le catture salvate. Verifica tecnica, giudizio professionale e gusto personale sono indipendenti. Confronta una versione con quella da cui deriva sullo stesso percorso, stato e formato. **Richiedi revisione** lega problema, effetto e aspetti da conservare alla cattura visibile. **Ripristina versione** cambia la versione attiva nello studio privato e lascia intatti i sorgenti.
+
+**Biblioteca** raccoglie i riferimenti del progetto e le opere pubbliche incluse nell’installazione. Apri un’immagine per ingrandirla e controlla provenienza, scopo e limiti. Puoi cercare nelle note per compito, contenuto, comportamento o relazione. Con un obiettivo aperto puoi selezionare fino a quattro riferimenti autorizzati e avviare uno studio con una domanda specifica. La selezione conserva l’ordine dei clic anche cambiando filtro. Le immagini riservate alla consultazione locale restano fuori dagli studi. I **Criteri facoltativi** illustrano eccezioni e verifiche. La finestra non importa file né apre gli indirizzi delle fonti.
+
+Il bridge consente soltanto le operazioni di consultazione, ricerca e decisione dello studio. La risposta normalmente è limitata a 4 MiB. Le sole eccezioni sono le tavole PNG e i confronti (45 MiB), le singole catture e le immagini della biblioteca (24 MiB). L’anteprima HTML isolata conserva i limiti più bassi descritti sotto.
+
+## Conversazione e tavolo di lavoro nelle altre sessioni
 
 **Conversazione** serve a esprimere o cambiare un obiettivo. **Tavolo di lavoro** serve a esaminare proposte e prove. Puoi cambiare pannello senza perdere la bozza non inviata, finché la finestra resta aperta. Su una finestra stretta, usa il menu **Vista** per selezionare la sezione: anteprima, alternative, ricerca, attività, verifiche o cronologia. **Studio connesso** indica solo la connessione dell’app al suo servizio sul dispositivo, non la scelta del provider né l’esito di una lavorazione.
 
@@ -76,6 +88,7 @@ export PLAYWRIGHT_MODULE=/percorso/a/playwright-core
 export CHROMIUM_BIN=/percorso/al/Chromium-sandboxato
 export DESIGN_HARNESS_BIN=/percorso/assoluto/design-harness
 export DESIGN_HARNESS_RESOURCES="$PWD"
+node apps/desktop/test/gallery.mjs
 node apps/desktop/test/real-engine.mjs
 
 # Con il worker compilato e le stesse variabili, prova una snapshot CSS e le catture reali:

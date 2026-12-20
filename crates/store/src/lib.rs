@@ -12,11 +12,15 @@ use std::time::Duration;
 use tempfile::NamedTempFile;
 
 mod changes;
+mod fonts;
+mod identity;
 mod index;
 mod purge;
+mod studio;
 pub use changes::{ChangeResult, JournalKind, JournalState, JournalStatus, Snapshot};
 pub use index::Reference;
 pub use purge::PurgeReceipt;
+pub use studio::{StudioCapture, Visual};
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -99,18 +103,39 @@ pub struct ReservedUsage {
     pub tokens: Option<u64>,
     pub cost_micros: Option<u64>,
 }
-fn resource_totals(conn: &Connection, id: &str) -> Result<ReservedUsage> {
-    let (calls, turns, tokens, cost): (u32, Option<i64>, Option<i64>, Option<i64>) = conn.query_row("SELECT count(*), CASE WHEN count(turns_upper)=count(*) THEN coalesce(sum(turns_upper),0) END, CASE WHEN count(tokens_upper)=count(*) THEN coalesce(sum(tokens_upper),0) END, CASE WHEN count(cost_upper)=count(*) THEN coalesce(sum(cost_upper),0) END FROM operation WHERE run_id=?1", [id], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?)))?;
-    fn nn(n: Option<i64>) -> Result<Option<u64>> {
-        n.map(u64::try_from)
-            .transpose()
-            .map_err(|_| Error::Guard("CORRUPT_RESOURCE_COUNT"))
-    }
+fn resource_totals(conn: &Connection, id: &str, claim: CallBounds) -> Result<ReservedUsage> {
+    let (calls, turns, tokens, all_tokens, cost, all_cost) = conn.query_row(
+        "SELECT count(*),
+                CASE WHEN count(turns_upper)=count(*) THEN coalesce(sum(turns_upper),0) END,
+                coalesce(sum(tokens_upper),0), count(tokens_upper)=count(*),
+                coalesce(sum(cost_upper),0), count(cost_upper)=count(*)
+         FROM operation WHERE run_id=?1",
+        [id],
+        |r| {
+            Ok((
+                r.get(0)?,
+                r.get::<_, Option<i64>>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, bool>(3)?,
+                r.get::<_, i64>(4)?,
+                r.get::<_, bool>(5)?,
+            ))
+        },
+    )?;
+    let nn = |n: i64| u64::try_from(n).map_err(|_| Error::Guard("CORRUPT_RESOURCE_COUNT"));
+    let tokens = nn(tokens)?;
+    let cost = nn(cost)?;
+    // SQLite SUM must fit i64 even when missing bounds make the total unknown.
+    guard(
+        claim.tokens.unwrap_or(0) <= i64::MAX as u64 - tokens
+            && claim.cost_micros.unwrap_or(0) <= i64::MAX as u64 - cost,
+        "RESOURCE_BOUND_RANGE",
+    )?;
     Ok(ReservedUsage {
         calls,
-        turns: nn(turns)?,
-        tokens: nn(tokens)?,
-        cost_micros: nn(cost)?,
+        turns: turns.map(nn).transpose()?,
+        tokens: all_tokens.then_some(tokens),
+        cost_micros: all_cost.then_some(cost),
     })
 }
 fn bounded_remaining(
@@ -139,6 +164,34 @@ fn now() -> i64 {
         .unwrap_or_default()
         .as_secs()
         .min(i64::MAX as u64) as i64
+}
+fn final_reserve(mode: Mode, phase: Phase, limits: core::Limits) -> i64 {
+    if matches!(mode, Mode::Create | Mode::Redesign) && phase != Phase::Critique {
+        // Default to the browser worker's per-command timeout.
+        i64::from(limits.final_seconds.unwrap_or(30))
+    } else {
+        0
+    }
+}
+fn remaining(conn: &Connection, run: &Run, phase: Phase, final_capture: bool) -> Result<Duration> {
+    guard(run.state == RunState::Running, "RUN_NOT_ACTIVE")?;
+    let deadline: i64 =
+        conn.query_row("SELECT deadline FROM runs WHERE id=?1", [&run.id], |r| {
+            r.get(0)
+        })?;
+    let reserve = if final_capture && matches!(phase, Phase::Capture | Phase::Restore) {
+        0
+    } else {
+        final_reserve(run.mode, phase, read_limits(&run.config)?)
+    };
+    let elapsed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| Error::Guard("TIME_LIMIT"))?;
+    let left = Duration::from_secs(deadline.max(0) as u64).saturating_sub(elapsed);
+    guard(left.as_millis() > 0, "TIME_LIMIT")?;
+    let available = left.saturating_sub(Duration::from_secs(reserve as u64));
+    guard(available.as_millis() > 0, "FINAL_VERIFICATION_RESERVE")?;
+    Ok(available)
 }
 fn timestamp(conn: &Connection) -> Result<String> {
     Ok(
@@ -247,14 +300,14 @@ impl Store {
             "PRAGMA foreign_keys=ON;PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;",
         )?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        guard((0..=5).contains(&version), "NEWER_DATABASE")?;
+        guard((0..=7).contains(&version), "NEWER_DATABASE")?;
         let cap = prefer_fts
             && conn
                 .execute_batch(
                     "CREATE VIRTUAL TABLE temp.fts_probe USING fts5(t);DROP TABLE temp.fts_probe;",
                 )
                 .is_ok();
-        if version < 5 {
+        let identity = if version < 7 {
             if version > 0 {
                 let backup = vault.join(format!("pre-v{version}-{}.sqlite", uid(&conn)?));
                 conn.backup(rusqlite::MAIN_DB, backup, None)?;
@@ -272,8 +325,15 @@ impl Store {
             if version < 4 {
                 tx.execute_batch(include_str!("migration4.sql"))?;
             }
-            tx.execute_batch(include_str!("migration5.sql"))?;
-            tx.pragma_update(None, "user_version", 5)?;
+            if version < 5 {
+                tx.execute_batch(include_str!("migration5.sql"))?;
+            }
+            if version < 6 {
+                tx.execute_batch(include_str!("migration6.sql"))?;
+            }
+            tx.execute_batch(include_str!("migration7.sql"))?;
+            let identity = identity::check(&tx, &project)?;
+            tx.pragma_update(None, "user_version", 7)?;
             let check: String = tx.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
             guard(check == "ok", "MIGRATION_INTEGRITY")?;
             guard(
@@ -281,7 +341,10 @@ impl Store {
                 "MIGRATION_FOREIGN_KEYS",
             )?;
             tx.commit()?;
-        }
+            identity
+        } else {
+            identity::check(&conn, &project)?
+        };
         let indexed: bool = conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='ref_fts')",
             [],
@@ -295,25 +358,6 @@ impl Store {
             )?;
             tx.commit()?
         }
-        let identity = match conn
-            .query_row("SELECT id,path FROM project LIMIT 1", [], |r| {
-                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
-            })
-            .optional()?
-        {
-            Some((id, p)) => {
-                guard(p == project_str, "PROJECT_IDENTITY_MISMATCH")?;
-                id
-            }
-            None => {
-                let id = uid(&conn)?;
-                conn.execute(
-                    "INSERT INTO project VALUES (?1,?2,?3)",
-                    params![id, project_str, now()],
-                )?;
-                id
-            }
-        };
         for name in ["blobs", "runs", "recovery"] {
             mkdir(&vault.join(name))?;
         }
@@ -397,6 +441,21 @@ impl Store {
         input_hash: &str,
         config: &Value,
     ) -> Result<String> {
+        let tx = self
+            .conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let id = Self::insert_run(&tx, session, mode, profile, input_hash, config)?;
+        tx.commit()?;
+        Ok(id)
+    }
+    fn insert_run(
+        tx: &Connection,
+        session: &str,
+        mode: Mode,
+        profile: Profile,
+        input_hash: &str,
+        config: &Value,
+    ) -> Result<String> {
         checked_hash(input_hash)?;
         guard(
             config.is_object() && config.to_string().len() <= 65536,
@@ -405,15 +464,15 @@ impl Store {
         let limits = read_limits(config)?;
         let budget = profile.budget();
         let cap = limits.calls.unwrap_or(budget.calls).min(budget.calls);
-        let tx = self
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let id = uid(&tx)?;
-        let deadline =
-            now() + i64::from(limits.minutes.unwrap_or(budget.minutes).min(budget.minutes)) * 60;
-        tx.execute("INSERT INTO runs(id,phase,state,input_hash,cfg,cap,created_at,session_id,mode,profile,deadline) VALUES(?1,'preflight','running',?2,?3,?4,?5,?6,?7,?8,?9)",params![id,input_hash,config.to_string(),cap,timestamp(&tx)?,session,mode.as_str(),profile.as_str(),deadline])?;
-        add_event(&tx, &id, "start", "running", &json!({}))?;
-        tx.commit()?;
+        let id = uid(tx)?;
+        let seconds = limits.minutes.unwrap_or(budget.minutes).min(budget.minutes) * 60;
+        guard(
+            limits.final_seconds.is_none_or(|v| v > 0 && v <= seconds),
+            "INVALID_FINAL_SECONDS",
+        )?;
+        let deadline = now() + i64::from(seconds);
+        tx.execute("INSERT INTO runs(id,phase,state,input_hash,cfg,cap,created_at,session_id,mode,profile,deadline) VALUES(?1,'preflight','running',?2,?3,?4,?5,?6,?7,?8,?9)",params![id,input_hash,config.to_string(),cap,timestamp(tx)?,session,mode.as_str(),profile.as_str(),deadline])?;
+        add_event(tx, &id, "start", "running", &json!({}))?;
         Ok(id)
     }
     pub fn run(&self, id: &str) -> Result<Run> {
@@ -431,20 +490,15 @@ impl Store {
     /// Wall-clock budget remaining for a new worker operation; reports may still be finalized
     /// from existing evidence after exhaustion. The caller must pass the bound to the worker.
     pub fn work_time_remaining(&self, id: &str) -> Result<Duration> {
-        let (deadline, state): (i64, String) =
-            self.conn
-                .query_row("SELECT deadline,state FROM runs WHERE id=?1", [id], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })?;
-        guard(state == "running", "RUN_NOT_ACTIVE")?;
-        let remain = deadline.saturating_sub(now());
-        guard(remain > 0, "TIME_LIMIT")?;
-        Ok(Duration::from_secs(remain as u64))
+        let r = self.run(id)?;
+        remaining(&self.conn, &r, r.phase, false)
+    }
+    /// Full-size baseline captures outside the final phase still respect the reserve.
+    pub fn final_capture_time_remaining(&self, id: &str) -> Result<Duration> {
+        let r = self.run(id)?;
+        remaining(&self.conn, &r, r.phase, true)
     }
     pub fn transition(&mut self, id: &str, next: Phase) -> Result<()> {
-        if !matches!(next, Phase::Decide | Phase::Finalize | Phase::Report) {
-            self.work_time_remaining(id)?;
-        }
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -453,6 +507,9 @@ impl Store {
             r.state == RunState::Running && core::permits_transition(r.mode, r.phase, next),
             "INVALID_PHASE_TRANSITION",
         )?;
+        if !matches!(next, Phase::Decide | Phase::Finalize | Phase::Report) {
+            remaining(&tx, &r, next, true)?;
+        }
         tx.execute(
             "UPDATE runs SET phase=?1 WHERE id=?2",
             params![next.as_str(), id],
@@ -536,7 +593,7 @@ impl Store {
     }
     pub fn reserved_usage(&self, id: &str) -> Result<ReservedUsage> {
         self.run(id)?;
-        resource_totals(&self.conn, id)
+        resource_totals(&self.conn, id, CallBounds::default())
     }
     pub fn reserve_bounded(
         &mut self,
@@ -578,8 +635,9 @@ impl Store {
             };
         }
         let r = read_run(&tx, id)?;
+        guard(r.spent < r.cap, "CALL_LIMIT")?;
         let limits = read_limits(&r.config)?;
-        let totals = resource_totals(&tx, id)?;
+        let totals = resource_totals(&tx, id, bounds)?;
         bounded_remaining(
             limits.tokens,
             totals.tokens,
@@ -598,29 +656,16 @@ impl Store {
             bounds.turns.map(u64::from),
             "TURN_LIMIT_OR_UNENFORCEABLE",
         )?;
-        guard(
-            bounds.tokens.is_none_or(|v| v <= i64::MAX as u64)
-                && bounds.cost_micros.is_none_or(|v| v <= i64::MAX as u64),
-            "RESOURCE_BOUND_RANGE",
-        )?;
-        // Reserve one final slot in normal design profiles. Tiny explicitly chosen
-        // caps and informational runs use their full cap without a hidden surcharge.
+        // Repairs can trigger fresh arena calls during Capture. Only Critique
+        // invokes the final reference review. Keep legacy one/two-call runs usable.
         if r.cap >= 3
             && matches!(r.mode, Mode::Create | Mode::Redesign)
-            && matches!(
-                r.phase,
-                Phase::Preflight
-                    | Phase::Brief
-                    | Phase::Research
-                    | Phase::Concepts
-                    | Phase::Prototypes
-                    | Phase::Arena
-                    | Phase::Implement
-            )
+            && r.phase != Phase::Critique
         {
-            guard(r.spent + 1 < r.cap, "FINAL_VERIFICATION_RESERVE")?;
+            guard(r.spent < r.cap - 1, "FINAL_VERIFICATION_RESERVE")?;
         }
-        let updated=tx.execute("UPDATE runs SET spent=spent+1 WHERE id=?1 AND state='running' AND spent<cap AND deadline>?2",params![id,now()])?;
+        let cutoff = now() + final_reserve(r.mode, r.phase, limits);
+        let updated=tx.execute("UPDATE runs SET spent=spent+1 WHERE id=?1 AND state='running' AND spent<cap AND deadline>?2",params![id,cutoff])?;
         guard(updated == 1, "BUDGET_OR_STATE_LIMIT")?;
         tx.execute(
             "INSERT INTO operation(run_id,op_key,input_hash,turns_upper,tokens_upper,cost_upper) VALUES(?1,?2,?3,?4,?5,?6)",

@@ -176,11 +176,6 @@ fn call(
         format!("{brief}\n{human_charter}\n{intent}{prompt}"),
         sch,
     );
-    q.timeout_ms = r.config["provider_timeout_ms"]
-        .as_u64()
-        .unwrap_or(q.timeout_ms)
-        .clamp(1000, 600000)
-        .min(p.store()?.work_time_remaining(&r.id)?.as_millis() as u64);
     q.model = r.config["model"]
         .as_str()
         .filter(|s| !s.is_empty())
@@ -248,6 +243,12 @@ fn call(
         }
         Reservation::Granted => {}
     }
+    // Hashing inputs and waiting for the writer must also consume the deadline.
+    q.timeout_ms = r.config["provider_timeout_ms"]
+        .as_u64()
+        .unwrap_or(q.timeout_ms)
+        .clamp(1000, 600000)
+        .min(p.store()?.work_time_remaining(&r.id)?.as_millis() as u64);
     let token = CancelToken::default();
     let watch = token.clone();
     let stop = Arc::new(AtomicBool::new(false));
@@ -306,7 +307,7 @@ fn control_lock(dir: &Path) -> R<fs::File> {
     lock.lock()?;
     Ok(lock)
 }
-fn job_lock(dir: &Path) -> R<fs::File> {
+pub(super) fn job_lock(dir: &Path) -> R<fs::File> {
     let lock = fs::OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -340,15 +341,22 @@ pub(super) fn request_pause(p: &Project, run: &str) -> R<Value> {
         json!({"run_id":run,"state":r.state,"accepted":true,"checkpoint":"after_critique","pending":true}),
     )
 }
+fn report_budget(store: &Store, run: &str, report: &mut Value) -> R<()> {
+    report["reserved_usage"] = json!(store.reserved_usage(run)?);
+    report["known_cost"] = Value::Null;
+    report["subscription_quota_remaining"] = Value::Null;
+    Ok(())
+}
 fn write_cancelled(p: &Project, run: &str, dir: &Path) -> R<Value> {
     let s = p.store()?;
     let r = s.run(run)?;
     let mut ui = get(&dir.join("progress.json")).unwrap_or(json!({}));
     ui["running"] = json!(false);
     put(&dir.join("progress.json"), &ui)?;
-    let body = json!({"run":run,"run_id":run,"state":"cancelled","reason":"CANCELLED","exit_code":130,"phase":r.phase,
+    let mut body = json!({"run":run,"run_id":run,"state":"cancelled","reason":"CANCELLED","exit_code":130,"phase":r.phase,
       "calls":r.spent,"budget":r.cap,"journal_modified":false,"journals":s.journals_for_run(run)?,
-      "applied":false,"reference_coverage":"unavailable","known_cost":null});
+      "applied":false,"reference_coverage":"unavailable"});
+    report_budget(&s, run, &mut body)?;
     put(&dir.join("report.json"), &body)?;
     Ok(body)
 }
@@ -395,13 +403,13 @@ fn finish(p: &Project, r: &Run, verdict: Verdict, why: &str, detail: &Value) -> 
     report["run"] = json!(r.id);
     report["verdict"] = json!(verdict);
     report["reason"] = json!(why);
-    report["known_cost"] = Value::Null;
     report["applied"] = json!(false);
     if report["reference_coverage"].is_null() {
         report["reference_coverage"] = json!("unavailable");
     }
-    put(&d.join("report.json"), &report)?;
     let mut s = p.store()?;
+    report_budget(&s, &r.id, &mut report)?;
+    put(&d.join("report.json"), &report)?;
     if s.run(&r.id)?.state == RunState::Running {
         s.set_state(
             &r.id,
@@ -732,17 +740,15 @@ fn preview_input(c: &str, w: u32, h: u32, contract: &Value) -> R<Value> {
     )
 }
 fn verify_receipt(
-    p: &Project,
-    r: &Run,
-    c: &Candidate,
     dir: &Path,
     v: &Value,
     inp: &Value,
     viewport: (u32, u32),
+    mut accept: impl FnMut(&str, &str, &[u8], &str) -> R<()>,
 ) -> R<()> {
     let (w, h) = viewport;
     let sub = &v["subject"];
-    if sub["candidate"] != c.id
+    if sub["candidate"] != inp["candidate"]
         || sub["route"] != inp["route"]
         || sub["state"] != inp["state"]
         || sub["viewport"]["width"] != w
@@ -771,17 +777,7 @@ fn verify_receipt(
             return fail("CORRUPT_PNG");
         }
         known.insert(n);
-        evidence_at(
-            p,
-            r,
-            c,
-            ext,
-            &bytes,
-            text(f, "media")?,
-            &format!("{w}x{h}"),
-            text(inp, "route")?,
-            text(inp, "state")?,
-        )?;
+        accept(n, ext, &bytes, text(f, "media")?)?;
     }
     for v in v["evidence"]
         .as_object()
@@ -793,6 +789,128 @@ fn verify_receipt(
         }
     }
     Ok(())
+}
+/// Replay in a fresh private origin. Only the verified viewport PNG enters Studio.
+pub(super) fn observe(
+    p: &Project,
+    s: &Store,
+    r: &Run,
+    initial: &design_harness_store::StudioCapture,
+    steps: &[Value],
+) -> R<(String, String)> {
+    let (w, h) = XS
+        .into_iter()
+        .find(|(w, h)| initial.viewport == format!("{w}x{h}"))
+        .ok_or("INVALID_VIEWPORT")?;
+    let job = p.job(&r.id)?;
+    let _guard = job_lock(&job)?;
+    if digest(&s.artifact(&r.id, "source")?) != r.config["studio_snapshot"]["digest"] {
+        return fail("STUDIO_SNAPSHOT_MISMATCH");
+    }
+    let temp = tempfile::Builder::new()
+        .prefix("checkpoint-")
+        .tempdir_in(&job)?;
+    let root = temp.path().join("site");
+    let dir = temp.path().join("evidence");
+    let scoped = super::scope::from_config(&p.root, &r.config)?;
+    let contract = &r.config["test_plan"];
+    let (mount, scoped_contract) = match &scoped {
+        Some(scope) => (
+            scope.staging(&root)?,
+            Some(scope.browser_contract(contract)?),
+        ),
+        None => (root.clone(), None),
+    };
+    let snapshot = s.snapshot(&r.id, "source")?;
+    if snapshot.files.get("index.html").and_then(Option::as_deref)
+        != r.config["studio_snapshot"]["entry"].as_str()
+    {
+        return fail("ENTRY_CHANGED");
+    }
+    assets::stage(s, &snapshot, &job, &mount)?;
+    if let Some(scope) = &scoped {
+        scope.check_staging_mount(&root)?;
+    }
+    let mut inp = preview_input(
+        "checkpoint",
+        w,
+        h,
+        scoped_contract.as_ref().unwrap_or(contract),
+    )?;
+    if inp["route"] != initial.route || inp["state"] != initial.state {
+        return fail("INCOMPARABLE_VIEWS");
+    }
+    inp["steps"] = json!(steps);
+    let replies = browser::run(
+        &root,
+        &dir,
+        &r.id,
+        &[json!({"op":"exercise","input":inp})],
+        &job.join("cancel"),
+        Duration::from_secs(40),
+    )?;
+    let [reply] = replies.as_slice() else {
+        return fail("WORKER_PROTOCOL_MISSING_RESPONSE");
+    };
+    let route = text(&reply["subject"], "finalRouteSha256")?;
+    if !core::valid_digest(route)
+        || reply["ready"] != true
+        || reply["network"]["blocked"] != 0
+        || reply["flowPassed"] != true
+        || !reply["checks"].as_array().is_some_and(|checks| {
+            checks.len() == steps.len()
+                && checks.iter().enumerate().all(|(i, c)| {
+                    c["index"] == i && c["action"] == steps[i]["action"] && c["ok"] == true
+                })
+        })
+    {
+        return fail("CHECKPOINT_NOT_REACHED");
+    }
+    let viewport = text(&reply["evidence"], "viewport")?;
+    let mut png = None;
+    verify_receipt(&dir, reply, &inp, (w, h), |name, ext, data, media| {
+        if name == viewport
+            && ext == "png"
+            && media == "image/png"
+            && data.len() <= 16 * 1024 * 1024
+        {
+            png = Some(data.to_vec());
+        }
+        Ok(())
+    })?;
+    let visual = s.studio_png(&png.ok_or("INVALID_CHECKPOINT_IMAGE")?)?;
+    if (visual.width, visual.height) != (w, h) {
+        return fail("INVALID_CHECKPOINT_IMAGE");
+    }
+    Ok((visual.sha256, route.to_owned()))
+}
+// A dependency alone does not establish that the initial viewport shows it.
+// The capture receipt binds both PNGs and the named observation to this width.
+fn image_proof_passed(config: &Value, cap: &Value) -> bool {
+    let Some(required) = config.get("required_images") else {
+        return true;
+    };
+    let (Some(groups), Some(checks)) = (required.as_object(), cap["imageChecks"].as_array()) else {
+        return false;
+    };
+    !groups.is_empty()
+        && groups.iter().all(|(kind, files)| {
+            let without = &cap["evidence"][format!("without_{kind}")];
+            without.as_str().is_some_and(|s| s.ends_with(".png"))
+                && without != &cap["evidence"]["viewport"]
+                && checks.iter().any(|entry| {
+                    let file = &entry["file"];
+                    let whole = kind == "logo"
+                        || config["whole_images"]
+                            .as_array()
+                            .is_some_and(|v| v.contains(file));
+                    entry["kind"] == *kind
+                        && file.is_string()
+                        && files.as_array().is_some_and(|v| v.contains(file))
+                        && entry["changedPixels"].as_u64().is_some_and(|n| n > 0)
+                        && (!whole || entry["whole"] == true)
+                })
+        })
 }
 fn capture(
     p: &Project,
@@ -831,6 +949,13 @@ fn capture(
             return fail("CANCELLED");
         }
         let inp = preview_input(&c.id, w, h, contract)?;
+        let mut initial = inp.clone();
+        if let Some(required) = r.config.get("required_images") {
+            initial["required_images"] = required.clone();
+            if let Some(whole) = r.config.get("whole_images") {
+                initial["whole_images"] = whole.clone();
+            }
+        }
         let mut ex = inp.clone();
         ex["steps"] = contract["steps"].clone();
         let resp = browser::run(
@@ -838,18 +963,35 @@ fn capture(
             &dir,
             &r.id,
             &[
-                json!({"op":"capture","input":inp}),
+                json!({"op":"capture","input":initial}),
                 json!({"op":"exercise","input":ex}),
                 json!({"op":"audit","input":inp}),
             ],
             &d.join("cancel"),
-            p.store()?.work_time_remaining(&r.id)?,
+            if finals {
+                p.store()?.final_capture_time_remaining(&r.id)?
+            } else {
+                p.store()?.work_time_remaining(&r.id)?
+            },
         )?;
         if resp.len() != 3 {
             return fail("WORKER_PROTOCOL_MISSING_RESPONSE");
         }
         for v in &resp {
-            verify_receipt(p, r, c, &dir, v, &inp, (w, h))?
+            verify_receipt(&dir, v, &inp, (w, h), |_, ext, bytes, media| {
+                evidence_at(
+                    p,
+                    r,
+                    c,
+                    ext,
+                    bytes,
+                    media,
+                    &format!("{w}x{h}"),
+                    text(&inp, "route")?,
+                    text(&inp, "state")?,
+                )?;
+                Ok(())
+            })?
         }
         let cap = &resp[0];
         let flow = &resp[1];
@@ -955,14 +1097,15 @@ fn capture(
             core::CheckState::Missing
         };
         c.checks.push((format!("axe-auto-{w}"), astate, ap));
-        let technical = [cap, flow].iter().all(|v| {
-            v["ready"] == true
-                && v["metrics"]["horizontalOverflow"].as_u64() == Some(0)
-                && v["metrics"]["brokenImages"].as_u64() == Some(0)
-                && v["errors"]["pageErrors"].as_u64() == Some(0)
-                && v["errors"]["httpErrors"].as_u64() == Some(0)
-                && v["network"]["blocked"].as_u64() == Some(0)
-        });
+        let technical = image_proof_passed(&r.config, cap)
+            && [cap, flow].iter().all(|v| {
+                v["ready"] == true
+                    && v["metrics"]["horizontalOverflow"].as_u64() == Some(0)
+                    && v["metrics"]["brokenImages"].as_u64() == Some(0)
+                    && v["errors"]["pageErrors"].as_u64() == Some(0)
+                    && v["errors"]["httpErrors"].as_u64() == Some(0)
+                    && v["network"]["blocked"].as_u64() == Some(0)
+            });
         c.checks.push((format!("render-{w}"), check(technical), cp));
     }
     Ok(())
@@ -1367,10 +1510,9 @@ fn pipeline(p: &Project, r: &Run) -> R<()> {
             )?;
             ui["running"] = json!(false);
             put(&d.join("progress.json"), &ui)?;
-            put(
-                &d.join("report.json"),
-                &json!({"run":r.id,"state":"paused","verdict":"OPEN","reason":"PAUSED_AT_CHECKPOINT","checkpoint":"after_critique","checkpoint_sha256":sha,"snapshot":ready.candidate.snapshot,"applied":false,"known_cost":null,"design_findings":ready.design_findings}),
-            )?;
+            let mut report = json!({"run":r.id,"state":"paused","verdict":"OPEN","reason":"PAUSED_AT_CHECKPOINT","checkpoint":"after_critique","checkpoint_sha256":sha,"snapshot":ready.candidate.snapshot,"applied":false,"design_findings":ready.design_findings});
+            report_budget(&store, &r.id, &mut report)?;
+            put(&d.join("report.json"), &report)?;
             store.set_state(
                 &r.id,
                 RunState::Paused,
@@ -1595,7 +1737,14 @@ fn verify_existing(p: &Project, r: &Run, ui: &mut Value) -> R<()> {
     }
     s.transition(&r.id, Phase::Capture)?;
     drop(s);
-    let snap = if let Some(src) = r.config.get("verify_source") {
+    let snap = if let Some(binding) = r.config.get("studio_snapshot") {
+        let s = p.store()?;
+        let snapshot = s.snapshot(&r.id, "source")?;
+        if digest(&s.artifact(&r.id, "source")?) != text(binding, "digest")? {
+            return fail("STUDIO_SNAPSHOT_MISMATCH");
+        }
+        snapshot
+    } else if let Some(src) = r.config.get("verify_source") {
         assets::clone_snapshot(
             p,
             id(src, "run")?,
@@ -2058,6 +2207,30 @@ fn review_arena(
 #[cfg(test)]
 mod scope_tests {
     use super::*;
+    #[test]
+    fn image_proof_binds_each_kind_to_the_allowed_file_and_the_viewport_difference() {
+        let config = json!({"required_images":{"photo":["one.png","two.png"],"logo":["brand.png"]},
+            "whole_images":["one.png","brand.png"]});
+        let cap = json!({"imageChecks":[
+            {"kind":"photo","file":"two.png","changedPixels":55,"whole":false},
+            {"kind":"logo","file":"brand.png","changedPixels":32,"whole":true}],
+            "evidence":{"viewport":"base.png","without_logo":"sans-brand.png","without_photo":"sans-photo.png"}});
+        assert!(image_proof_passed(&json!({}), &json!({})));
+        assert!(image_proof_passed(&config, &cap));
+        assert!(!image_proof_passed(&config, &json!({})));
+        for (pointer, value) in [
+            ("/imageChecks/0/file", json!("unlisted.png")),
+            ("/imageChecks/0/file", json!("one.png")),
+            ("/imageChecks/1/whole", json!(false)),
+            ("/imageChecks/1/changedPixels", json!(0)),
+            ("/evidence/without_logo", json!("base.png")),
+            ("/evidence/without_photo", Value::Null),
+        ] {
+            let mut other = cap.clone();
+            *other.pointer_mut(pointer).unwrap() = value;
+            assert!(!image_proof_passed(&config, &other), "{pointer}");
+        }
+    }
     #[test]
     fn original_request_survives_summary_and_repair_but_not_blind_review() {
         let request = "Keep the user's \"apricot\" subtitle.\nDo not silently paraphrase it.";

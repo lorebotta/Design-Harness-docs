@@ -12,5 +12,8 @@ rusqlite.workspace = true
 tempfile.workspace = true
 png = "0.17"
 thiserror.workspace = true
+read-fonts = "=0.47.0"
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { version = "1", features = ["fs"] }
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Storage_FileSystem"] }

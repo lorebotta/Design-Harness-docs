@@ -31,6 +31,57 @@ test('schema rejects unknowns, invalid values, untrusted selectors and external 
  assert.throws(()=>envelope({...request('h','hello'),v:3}));
  for(const input of [{...common,route:'https://example.com'},{...common,route:'//example.com/'},{...common,steps:[{action:'eval',value:'not accepted'}]},{...common,steps:[{action:'click',selector:'button'}]}]) assert.throws(()=>parseInput(input,'exercise'));
 });
+test('only capture accepts named, disjoint local PNG requirements',()=>{
+ const valid={...common,required_images:{logo:['brand.png']},whole_images:['brand.png']};
+ assert.doesNotThrow(()=>parseInput(valid,'capture'));
+ assert.throws(()=>parseInput(valid,'audit'));
+ for(const required_images of [{},{logo:[]},{photo:['../brand.png']},{photo:['brand.png'],logo:['brand.png']},{other:['brand.png']}]){
+  assert.throws(()=>parseInput({...common,required_images},'capture'));
+ }
+});
+test('initial capture proves visible local image content by kind, including picture selection and whole logos',async t=>{
+ const h=await harness(t);await h.req('hello');
+ const route='/material.html',required_images={logo:['brand.png'],photo:['wide.png','small.png']};
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAAYSURBVCiRY2RgaPjPQAFgokTzqAGDxQAAFvEBj7LqLsEAAAAASUVORK5CYII=','base64');
+ for(const name of Object.values(required_images).flat())await writeFile(path.join(h.site,name),png);
+ const capture=async (html,input)=>{
+  await writeFile(path.join(h.site,'material.html'),'<!doctype html><style>img{display:block;width:120px;height:60px}</style>'+html);
+  const result=await h.req('capture',{...common,route,...input});
+  assert.equal(result.ok,true,JSON.stringify(result));return result.output;
+ };
+ const both='<img src="brand.png" style="object-fit:contain;height:80px"><picture><source media="(max-width:500px)" srcset="small.png"><img src="wide.png"></picture>';
+ for(const width of [390,1440]){
+  const out=await capture(both,{required_images,whole_images:['brand.png'],viewport:{...common.viewport,width}});
+  const [logo,photo]=out.imageChecks;
+  assert.equal(logo.file,'brand.png');assert.equal(logo.whole,true);
+  assert.equal(photo.file,width===390?'small.png':'wide.png');
+  for(const entry of out.imageChecks){
+   assert.equal(entry.changedPixels,7200);
+   assert.match(out.evidence['without_'+entry.kind],/\.png$/);assert.notEqual(out.evidence['without_'+entry.kind],out.evidence.viewport);
+  }
+ }
+ const covered='<img src="wide.png"><div style="position:fixed;inset:0;background:white;pointer-events:none"></div>';
+ for(const html of [covered,'<div style="background:url(wide.png);height:60px"></div>','<img src="wide.png" style="opacity:0">','<img src="wide.png" style="margin-top:100vh">','<img src="wide.png" style="content:url(brand.png)">','<img src="brand.png">']){
+  const [entry]=(await capture(html,{required_images:{photo:['wide.png']}})).imageChecks;
+  assert.ok(entry.reason,html);assert.equal(entry.file,undefined);
+ }
+ for(const style of ['width:60px;object-fit:cover','width:60px','width:60px;object-fit:contain;object-position:0 100px','clip-path:inset(5px)','margin-left:-30px','filter:grayscale(1)']){
+  const [entry]=(await capture('<img src="brand.png" style="'+style+'">',{required_images:{logo:['brand.png']}})).imageChecks;
+  assert.ok(entry.reason,style);assert.equal(entry.file,undefined);
+ }
+ const clipped='<img src="wide.png"><div style="position:fixed;top:15px;left:15px;width:10px;height:10px;background:white;pointer-events:none"></div>';
+ for(const whole_images of [[],['wide.png']]){
+  const [entry]=(await capture(clipped,{required_images:{photo:['wide.png']},whole_images})).imageChecks;
+  assert.equal(entry.file,whole_images.length?undefined:'wide.png');
+ }
+ const spoof='<img src="small.png"><script>Object.defineProperty(HTMLImageElement.prototype,"currentSrc",{get(){return location.origin+"/wide.png"}})</script>';
+ assert.ok((await capture(spoof,{required_images:{photo:['wide.png']}})).imageChecks[0].reason);
+ const localOnly=`<meta http-equiv="Content-Security-Policy" content="img-src 'self'"><img src="wide.png">`;
+ const local=await capture(localOnly,{required_images:{photo:['wide.png']}});
+ assert.equal(local.imageChecks[0].file,'wide.png');assert.equal(local.errors.consoleErrors,0);
+ const plain=await capture(covered);assert.equal(plain.imageChecks,undefined);
+ await h.req('close');
+});
 test('handshake, split UTF-8 frames, duplicate IDs and bounded frames',async t=>{
  const h=await harness(t);assert.equal((await h.req('capture',common)).error.code,'HELLO_REQUIRED');
  const hi=JSON.stringify(request('hello','hello'));h.child.stdin.write(hi.slice(0,8));assert.equal((await h.raw(hi.slice(8)+'\n')).output.major,1);
@@ -48,6 +99,37 @@ test('ordinary preview copy is inert; an unprovided local resource cannot silent
  assert.ok(r.output.network.blocked>0);assert.deepEqual(r.output.checks,[]);
  assert.equal(await readFile(path.join(h.site,'notice.html'),'utf8'),html);await h.req('close');
 });
+test('a transparent native radio uses its real label, including when both inputs share a position',async t=>{
+ const h=await harness(t);await h.req('hello');
+ const route='/prints.html',file=path.join(h.site,'prints.html');
+ const html=`<!doctype html><meta charset="utf-8"><style>
+ form{position:relative}input{position:absolute;inset:0;width:1px;height:1px;opacity:0}
+ label{position:relative;z-index:1;display:block;padding:18px;background:#eee}
+ </style><form>
+ <input id="a" type="radio" name="print" aria-labelledby="first" checked>
+ <label for="a"><span id="first">Prima tiratura</span></label>
+ <input id="b" type="radio" name="print" aria-labelledby="second">
+ <label for="b"><span id="second">Seconda tiratura</span></label>
+ <output aria-label="Formato scelto">20 × 30 cm</output>
+ </form><script>document.addEventListener("change",e=>{if(e.isTrusted)document.querySelector("output").value=e.target.id==="a"?"20 × 30 cm":"50 × 70 cm"})</script>`;
+ const change=(name,value)=>[{action:'click',role:'radio',name},{action:'expectExactText',role:'status',name:'Formato scelto',value}];
+ const first=change('Prima tiratura','20 × 30 cm'),second=change('Seconda tiratura','50 × 70 cm');
+ await writeFile(file,html);
+ const ok=await h.req('exercise',{...common,route,steps:[...first,...second,...first]});
+ assert.equal(ok.output.flowPassed,true,JSON.stringify(ok.output.checks));
+ for(const [issue,modified] of [
+   ['wrong label',html.replace('for="b"','for="a"')],
+   ['disabled',html.replace('id="b"','id="b" disabled')],
+   ['cancelled',html.replace('for="b"','for="b" onclick="event.preventDefault()"')],
+   ['covered',html+'<aside style="position:fixed;inset:0;background:white;z-index:5">Copertura</aside>']
+ ]){
+   await writeFile(file,modified);
+   const failed=await h.req('exercise',{...common,route,steps:second});
+   assert.equal(failed.output.flowPassed,false,issue);
+   assert.equal(failed.output.checks[0].ok,false,issue);
+ }
+ await h.req('close');
+});
 test('focus must actually be observable in the viewport, not only active in the DOM',async t=>{
  const h=await harness(t);await h.req('hello');
  const before='<!doctype html><html lang="it"><title>Invito</title><button>Conferma scelta</button>';
@@ -57,6 +139,31 @@ test('focus must actually be observable in the viewport, not only active in the 
  let result=await h.req('exercise',arg);assert.equal(result.ok,true);assert.equal(result.output.flowPassed,false);assert.equal(result.output.checks[1].action,'expectFocus');
  await writeFile(path.join(h.site,'focus.html'),before);
  result=await h.req('exercise',arg);assert.equal(result.output.flowPassed,true);
+ await h.req('close');
+});
+test('capture measures final transition geometry while exercise observes motion preferences',async t=>{
+ const h=await harness(t);await h.req('hello');
+ const route='/transition.html';
+ await writeFile(path.join(h.site,'transition.html'),`<!doctype html><style>
+  article{width:260px;height:80px;background:navy;transition:width 60s}
+  @starting-style{article{width:80px}}
+  @media(prefers-reduced-motion:reduce){article{transition:none}}
+ </style><article>Progetto</article>`);
+ const articleWidth=async output=>{
+  const graph=JSON.parse(await readFile(path.join(h.folder,output.evidence.graph),'utf8'));
+  return graph.nodes.find(n=>n.role==='article').box[2];
+ };
+ const r=await h.req('capture',{...common,route});assert.equal(r.ok,true,JSON.stringify(r));
+ assert.equal(await articleWidth(r.output),260);
+ const section=await readFile(path.join(h.folder,r.output.evidence.section1));
+ assert.equal(section.readUInt32BE(16),260);
+ for(const reduced_motion of [false,true]){
+  const flow=await h.req('exercise',{...common,route,reduced_motion,steps:[{action:'expectURL',value:route}]});
+  assert.equal(flow.output.flowPassed,true);
+  const width=await articleWidth(flow.output);
+  if(reduced_motion)assert.equal(width,260);
+  else assert.ok(width>=80&&width<260);
+ }
  await h.req('close');
 });
 test('five real browser paths on original local fixtures + deliberately broken T5 control', {timeout:240000},async t=>{
@@ -93,5 +200,27 @@ test('five real browser paths on original local fixtures + deliberately broken T
  await writeFile(path.join(h.site,'scroll.html'),anchored);
  const section=await h.req('capture',{...common,route:'/scroll.html#dettaglio'});assert.equal(section.ok,true);assert.ok(section.output.evidence.section1);
  const missing=await h.req('inspect',{...common,route:'/not-found.html'});assert.equal(missing.ok,false);assert.equal(missing.error.code,'PREVIEW_NOT_FOUND');
+ await h.req('close');
+});
+
+test('reopen uses a fresh tab, retains local data only and checks the whole visible total',async t=>{
+ const h=await harness(t);await h.req('hello');
+ const route='/basket.html';
+ await writeFile(path.join(h.site,'basket.html'),`<!doctype html><html lang="it">
+ <button onclick="localStorage.total='124';sessionStorage.mode='old';document.querySelector('output').value='24 €'">Aggiorna</button>
+ <output aria-label="Totale"></output>
+ <script>document.querySelector('output').value=(sessionStorage.mode||localStorage.total||'0')+'\\u00a0€'</script></html>`);
+ const total=value=>({action:'expectExactText',role:'status',name:'Totale',value});
+ const steps=[{action:'click',role:'button',name:'Aggiorna'},total('24 €'),{action:'reopen'},total('124 €')];
+ const run=steps=>h.req('exercise',{...common,route,steps});
+ const result=await run(steps);
+ assert.equal(result.ok,true,JSON.stringify(result.error));
+ assert.equal(result.output.flowPassed,true,JSON.stringify(result.output.checks));
+ assert.equal(result.output.checks.length,4);
+ assert.match(await readFile(path.join(h.folder,result.output.evidence.accessibility),'utf8'),/124/);
+ assert.equal((await run([total('0 €')])).output.flowPassed,true);
+ const wrong=await run([...steps,total('24 €')]);
+ assert.equal(wrong.output.flowPassed,false);
+ assert.equal(wrong.output.checks.at(-1).index,4);
  await h.req('close');
 });

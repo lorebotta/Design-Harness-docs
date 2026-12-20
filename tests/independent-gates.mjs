@@ -60,7 +60,7 @@ try {
  assert.equal(await fs.readFile(entry,'utf8'),original);
  checks.push('purge confirmation and session scope; receipt idempotent and project untouched');
 
- const capped=cmd(['create','--session',otherId,'--no-network','--max-minutes','0','--text','Apri un appuntamento fittizio','--json'],undefined,3);
+ const capped=cmd(['create','--pr1','--session',otherId,'--no-network','--max-minutes','0','--text','Apri un appuntamento fittizio','--json'],undefined,3);
  assert.equal(capped.verdict,'OPEN');
  assert.equal(cmd(['status','--run',capped.run_id,'--json'],undefined,0).calls,0);
  assert.equal(await fs.readFile(entry,'utf8'),original);

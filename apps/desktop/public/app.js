@@ -1,4 +1,5 @@
 import {writeClipboard} from './clipboard.js';
+import {createGallery,explorationError} from './gallery.js';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 function el(tag,cls='',str=''){const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=String(str);return e}
 function btn(label,fn,cls='secondary'){const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b}
@@ -11,6 +12,12 @@ let model={},p=null,s=null,tab='preview',device='desktop',previewMode='static',t
 const observers=new Set();
 const sizes={phone:[390,844],tablet:[768,1024],desktop:[1440,900]};
 const paneBySession=new Map(), tabBySession=new Map();
+const gallery=createGallery($('#directions'),{el,btn,show,field,action,sessionDialog,siteDialog,toast});
+$('#library-open').onclick=()=>{
+ closeRail();
+ if($('#library-open').hasAttribute('aria-current'))$('#directions').focus();
+ else gallery.openLibrary();
+};
 let displayedKey=null,compareOptionsOpen=false;
 function choosePane(which,explicit=true){
  const work=which==='work';
@@ -22,13 +29,58 @@ const drafts=new Map(),previews=new Map(),chatKey=()=>JSON.stringify([p,s]);
 function toast(text){const e=$('#toast');e.textContent=text;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function fatal(text){const detail=$('#fatal-text'),status=$('#engine-status');if(detail.textContent!==text)detail.textContent=text;$('#fatal').hidden=false;$('#engine-dot').className='dot bad';if(status.textContent!=='Non collegato')status.textContent='Non collegato';status.removeAttribute('title')}
 function clearFatal(){$('#fatal').hidden=true;$('#engine-dot').className='dot ok';if($('#engine-status').textContent!=='Studio connesso')$('#engine-status').textContent='Studio connesso';$('#engine-status').title='Lo studio è collegato al servizio su questo dispositivo. Il provider della sessione è nelle impostazioni.'}
+const siteErrors={
+ RESEARCH_OFFLINE:'Attiva la ricerca online nelle impostazioni del progetto.',
+ PUBLIC_PAGE_REQUIRED:'Indica una pagina HTTPS pubblica senza credenziali, parametri o frammenti.',
+ RESEARCH_CONFIRM_REQUIRED:'Conferma la lettura dell’indirizzo indicato.',
+ RESEARCH_TIMEOUT:'Il sito non ha risposto in tempo. Puoi riprovare.',
+ RESEARCH_ROBOTS:'La ricerca estesa si è fermata. Le regole di accesso del sito la escludono o non sono verificabili.',
+ RESEARCH_UNAVAILABLE:'Impossibile leggere questa risorsa pubblica. Verifica l’indirizzo o prova un’altra pagina.',
+ RESEARCH_UNCHANGED:'La pagina non è cambiata. Consulta i risultati già salvati.',
+ RESEARCH_LIMIT:'Hai raggiunto il limite di pagine per questa sessione.',
+ MATERIAL_REQUIRED:'Identifica e autorizza i materiali obbligatori prima di avviare lo studio.',
+ MATERIAL_MUST_BE_USED:'Inserisci i materiali obbligatori nelle tavole e nel sito.',
+ MATERIAL_CHANGED:'L’immagine è cambiata. Richiedi una nuova anteprima.',
+ DUPLICATE_SOURCE:'Esiste già una fonte con questo nome.',
+ MATERIAL_CONFLICT:'Questa copia coincide con un’immagine già salvata. Verifica le modifiche e il nome.',
+ DERIVATION_DENIED:'La copia richiede una foto originale con modifica consentita.',
+ INVALID_DERIVATION:'Controlla dimensioni, fuoco e luce della copia.',
+ INVALID_MATERIAL:'Verifica identificativo, descrizione del soggetto e permesso d’uso.',
+ REQUIRED_MATERIALS_LOCKED:'Dopo il primo studio o la prima tavola non puoi aggiungere materiali obbligatori.'
+};
 async function post(path,data){
  const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
  let result;try{result=await r.json()}catch{throw Error('Il servizio locale non ha risposto correttamente.')}
- if(!r.ok||result.ok!==true){const error=result?.error?.detail||result?.error?.message||'Operazione non riuscita.';throw Error(/EXTERNAL_EDIT_(CONFLICT|PRESERVED)/.test(error)?'Operazione interrotta per proteggere le modifiche esterne. Controlla il registro prima di proseguire.':error);}
+ if(!r.ok||result.ok!==true){
+  const {code,detail,message}=result.error||{};
+  if(data.input?.command?.action==='explore'||code==='EXPLORATION_INACTIVE'||code==='EXPLORATION_RUNNING'){
+   const detail=explorationError(code);
+   if(detail)throw Error(detail);
+  }
+  if(Object.hasOwn(siteErrors,code))throw Object.assign(Error(siteErrors[code]),{code});
+  const error=detail||message||'Operazione non riuscita.';
+  if(code==='PROJECT_BUSY')throw Object.assign(Error('Il progetto è occupato. Riprova tra poco.'),{code});
+  if(code==='STALE_STUDIO')throw Error('La sessione è cambiata. Aggiorna la vista prima di confermare.');
+  if(code==='CONTRAST_CONFLICT')throw Error('Il giudizio è in conflitto con gli altri confronti della serie. Controlla le coppie già valutate.');
+  if(code==='DUPLICATE_STUDY')throw Error('Questa ricerca è già salvata. Cambia la domanda o le parole chiave.');
+  throw Error(/EXTERNAL_EDIT_(CONFLICT|PRESERVED)/.test(error)?'Operazione interrotta per proteggere le modifiche esterne. Controlla il registro prima di proseguire.':error);
+ }
  return result;
 }
-async function rpc(op,input={}){const r=await post('/rpc',{v:1,id:crypto.randomUUID(),op,input});return r.output||{}}
+const imageRead=command=>['picture','capture','compare','inspect_material'].includes(command.action);
+// A public preview holds the project lock. Postpone background refreshes,
+// never a user action or the decision to revoke network access.
+let materialReads=0;
+async function rpc(op,input={}){
+ const read=op==='workspace.get'||(op==='library'&&input.command?.action!=='derive')||(op==='studio'&&imageRead(input.command)&&input.command.action!=='inspect_material');
+ for(let attempt=0;;attempt++){
+  try{return (await post('/rpc',{v:1,id:crypto.randomUUID(),op,input})).output||{};}
+  catch(error){
+   if(!read||error.code!=='PROJECT_BUSY'||attempt>=2)throw error;
+   await new Promise(resolve=>setTimeout(resolve,300));
+  }
+ }
+}
 const context=()=>({...p&&{project_id:p},...s&&{session_id:s}});
 async function refresh(force=false){
  const old=epoch, req={...context()};const v=await rpc('workspace.get',req);
@@ -55,8 +107,10 @@ async function mutate(op,data,okText){
 }
 async function action(fn){try{await fn()}catch(e){toast(e.message)}}
 function syncButtons(){
+ $('#library-open').hidden=!p;$('#library-open').disabled=busy;
  $('#new-session').disabled=!p||busy;$('#settings-open').disabled=!p||busy;$('#new-project').disabled=busy;
- $('#send').disabled=!p||!s||busy||!$('#brief').value.trim();$('#brief').disabled=!p||!s;
+ $('#send').disabled=!p||!s||!!model.studio||busy||!$('#brief').value.trim();$('#brief').disabled=!p||!s||!!model.studio;
+ $('#site-brief').disabled=busy||$('#brief').disabled;
  $('#dialog-submit').disabled=busy;
 }
 async function switchContext(pr,se){if(pr===p&&se===s)return;drafts.set(chatKey(),$('#brief').value);p=pr;s=se;$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();epoch++;fingerprint=null;closeRail();await load(true)}
@@ -78,6 +132,32 @@ function render(){
  renderNav('#projects',model.projects,p,true);renderNav('#sessions',model.sessions,s,false);
  $('#project-name').textContent=currentItem(model.projects,p)?.name||'Spazio di lavoro';
  $('#session-name').textContent=currentItem(model.sessions,s)?.title||(p?'Sessioni del progetto':'Il tuo studio');
+ const scope=context();
+ gallery.render(key,model.studio,command=>{
+  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la galleria.');
+  if(command.action==='explore'){
+   return rpc('studio',{...scope,command}).catch(error=>{
+    if(chatKey()===key)throw error;
+   }).finally(()=>{
+    if(chatKey()===key){epoch++;return load(true);}
+   });
+  }
+  if(['survey','inspect_material','accept_material'].includes(command.action)&&!researchEnabled())throw Error(siteErrors.RESEARCH_OFFLINE);
+  if(command.action==='inspect_material'){
+   materialReads++;
+   return rpc('studio',{...scope,command}).finally(()=>{materialReads--;});
+  }
+  if(imageRead(command))return rpc('studio',{...scope,command});
+  return mutate('studio',{...scope,command});
+ },()=>load(true),command=>{
+  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la biblioteca.');
+  return rpc('library',{project_id:scope.project_id,command});
+ });
+ if(model.studio){
+  for(const o of observers)o.disconnect();
+  observers.clear();view().replaceChildren();view().dataset.render='';
+  syncButtons();return;
+ }
  const feed=$('#chat-feed'),msgs=array(model.messages),near=feed.scrollHeight-feed.scrollTop-feed.clientHeight<70;
  const chatJSON=JSON.stringify([p,s,msgs,model.preview_id]);if(feed.dataset.state!==chatJSON){const frag=document.createDocumentFragment();
  if(!msgs.length){let d=el('div','welcome');const title=!p?'Che cosa vuoi creare?':!s?'Apri una conversazione.':'Da dove cominciamo?';
@@ -486,7 +566,7 @@ function closeRail(){const rail=$('#rail');if(rail.classList.contains('open')){$
 $('#rail-open').onclick=()=>{$('#rail').classList.add('open');$('#stage').inert=true;$('.topbar').inert=true;$('#rail-open').setAttribute('aria-expanded','true');$('#rail-close').focus()};$('#rail-close').onclick=closeRail;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dialog').open)closeRail();});
 matchMedia('(max-width:850px)').addEventListener('change',ev=>{if(!ev.matches)closeRail();if(document.activeElement===$('#work-section')||$('#tabs').contains(document.activeElement))navTarget()?.focus({preventScroll:true});});
-const dialog=$('#dialog');function dismiss(){dialog.close();dialog.returnValue='';const returnTo=lastDialog?.isConnected&&!lastDialog.disabled&&lastDialog.getClientRects().length?lastDialog:(navTarget()?.getClientRects().length&&$('#stage').classList.contains('show-work')?navTarget():$('#brief'));returnTo?.focus?.();}
+const dialog=$('#dialog');function dismiss(){dialog.close();dialog.returnValue='';const returnTo=lastDialog?.isConnected&&!lastDialog.disabled&&lastDialog.getClientRects().length?lastDialog:(navTarget()?.getClientRects().length&&$('#stage').classList.contains('show-work')?navTarget():$('#brief'));(model.studio&&!lastDialog?.isConnected?$("#directions"):returnTo)?.focus?.();}
 function field(title,name,type='text',value='',opts={}){const lab=el('label','field'),caption=el('span','',title),uid='field-'+name;caption.id=uid+'-label';lab.htmlFor=uid;lab.append(caption);let c;
  if(type==='select'){c=el('select');for(const [v,t] of opts.items){const o=el('option','',t);o.value=v;c.append(o)}c.value=value;}
  else if(type==='textarea'){c=el('textarea');c.rows=3;c.value=value;}
@@ -505,5 +585,89 @@ function settingsDialog(){const cfg=model.settings||{},available=array(model.pro
 $('#new-project').onclick=projectDialog;$('#new-session').onclick=sessionDialog;$('#settings-open').onclick=settingsDialog;$('#retry').onclick=()=>load(true);
 $('#brief').oninput=()=>{drafts.set(chatKey(),$('#brief').value);syncButtons()};
 $('#brief').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('#send').disabled)$('#chat-form').requestSubmit();}};
-$('#chat-form').onsubmit=async e=>{e.preventDefault();if(busy||!p||!s)return;const c=$('#brief'),t=c.value.trim(),key=chatKey();if(!t)return;try{await mutate('message.send',{...context(),text:t});if(key===chatKey()&&c.value.trim()===t){c.value='';drafts.delete(key);syncButtons()}$('#chat-feed').scrollTop=$('#chat-feed').scrollHeight;}catch(x){toast(x.message)}};
-syncButtons();load();setInterval(async()=>{if(polling||busy||!tokenReady||document.visibilityState==='hidden')return;polling=true;try{await refresh()}catch(e){fatal(e.message)}finally{polling=false}},2000);
+const researchEnabled=()=>model.settings?.online_research===true&&model.settings?.offline===false;
+// This only fills in the editable address. A brief never grants web access.
+function briefPage(){
+ if(!researchEnabled())return '';
+ const links=$('#brief').value.match(/https:\/\/[^\s<>"'«»]+/gi)||[];
+ if(links.length!==1)return '';
+ const page=links[0].replace(/[.,;:!)\]]+$/,'');
+ return /^https:\/\/[^/@?#\s\\]+(?:\/[^?#\\\s]*)?$/i.test(page)&&page.length<=768&&URL.canParse(page)?page:'';
+}
+function siteDialog(submit,existing=[],locked=false,initial=false){
+ if(!initial&&!researchEnabled()){
+  settingsDialog();
+  $('#field-online_research').focus();
+  return;
+ }
+ const form=el('div','site-form'),key=chatKey();
+ const address=field('Pagina pubblica','public_page','url',initial?briefPage():'',{required:!initial,placeholder:'https://…'});
+ const consent=field('Autorizzo la lettura di questa pagina','confirm','checkbox');
+ const scope=field('Estendi la ricerca sullo stesso sito','explore_site','checkbox',false,
+  {help:'Autorizza anche la lettura di robots.txt e fino a tre pagine collegate, ad esempio galleria e sedi. I collegamenti esterni restano da verificare.'});
+ const previews=field('Carica fino a 6 anteprime dallo stesso sito','previews','checkbox',false,
+  {help:'Cerca prima il marchio e le foto nelle pagine appena lette. Gli altri domini richiedono un consenso separato. Nessuna importazione automatica.'});
+ const input=address.querySelector('input'),check=consent.querySelector('input');
+ input.maxLength=768;input.autocomplete='off';input.spellcheck=false;
+ if(researchEnabled()){
+  form.append(note('Cerchiamo metadati pubblici a partire dalla pagina HTTPS indicata. Il sito non riceve il brief. Le immagini si aprono su richiesta.'),address,consent,scope,previews);
+ }else{
+  form.append(note('La ricerca online è disattivata per questo progetto.'),btn('Apri impostazioni',()=>{dismiss();settingsDialog()}));
+ }
+ const suggested=new Set();
+ if(!locked){
+  const group=el('fieldset');
+  group.append(el('legend','','Materiali obbligatori per il sito'));
+  for(const [kind,label] of [['logo','Logo originale'],['photo','Foto reale']]){
+   if(existing.includes(kind))group.append(note('Già obbligatorio · '+label));
+   else{
+    const option=field(label,kind,'checkbox'),box=option.querySelector('input');
+    if(initial){suggested.add(box);box.onchange=()=>suggested.delete(box);}
+    group.append(option);
+   }
+  }
+  group.append(note('Prima di creare le tavole dovrai identificare e autorizzare i materiali richiesti.'));
+  form.append(group);
+ }
+ function change(){
+  const search=!initial||!!input.value.trim();
+  for(const box of suggested)box.checked=search;
+  check.checked=false;check.required=search;consent.hidden=!search;
+  scope.hidden=!search;scope.querySelector('input').checked=false;
+  previews.hidden=!search;previews.querySelector('input').checked=false;
+  $('#dialog-submit').textContent=initial?(search?'Invia e cerca':'Invia brief'):'Cerca metadati';
+ }
+ input.oninput=change;
+ show('Sito e materiali',[form],'Invia brief',async d=>{
+  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la finestra.');
+  const page=d.public_page?.trim();
+  if(page||!initial){
+   if(!researchEnabled())throw Error(siteErrors.RESEARCH_OFFLINE);
+   if(!/^https:\/\/[^/@?#\s\\]+(?:\/[^?#\\\s]*)?$/i.test(page))throw Error(siteErrors.PUBLIC_PAGE_REQUIRED);
+   if(!d.confirm)throw Error(siteErrors.RESEARCH_CONFIRM_REQUIRED);
+  }
+  const required_materials=['logo','photo'].filter(kind=>d[kind]);
+  const before=model.studio?.surveys?.length||0;
+  await submit(page,{...required_materials.length&&{required_materials},...page&&d.explore_site&&{explore_site:true}});
+  if(page&&d.previews&&chatKey()===key&&researchEnabled())gallery.previewSite(page,before);
+ });
+ change();
+}
+async function sendBrief(options={}){
+ if(busy||!p||!s||model.studio)return;
+ const c=$('#brief'),text=c.value.trim(),key=chatKey();
+ if(!text)return;
+ await mutate('message.send',{...context(),text,...options});
+ if(key===chatKey()&&c.value.trim()===text){c.value='';drafts.delete(key);syncButtons()}
+ $('#chat-feed').scrollTop=$('#chat-feed').scrollHeight;
+}
+$('#site-brief').onclick=()=>{
+ if(!$('#brief').value.trim()){$('#brief').focus();toast('Scrivi prima il brief.');return;}
+ siteDialog((public_page,materials)=>sendBrief({public_page,...materials}),[],false,true);
+};
+$('#chat-form').onsubmit=e=>{
+ e.preventDefault();
+ if(briefPage())$('#site-brief').click();
+ else action(()=>sendBrief());
+};
+syncButtons();load();setInterval(async()=>{if(polling||busy||materialReads||!tokenReady||document.visibilityState==='hidden')return;polling=true;try{await refresh()}catch(e){fatal(e.message)}finally{polling=false}},2000);

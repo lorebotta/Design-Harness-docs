@@ -22,7 +22,7 @@ const page=i=>{
  (i?'<header><nav aria-label="Principale"><a href="#contenuto">Catalogo</a></nav></header><main id="contenuto"><section class="hero">'+main+'</section></main>':'<main>'+main+'</main>')+'</body></html>';
 };
 const pages=[page(0),page(1)];
-const args=['create','--profile','fast','--provider','claude','--allow-remote','--offline','--max-calls','7','--max-minutes','4','--text','Apri il carrello e controlla il suo riepilogo','--json'];
+const args=['create','--pr1','--profile','fast','--provider','claude','--allow-remote','--offline','--max-calls','7','--max-minutes','4','--text','Apri il carrello e controlla il suo riepilogo','--json'];
 const children=new Set();
 function cmd(env,project,a){
  const child=spawn(binary,a,{cwd:project,env,stdio:['ignore','pipe','pipe']});

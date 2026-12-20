@@ -34,7 +34,7 @@ fn executable_file(p: &Path) -> bool {
         true
     }
 }
-fn executable(path: Option<&std::ffi::OsStr>, name: &str) -> Option<PathBuf> {
+pub(super) fn executable(path: Option<&std::ffi::OsStr>, name: &str) -> Option<PathBuf> {
     let file = if cfg!(windows) {
         format!("{name}.exe")
     } else {

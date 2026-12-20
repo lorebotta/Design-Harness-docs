@@ -1,12 +1,16 @@
 //! The local coordinator is the sole authority for permissions, persistence and verdicts.
 mod app;
 mod assets;
+mod board_render;
 mod browser;
 mod cli;
 mod doctor;
 mod export;
 mod flow_contract;
+mod fonts;
+mod library;
 mod scope;
+mod studio;
 mod workflow;
 pub use cli::run_cli;
 use design_harness_core::digest;

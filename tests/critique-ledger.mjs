@@ -78,7 +78,7 @@ async function runCase(mode){
    let out='',err='';child.stdout.on('data',d=>out+=d);child.stderr.on('data',d=>err+=d);
    child.once('error',rej);child.once('close',code=>{try{res({code,value:JSON.parse(out)})}catch(e){rej(new Error(out+' | '+err+' | '+e.message));}});
  });
- const result=await command(['create','--profile','fast','--provider','claude','--allow-remote','--offline','--max-calls','7','--max-minutes','4','--text','Apri il carrello e controlla il suo riepilogo. Conserva edizione-del-portico.','--json']);
+ const result=await command(['create','--pr1','--profile','fast','--provider','claude','--allow-remote','--offline','--max-calls','7','--max-minutes','4','--text','Apri il carrello e controlla il suo riepilogo. Conserva edizione-del-portico.','--json']);
  assert.equal(result.code,0,JSON.stringify(result));assert.equal(result.value.verdict,'PASS');
  const {report,run_id}=result.value,findings=report.design_findings;
  assert.deepEqual((await fs.readFile(log,'utf8')).trim().split('\n'),['brief','concepts','generate','review','review']);

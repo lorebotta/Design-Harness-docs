@@ -1,4 +1,4 @@
-import {chromium, type Browser,type BrowserContext,type Page} from 'playwright';
+import {chromium, type Browser,type BrowserContext,type Locator,type Page} from 'playwright';
 import {createRequire} from 'node:module';
 import {dirname,join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -6,6 +6,7 @@ import {readFile,writeFile,stat,lstat} from 'node:fs/promises';
 import {Fault,parseInput,type Request,type Step} from './protocol.js';
 import {registerRoutes,ORIGIN} from './origin.js';
 import {inspectPage} from './inspect.js';
+import {checkImages} from './images.js';
 const require=createRequire(import.meta.url);
 const axeScript=require.resolve('axe-core/axe.min.js');
 const manifest=join(dirname(require.resolve('playwright-core/package.json')),'browsers.json');
@@ -23,20 +24,50 @@ async function eventually(predicate:()=>Promise<boolean>){
  const until=Date.now()+2500;do{if(await predicate())return;await new Promise(r=>setTimeout(r,50));}while(Date.now()<until);
  throw new Error('Expected state did not settle');
 }
-async function runSteps(p:Page,steps:Step[]){
+const normalized=(value:string)=>value.trim().replace(/\s+/gu,' ');
+// A visually replaced radio can sit under a different row. Use its one
+// native label as the hit target and require a browser click on the radio.
+// Never force a click, dispatch a synthetic event or retry an action.
+async function clickRadio(target:Locator){
+ const handle=await target.evaluateHandle(el=>{
+  if(!(el instanceof HTMLInputElement)||el.type!=='radio'||getComputedStyle(el).opacity!=='0')return null;
+  const box=el.getBoundingClientRect();
+  if(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el)return null;
+  const label=el.labels?.length===1?el.labels[0]:null;
+  return label?.control===el&&label.checkVisibility({opacityProperty:true,visibilityProperty:true})?label:null;
+ });
+ try{
+  const label=handle.asElement();
+  if(!label)return await target.click();
+  if(!await target.isEnabled())throw Error('Disabled radio');
+  const probe=await target.evaluateHandle(el=>{
+   const state={clicked:false};
+   el.addEventListener('click',e=>{state.clicked=e.isTrusted&&e.target===el;},{capture:true,once:true});
+   return state;
+  });
+  try{
+   await label.click();
+   if(!await probe.evaluate(s=>s.clicked)||!await target.isChecked())throw Error('Radio not activated');
+  }finally{await probe.dispose();}
+ }finally{await handle.dispose();}
+}
+async function runSteps(p:Page,steps:Step[],reopen:()=>Promise<Page>){
  const checks:{index:number;action:string;ok:boolean;code?:string}[]=[];
  for(const [index,s] of steps.entries()){
   try{
    const l=s.role?p.getByRole(s.role,{name:s.name,exact:true}):null;
    if(s.action==='back') await p.goBack({waitUntil:'domcontentloaded'});
+   else if(s.action==='reopen') p=await reopen();
    else if(s.action==='press') await p.keyboard.press(s.value!);
    else if(s.action==='expectURL'){await p.waitForURL(u=>u.origin===ORIGIN && u.pathname+u.search+u.hash===s.value,{timeout:2500});}
    else if(l){
     switch(s.action){
-     case 'click':await l.click();break;case 'focus':await l.focus();break;
+     case 'click':if(s.role==='radio')await clickRadio(l);else await l.click();break;
+     case 'focus':await l.focus();break;
      case 'fill':await l.fill(s.value!);break;case 'select':await l.selectOption(s.value!);break;
      case 'check':await l.check();break;case 'expectVisible':await l.waitFor({state:'visible'});break;
      case 'expectText':await eventually(async()=>(await l.innerText()).includes(s.value!));break;
+     case 'expectExactText':await eventually(async()=>await l.isVisible()&&normalized(await l.innerText())===normalized(s.value!));break;
      case 'expectValue':await eventually(async()=>await l.inputValue()===s.value);break;
      case 'expectDisabled':await eventually(()=>l.isDisabled());break;
      case 'expectFocus':await eventually(()=>l.evaluate(el=>{
@@ -54,8 +85,9 @@ async function runSteps(p:Page,steps:Step[]){
        }
        return false;
      }));break;
+     default:throw new Error('Unsupported target action');
     }
-   }
+   }else throw new Error('Unsupported action');
    checks.push({index,action:s.action,ok:true});
   }catch{checks.push({index,action:s.action,ok:false,code:'STEP_FAILED'});break;}
  }
@@ -80,32 +112,55 @@ export class Driver {
   const doWork=async()=>{
    ctx=await this.browser!.newContext({viewport:{width:input.viewport.width,height:input.viewport.height},deviceScaleFactor:input.viewport.dpr,locale:input.locale,timezoneId:'UTC',colorScheme:'light',reducedMotion:input.reduced_motion?'reduce':'no-preference',serviceWorkers:'block',acceptDownloads:false,permissions:[],proxy:{server:'http://127.0.0.1:9',bypass:'<-loopback>'}});
    ctx.setDefaultTimeout(Math.min(3500,req.timeout_ms));ctx.setDefaultNavigationTimeout(Math.min(10000,req.timeout_ms));
-   const network=await registerRoutes(ctx,this.root);const page=await ctx.newPage();
-   ctx.on('page',p=>{if(p!==page)void p.close().catch(()=>{});});
-   page.on('dialog',d=>void d.dismiss().catch(()=>{}));page.on('download',d=>void d.cancel().catch(()=>{}));
+   const context=ctx,network=await registerRoutes(context,this.root);
    const errs={pageErrors:0,consoleErrors:0,failedRequests:0,httpErrors:0};
-   page.on('pageerror',()=>{errs.pageErrors++;});page.on('console',m=>{if(m.type()==='error')errs.consoleErrors++;});
-   page.on('requestfailed',()=>{errs.failedRequests++;});page.on('response',r=>{if(r.status()>=400)errs.httpErrors++;});
-   await page.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
+   await context.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
    if(req.op==='exercise')await ctx.tracing.start({screenshots:true,snapshots:true,sources:false});
-   const resp=await page.goto(ORIGIN+input.route,{waitUntil:'domcontentloaded'});
-   if(!resp||resp.status()>=400)throw new Fault('PREVIEW_NOT_FOUND','Preview route is unavailable');
-   const readiness=await page.evaluate(async()=>{
-    const ok=Promise.all([document.fonts.ready,...Array.from(document.images).filter(i=>i.loading!=='lazy').slice(0,40).map(i=>i.decode().catch(()=>null))]).then(()=>true);
-    return await Promise.race([ok,new Promise<boolean>(r=>setTimeout(()=>r(false),3000))]);
-   });
-   const checks=req.op==='exercise'?await runSteps(page,input.steps):[];
+   let page:Page,readiness=true;
+   const closeExtra=(other:Page)=>{if(other!==page)void other.close().catch(()=>{});};
+   const open=async()=>{
+    page=await context.newPage();
+    context.on('page',closeExtra);
+    page.on('dialog',d=>void d.dismiss().catch(()=>{}));page.on('download',d=>void d.cancel().catch(()=>{}));
+    page.on('pageerror',()=>{errs.pageErrors++;});page.on('console',m=>{if(m.type()==='error')errs.consoleErrors++;});
+    page.on('requestfailed',()=>{errs.failedRequests++;});page.on('response',r=>{if(r.status()>=400)errs.httpErrors++;});
+    const resp=await page.goto(ORIGIN+input.route,{waitUntil:'domcontentloaded'});
+    if(!resp||resp.status()>=400)throw new Fault('PREVIEW_NOT_FOUND','Preview route is unavailable');
+    const ready=await page.evaluate(async()=>{
+     const ok=Promise.all([document.fonts.ready,...Array.from(document.images).filter(i=>i.loading!=='lazy').slice(0,40).map(i=>i.decode().catch(()=>null))]).then(()=>true);
+     return await Promise.race([ok,new Promise<boolean>(r=>setTimeout(()=>r(false),3000))]);
+    });
+    readiness=readiness&&ready;
+    return page;
+   };
+   const reopen=async()=>{
+    // Keep the isolated context and its origin storage. Reloading the same
+    // tab would also keep sessionStorage and could conceal a loss of data.
+    await page.close();
+    context.off('page',closeExtra);
+    return open();
+   };
+   page=await open();
+   const checks=req.op==='exercise'?await runSteps(page,input.steps,reopen):[];
    const refs:Ref[]=[];const emit=async(data:unknown,ext='json',media='application/json')=>{const ref=await artifact(this.bundle,Buffer.isBuffer(data)?data:typeof data==='string'?data:JSON.stringify(data),ext,media);refs.push(ref);return ref.id;};
    const finalURL=new URL(page.url());
    if(finalURL.origin!==ORIGIN)throw new Fault('PREVIEW_ORIGIN_CHANGED','The final page is outside its assigned preview');
    // The original requested route and a subsequent interactive state are not the
    // same evidence; retain identity of the latter without logging query values.
    const finalRouteSha256=createHash('sha256').update(finalURL.pathname+finalURL.search+finalURL.hash).digest('hex');
+   // Playwright finishes finite transitions during the screenshot. Measure static
+   // geometry afterwards so the graph and section clips use that same layout.
+   const viewportShot=()=>page.screenshot({animations:'disabled',caret:'hide',timeout:8000});
+   const staticShot=req.op==='capture'?await viewportShot():undefined;
    const g=await inspectPage(page),graph=await emit(g),warnings:string[]=[];
    if(!readiness)warnings.push('READINESS_INCOMPLETE');if(g.truncated)warnings.push('DOM_SAMPLE_TRUNCATED');
    const evidence:Record<string,string>={graph};
+   const imageChecks=staticShot&&input.required_images
+     ?await checkImages(page,staticShot,input.required_images,input.whole_images??[],async(kind,shot)=>{
+        evidence['without_'+kind]=await emit(shot,'png','image/png');
+     }):undefined;
    if(req.op==='capture'||req.op==='exercise'){
-    evidence.viewport=await emit(await page.screenshot({animations:'disabled',caret:'hide',timeout:8000}),'png','image/png');
+    evidence.viewport=await emit(staticShot??await viewportShot(),'png','image/png');
     const [w,h]=g.metrics.document;
     if((w??0)*(h??0)*input.viewport.dpr**2<=18_000_000 && (h??Infinity)<=14000){
       evidence.full=await emit(await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:8000}),'png','image/png');
@@ -138,7 +193,7 @@ export class Driver {
      return {violations:r.violations.map(v=>({rule:v.id,impact:v.impact,count:v.nodes.length})),incomplete:r.incomplete.map(v=>({rule:v.id,count:v.nodes.length})),passes:r.passes.length};
     });audit=result;evidence.audit=await emit(result);
    }
-   return {ready:readiness,subject:{candidate:input.candidate,route:input.route,state:input.state,viewport:input.viewport,browser:this.browser!.version(),finalRouteSha256},files:refs.map(r=>r.id),artifacts:refs,evidence,warnings,metrics:g.metrics,checks,flowPassed:req.op==='exercise'?checks.length===input.steps.length&&checks.every(s=>s.ok):null,network:network(),errors:errs,...(audit?{audit}:{})};
+   return {ready:readiness,subject:{candidate:input.candidate,route:input.route,state:input.state,viewport:input.viewport,browser:this.browser!.version(),finalRouteSha256},files:refs.map(r=>r.id),artifacts:refs,evidence,warnings,metrics:g.metrics,checks,imageChecks,flowPassed:req.op==='exercise'?checks.length===input.steps.length&&checks.every(s=>s.ok):null,network:network(),errors:errs,...(audit?{audit}:{})};
   };
   try{return await Promise.race([doWork(),new Promise<never>((_,r)=>{timer=setTimeout(()=>r(new Fault('RENDER_TIMEOUT','Worker request exceeded deadline',req.op!=='exercise')),req.timeout_ms);})]);}
   finally{clearTimeout(timer);await ctx?.close().catch(()=>{});}

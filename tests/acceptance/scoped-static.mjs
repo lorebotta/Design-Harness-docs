@@ -56,13 +56,13 @@ try{
  assert.match(run(command('apply','--run',pass.run_id),2).error,/APPLY_REQUIRES_PASS/);
 
  // A valid redesign enters the scoped pipeline but model access was not authorized.
- const offline=run(command('redesign','--text','Mantieni il catalogo locale e rendi la scheda più facile da trovare.','--no-network'),3);
+ const offline=run(command('redesign','--pr1','--text','Mantieni il catalogo locale e rendi la scheda più facile da trovare.','--no-network'),3);
  assert.equal(run(command('status','--run',offline.run_id),0).calls,0);
  assert.match(JSON.stringify(offline),/MODEL_REQUIRED|NETWORK_ISOLATION_UNVERIFIED/);
 
  // Even a same-named file *inside* the subtree must not stand in for the outside URI.
  await fs.writeFile(path.join(catalog,'index.html'),entry.replace(detail,'/index.html'));
- const denied=run(command('redesign','--text','Non raggiungere le pagine fuori ambito.','--no-network'),3);
+ const denied=run(command('redesign','--pr1','--text','Non raggiungere le pagine fuori ambito.','--no-network'),3);
  assert.match(JSON.stringify(denied),/STATIC_SCOPE_OPEN/);
  assert.equal(run(command('status','--run',denied.run_id),0).calls,0);
  await fs.writeFile(path.join(catalog,'index.html'),entry);
@@ -90,7 +90,7 @@ try{
   assert.match(run(['redesign','--project',project,'--scope',name,'--text','controllo'],2).error,/INVALID_STATIC_SCOPE_PATH/);
  }
  const empty=path.join(project,'vuoto');await fs.mkdir(empty);
- assert.match(run(['redesign','--project',project,'--scope','/vuoto','--text','controllo'],3).detail,/index.html/);
+ assert.match(run(['redesign','--pr1','--project',project,'--scope','/vuoto','--text','controllo'],3).detail,/index.html/);
  if(process.platform!=='win32'){
   await fs.symlink(path.join(project,'altro'),path.join(project,'collegamento'));
   assert.match(run(['redesign','--project',project,'--scope','/collegamento','--text','non leggere alias'],2).error,/STATIC_SCOPE_UNSAFE_DIRECTORY/);

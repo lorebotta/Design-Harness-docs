@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Terms = BTreeSet<String>;
-fn terms(s: &str) -> Terms {
+pub(crate) fn terms(s: &str) -> Terms {
     const STOP: &[&str] = &[
         "a",
         "the",
@@ -108,7 +108,7 @@ fn terms(s: &str) -> Terms {
     }
     t
 }
-fn overlap(a: &Terms, b: &Terms) -> f64 {
+pub(crate) fn overlap(a: &Terms, b: &Terms) -> f64 {
     if a.is_empty() || b.is_empty() {
         return 0.;
     }

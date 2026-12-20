@@ -1,16 +1,28 @@
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::json;
+use std::ffi::OsString;
+
+// Production CLI execution remains blocked. Only the test target opts into
+// the separate Codex app-server experiment.
+#[cfg(all(windows, any(test, feature = "codex-trial")))]
+mod windows;
+
+#[cfg(all(windows, feature = "codex-trial"))]
+pub use windows::sol;
+
+#[cfg(any(unix, all(windows, test)))]
+use std::process::{Command, Stdio};
+#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 use std::{
-    ffi::OsString,
     io::{Read, Write},
-    process::{Command, Stdio},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
     thread,
 };
+#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 const CAP: usize = 4 * 1024 * 1024;
 /// Avoid resolving an executable relative to a project-controlled cwd or
 /// invoking a shell or .cmd shim. PATH must come from the trusted launcher.
@@ -354,6 +366,7 @@ fn claude_response(bytes: &[u8], stream: bool) -> R<(Value, Usage)> {
         },
     ))
 }
+#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 fn drain(mut pipe: impl Read, flag: Arc<AtomicBool>) -> Vec<u8> {
     let mut out = vec![];
     let mut buf = [0; 8192];

@@ -2,6 +2,7 @@
 Run: DESIGN_HARNESS_BIN=/path/to/native python3 tests/acceptance/direction-ops.py
 No external model/client runs; the Ollama model is deliberately unset throughout.
 """
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -37,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix="dh direction ops ") as working:
     db_file, = home.rglob("project.sqlite")
 
     def get_run(run_id):
-        with sqlite3.connect(db_file) as db:
+        with closing(sqlite3.connect(db_file)) as db, db:
             row = db.execute("SELECT state,cfg,spent FROM runs WHERE id=?", (run_id,)).fetchone()
             return row[0],json.loads(row[1]),row[2]
 
@@ -51,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix="dh direction ops ") as working:
         raise AssertionError("Fixture timed out")
 
     def chat(text):
-        rid = rpc("message.send", dict(ctx,text=text))["run_id"]
+        rid = rpc("pr1.message", dict(ctx,text=text))["run_id"]
         wait_done(rid)
         return rid
 
@@ -61,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix="dh direction ops ") as working:
         raw = ("<title>Fixture "+cid+"</title>").encode()
         digest = hashlib.sha256(raw).hexdigest()
         (db_file.parent/"blobs"/digest).write_bytes(raw)
-        with sqlite3.connect(db_file) as db:
+        with closing(sqlite3.connect(db_file)) as db, db:
             db.execute("INSERT INTO artifacts(run_id,id,digest,media,bytes) VALUES(?,?,?,?,?)",
                        (rid,cid,digest,"text/html",len(raw)))
             if prior_permissions:
@@ -100,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix="dh direction ops ") as working:
     # A verified choice in a later run supersedes a historical one, even if a
     # later unsuccessful request has no preview of its own.
     seed_proposal(continuation,"finale")
-    with sqlite3.connect(db_file) as db:
+    with closing(sqlite3.connect(db_file)) as db, db:
         db.execute("INSERT INTO candidates(run_id,id,snapshot,is_best) VALUES(?,?,?,1)",(continuation,"finale","finale"))
         db.execute("UPDATE runs SET verdict='PASS' WHERE id=?",(continuation,))
     inherited = chat("Continua dalla più recente direzione verificata.")
@@ -124,3 +125,10 @@ with tempfile.TemporaryDirectory(prefix="dh direction ops ") as working:
     assert "conversation_basis" not in get_run(chat("Continua dopo la cancellazione delle prove."))[1]
     assert not list(project.iterdir())
     print("PASS: verified later best, no stale preview after rejection/purge, subsequent chat remains usable.")
+    rpc("history.restore",dict(ctx,revision_id="recente"))
+    assert rpc("workspace.get",ctx)["preview_id"]=="recente"
+    studio = rpc("message.send",dict(ctx,text="Esplora altre strade senza scegliere il vecchio risultato."))
+    assert studio["state"]=="research"
+    reopened=rpc("workspace.get",ctx)
+    assert reopened["studio"]["state"]=="research" and reopened["preview_id"] is None
+    print("PASS: an archived PR selection does not supersede a fresh gallery.")

@@ -8,8 +8,8 @@
   "keys": ["Tab", "Shift+Tab", "Enter", "Escape", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Space", "Home", "End"],
   "forms": [
     { "actions": ["click", "focus", "check", "expectVisible", "expectDisabled", "expectFocus"], "target": true, "value": "none" },
-    { "actions": ["fill", "select", "expectText", "expectValue"], "target": true, "value": "text" },
-    { "actions": ["back"], "target": false, "value": "none" },
+    { "actions": ["fill", "select", "expectText", "expectExactText", "expectValue"], "target": true, "value": "text" },
+    { "actions": ["back", "reopen"], "target": false, "value": "none" },
     { "actions": ["press"], "target": false, "value": "key" },
     { "actions": ["expectURL"], "target": false, "value": "local_route" }
   ]

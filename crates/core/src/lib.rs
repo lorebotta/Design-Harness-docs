@@ -102,6 +102,8 @@ pub struct Limits {
     pub turns: Option<u32>,
     pub tokens: Option<u64>,
     pub minutes: Option<u32>,
+    /// Part of the existing deadline held for the final capture and critique.
+    pub final_seconds: Option<u32>,
     pub cost_micros: Option<u64>,
 }
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -4,7 +4,8 @@ import {parse,serialize} from 'parse5';
 const one = 512 * 1024, total = 2 * 1024 * 1024, nodesMax = 20_000, depthMax = 180;
 const mediaByExt = new Map([
  ['css','text/css'],['png','image/png'],['jpg','image/jpeg'],['jpeg','image/jpeg'],
- ['webp','image/webp'],['gif','image/gif'],['woff','font/woff'],['woff2','font/woff2']
+ ['webp','image/webp'],['gif','image/gif'],['woff','font/woff'],['woff2','font/woff2'],
+ ['ttf','font/ttf'],['otf','font/otf']
 ]);
 const raster = new Set(['image/png','image/jpeg','image/webp','image/gif']);
 export const viewports = ['phone','tablet','desktop'];
@@ -38,6 +39,14 @@ function decode(item,required) {
   case 'image/gif': if(!/^GIF8[79]a$/.test(bytes.toString('ascii',0,6)))return null;break;
   case 'font/woff': if(bytes.toString('ascii',0,4)!=='wOFF')return null;break;
   case 'font/woff2': if(bytes.toString('ascii',0,4)!=='wOF2')return null;break;
+  case 'font/ttf':
+  case 'font/otf': {
+   const signature=required==='font/ttf'?0x00010000:0x4f54544f; // TrueType or OTTO
+   if(bytes.length<12||bytes.readUInt32BE(0)!==signature)return null;
+   const tables=bytes.readUInt16BE(4);
+   if(!tables||12+tables*16>bytes.length)return null;
+   break;
+  }
  }
  return {media:required,bytes};
 }

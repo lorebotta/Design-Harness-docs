@@ -284,7 +284,7 @@ async function resumeAfterVotes() {
   await import(${JSON.stringify(pathToFileURL(realWorker).href)});
  `);
  const testEnv={...env,DESIGN_HARNESS_BROWSER_WORKER:wrapper};
- const args=['create','--profile','fast','--provider','ollama','--model',model,'--max-calls','6',
+ const args=['create','--pr1','--profile','fast','--provider','ollama','--model',model,'--max-calls','6',
    '--session',session_id,'--offline','--text','Apri il carrello e controlla il suo riepilogo. Conserva edizione-del-portico.','--json'];
  const own=spawn(binary,args,{cwd:project,env:testEnv,stdio:['ignore','pipe','pipe']});
  let priorOutcome=null,priorOutput='',priorError='';
@@ -364,7 +364,7 @@ try {
   context={case:scenario,fixtureErrors:[],calls:[],repairs:[],reviews:[]};
   const {project_id}=await ok(project,'project.create',{name:scenario,path:project});
   const {session_id}=await ok(project,'session.create',{project_id,title:'Riparazione fixture'});
-  const r=await cmd(project,['create','--profile','fast','--provider','ollama','--model',model,
+  const r=await cmd(project,['create','--pr1','--profile','fast','--provider','ollama','--model',model,
     '--session',session_id,'--offline','--text','Apri il carrello e controlla il suo riepilogo. Conserva edizione-del-portico.','--json']);
   assert.deepEqual(context.fixtureErrors,[],'scripted inference assertion failed');
   const report=r.value.report;

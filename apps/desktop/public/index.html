@@ -1,23 +1,32 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Design Harness · Studio</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/studio.css"><script type="module" src="/app.js"></script></head>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Design Harness · Studio</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/gallery.css"><script type="module" src="/app.js"></script></head>
 <body>
 <a class="skip" href="#stage">Vai al contenuto</a>
 <div class="studio">
  <aside class="rail" id="rail" aria-label="Navigazione di progetto">
-  <div class="brand"><img src="/mark.svg" alt="" width="36" height="40"><span>Design<br>Harness</span><button class="rail-close glyph" id="rail-close" aria-label="Chiudi navigazione">×</button></div>
+  <div class="brand"><img src="/mark.svg" alt="" width="36" height="40"><span>Design <br>Harness</span><button class="rail-close glyph" id="rail-close" aria-label="Chiudi navigazione">×</button></div>
   <div class="section-label"><h2>Progetti</h2><button class="glyph" id="new-project" aria-label="Nuovo progetto">＋</button></div>
   <nav id="projects" aria-label="Progetti"></nav>
+  <button id="library-open" class="rail-settings" hidden><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h4v16H3zM10 4h3v16h-3zM16 5l3-1 3 15-3 1z"/></svg>Biblioteca</button>
   <div class="section-label"><h2>Sessioni</h2><button class="glyph" id="new-session" aria-label="Nuova sessione">＋</button></div>
   <nav id="sessions" aria-label="Sessioni"></nav>
   <div class="rail-bottom"><button id="settings-open" class="rail-settings"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h8m5 0h5M3 17h3m5 0h10"/><circle cx="13" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg> Impostazioni</button></div>
  </aside>
  <header class="topbar"><button id="rail-open" class="glyph hamburger" aria-label="Apri navigazione" aria-controls="rail" aria-expanded="false">☰</button><div class="breadcrumb"><span>Progetti</span><span aria-hidden="true">/</span><strong id="project-name">Spazio di lavoro</strong></div><div class="top-status"><span class="dot" id="engine-dot"></span><span id="engine-status" role="status">Connessione…</span></div></header>
  <main id="stage" tabindex="-1">
+  <section id="directions" aria-labelledby="gallery-title" tabindex="-1" hidden></section>
   <div class="mobile-switch" aria-label="Pannello"><button data-pane="chat" aria-pressed="true">Conversazione</button><button data-pane="work" aria-pressed="false">Tavolo di lavoro</button></div>
   <section class="conversation" aria-labelledby="session-name">
    <div class="conversation-head"><h1 id="session-name">Il tuo studio</h1></div>
    <div id="chat-feed" class="chat-feed" tabindex="0" aria-label="Messaggi della sessione"></div>
-   <form id="chat-form" class="composer"><label for="brief">Messaggio all’agente</label><textarea rows="3" maxlength="16000" id="brief" placeholder="Descrivi cosa vuoi creare o migliorare…" required></textarea><div class="composer-foot"><span id="composer-hint">Invio per mandare · Maiusc+Invio per andare a capo</span><button class="send-btn" id="send" type="submit" aria-label="Invia messaggio">Invia <span aria-hidden="true">↗</span></button></div></form>
+   <form id="chat-form" class="composer">
+    <label for="brief">Messaggio all’agente</label>
+    <textarea rows="3" maxlength="16000" id="brief" placeholder="Descrivi cosa vuoi creare o migliorare…" required></textarea>
+    <div class="composer-foot"><span id="composer-hint">Invio per mandare · Maiusc+Invio per andare a capo</span>
+     <button id="site-brief" type="button" class="secondary">Sito e materiali</button>
+     <button class="send-btn" id="send" type="submit" aria-label="Invia messaggio">Invia <span aria-hidden="true">↗</span></button>
+    </div>
+   </form>
   </section>
   <section class="work" aria-label="Tavolo di lavoro">
    <div class="work-heading"><div><h2 id="work-title">Anteprima</h2></div><span class="run-state" id="run-state"></span></div>

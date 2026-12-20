@@ -2,6 +2,8 @@
 //! The caller reserves one invocation per call (including any repair) and chooses
 //! a provider explicitly. These adapters never pick another billing path.
 mod client;
+#[cfg(all(windows, feature = "codex-trial"))]
+pub use client::sol;
 mod local;
 mod schema;
 use serde::{Deserialize, Serialize};

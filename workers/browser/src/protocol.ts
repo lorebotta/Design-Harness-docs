@@ -15,7 +15,8 @@ export type Viewport={width:number;height:number;dpr:number};
 export const roles:readonly string[]=flow.roles;
 export type Role=Parameters<import('playwright').Page['getByRole']>[0];
 export type Step={action:string;role?:Role;name?:string;value?:string};
-export type Input={candidate:string;route:string;origin_id:'preview1';viewport:Viewport;state:string;locale:string;steps:Step[];reduced_motion:boolean};
+export type RequiredImages=Partial<Record<'logo'|'photo',string[]>>;
+export type Input={candidate:string;route:string;origin_id:'preview1';viewport:Viewport;state:string;locale:string;steps:Step[];reduced_motion:boolean;required_images?:RequiredImages;whole_images?:string[]};
 export type Request={v:1;id:string;run:string;op:Op;timeout_ms:number;input:Record<string,unknown>};
 export function record(x:unknown):x is Record<string,unknown>{return x!==null && typeof x==='object' && !Array.isArray(x);}
 function bad(message:string,flow?:FlowDetail):never {throw new Fault('INVALID_REQUEST',message,false,flow);}
@@ -54,7 +55,14 @@ function step(raw:unknown,index:number):Step{
  return raw as Step;
 }
 export function parseInput(obj:Record<string,unknown>,op:Op):Input{
- fields(obj,['candidate','route','origin_id','viewport','state','locale','steps','reduced_motion']);
+ fields(obj,['candidate','route','origin_id','viewport','state','locale','steps','reduced_motion',...(op==='capture'?['required_images','whole_images']:[])]);
+ if(obj.required_images!==undefined||obj.whole_images!==undefined){
+  fields(obj.required_images,['logo','photo']);
+  const groups=Object.values(obj.required_images);
+  const names=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(s=>typeof s==='string'&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,175}\.png$/.test(s));
+  if(!groups.length||groups.some(v=>!names(v)||!v.length)||new Set(groups.flat()).size!==groups.flat().length||
+    (obj.whole_images!==undefined&&!names(obj.whole_images)))bad('Expected disjoint local PNG file lists');
+ }
  if(!validId(obj.candidate)||!validId(obj.state)||!localRoute(obj.route)||obj.origin_id!=='preview1'||!['it-IT','en-US'].includes(String(obj.locale)))bad('Invalid preview request');
  fields(obj.viewport,['width','height','dpr']);
  if(!integer(obj.viewport.width,240,2400)||!integer(obj.viewport.height,240,1800)||!integer(obj.viewport.dpr,1,2))bad('Invalid viewport');

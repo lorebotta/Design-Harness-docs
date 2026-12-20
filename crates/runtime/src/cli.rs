@@ -6,7 +6,7 @@ use std::{
     process::Command,
 };
 
-const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both\n  create | redesign | research --brief file.md [--profile fast|studio|flagship]\n  critique | verify --flow piano.json [--project cartella] | verify --run ID\n  status | pause | resume | cancel | report | apply | restore | recover | export --run ID [--json]\n  Ricerca locale predefinita. Il progetto sorgente cambia solo con apply esplicito.";
+const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both\n  create | redesign | research --brief file.md [--profile fast|studio|flagship]\n  critique | verify --flow piano.json [--project cartella] | verify --run ID\n  status | pause | resume | cancel | report | apply | restore | recover | export --run ID [--json]\n  create e redesign aprono una galleria (codice 3). Usa ui su stdin per lo studio.\n  --pr1 riserva il percorso storico ai confronti in una sessione separata.\n  create e redesign con --pr1 tengono 30 secondi per la verifica finale. Usa --final-seconds N per regolare la riserva.\n  --online-research --public-page URL [--explore-site] legge la pagina e, se richiesto, fino a tre pagine collegate dello stesso sito.\n  --require-logo e --require-photo vincolano lo studio ai materiali autorizzati.\n  Ricerca locale predefinita. Il progetto sorgente cambia solo con apply esplicito.";
 struct Args {
     kv: BTreeMap<String, String>,
     flags: BTreeSet<String>,
@@ -23,10 +23,14 @@ impl Args {
             if matches!(
                 k.as_str(),
                 "--check-browser"
+                    | "--pr1"
                     | "--allow-reference-upload"
                     | "--confirm"
                     | "--offline"
                     | "--online-research"
+                    | "--explore-site"
+                    | "--require-logo"
+                    | "--require-photo"
                     | "--allow-remote"
                     | "--no-network"
                     | "--review-only"
@@ -58,8 +62,10 @@ impl Args {
                     | "--candidate"
                     | "--journal"
                     | "--url"
+                    | "--public-page"
                     | "--max-calls"
                     | "--max-minutes"
+                    | "--final-seconds"
                     | "--max-tokens"
                     | "--max-turns"
                     | "--max-cost-micros"
@@ -216,6 +222,19 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         _ => {}
     }
     let a = Args::parse(&argv[1..])?;
+    if (a.val("--public-page").is_some()
+        || a.on("--explore-site")
+        || a.on("--require-logo")
+        || a.on("--require-photo"))
+        && (a.on("--pr1") || !matches!(cmd, "create" | "redesign"))
+    {
+        return fail("STUDIO_REQUIRED");
+    }
+    if a.val("--final-seconds").is_some()
+        && !(a.on("--pr1") && matches!(cmd, "create" | "redesign"))
+    {
+        return fail("FINAL_SECONDS_REQUIRE_PR1_DESIGN");
+    }
     if a.val("--url").is_some()
         && matches!(
             cmd,
@@ -386,6 +405,9 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
                 return Ok((if v["state"] == "cancelled" { 130 } else { 3 }, v));
             }
             "resume" => {
+                if run.config.get("studio_snapshot").is_some() {
+                    return fail("USE_STUDIO_RECHECK");
+                }
                 if run.state == RunState::Cancelled {
                     return Ok((
                         130,
@@ -482,6 +504,25 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         _ => return fail("PROVIDE_ONE_BRIEF_OR_TEXT"),
     };
     let mut config = json!({});
+    if a.on("--explore-site") {
+        if a.val("--public-page").is_none() {
+            return fail("PUBLIC_PAGE_REQUIRED");
+        }
+        config["explore_site"] = json!(true);
+    }
+    if let Some(page) = a.val("--public-page") {
+        if !a.on("--online-research") {
+            return fail("RESEARCH_CONFIRM_REQUIRED");
+        }
+        config["public_page"] = json!(page);
+    }
+    let required: Vec<_> = ["logo", "photo"]
+        .into_iter()
+        .filter(|kind| a.on(&format!("--require-{kind}")))
+        .collect();
+    if !required.is_empty() {
+        config["required_materials"] = json!(required);
+    }
     if let Some(binding) = &binding {
         config["scope_binding"] = serde_json::to_value(binding)?;
     }
@@ -527,6 +568,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     for (k, opt) in [
         ("calls", "--max-calls"),
         ("minutes", "--max-minutes"),
+        ("final_seconds", "--final-seconds"),
         ("tokens", "--max-tokens"),
         ("turns", "--max-turns"),
         ("cost_micros", "--max-cost-micros"),
@@ -583,6 +625,9 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         p.store()?
             .add_session(&brief.chars().take(80).collect::<String>())?
     };
+    if matches!(mode, Mode::Create | Mode::Redesign) && !a.on("--pr1") {
+        return Ok((3, studio::open(&p, &sid, &brief, mode, &config)?));
+    }
     let v = app::start(&p, &sid, &brief, mode, false, Some(&config))?;
     if v["state"] == "cancelled" {
         return Ok((130, v));

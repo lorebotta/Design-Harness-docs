@@ -44,9 +44,13 @@ impl Store {
     /// A snapshot is content-addressed JSON, so its file hashes are not direct SQL artifacts.
     fn referenced_hashes(&self) -> Result<BTreeSet<String>> {
         let mut h = BTreeSet::new();
-        let mut stmt = self
-            .conn
-            .prepare("SELECT DISTINCT digest,media FROM artifacts")?;
+        let mut stmt = self.conn.prepare(
+            "SELECT digest,media FROM artifacts
+                UNION SELECT digest,'image/png' FROM studio_media
+                UNION SELECT digest,'font' FROM studio_fonts
+                UNION SELECT json_extract(record,'$.original.sha256'),'original'
+                    FROM visual_sources WHERE json_type(record,'$.original') IS NOT NULL",
+        )?;
         for row in stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
             let (sha, media) = row?;
             checked_hash(&sha)?;

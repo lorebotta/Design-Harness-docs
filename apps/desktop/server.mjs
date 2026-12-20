@@ -8,18 +8,43 @@ const assets = new Map([
   ['/', ['index.html','text/html']], ['/clipboard.js',['clipboard.js','text/javascript']], ['/app.js',['app.js','text/javascript']],
   ['/style.css',['style.css','text/css']], ['/mark.svg',['mark.svg','image/svg+xml']],
   ['/studio.css',['studio.css','text/css']],
+  ['/gallery.css',['gallery.css','text/css']], ['/gallery.js',['gallery.js','text/javascript']],
+  ['/library.js',['library.js','text/javascript']],
   ...['IBMPlexSans_400Regular.ttf','IBMPlexSans_700Bold.ttf','Lora_400Regular.ttf'].map(name=>['/fonts/'+name,['fonts/'+name,'font/ttf']])
 ]);
 const operations = new Set(['workspace.get','project.create','session.create','message.send','candidate.select','candidate.reject_all','history.restore','settings.update','run.cancel','preview.get','version.apply','version.undo','journal.resume','version.export','evidence.purge']);
-const cap = 4*1024*1024;
+const studioActions = new Set(['get','picture','favorite','note','reject_all','choose','research','survey','inspect_material','accept_material','explore','stop_exploration','observe','capture','compare','diagnose','restore']);
+const imageLimits = new Map([['picture',45],['inspect_material',24],['capture',24],['compare',45]]);
+operations.add('studio');
+operations.add('library');
 const parsePlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function libraryCommand(input){
+ const {project_id,command}=input;
+ if(typeof project_id!=='string'||!project_id||!parsePlain(command)||Object.keys(input).length!==2)return false;
+ switch(command.action){
+  case 'list':case 'methods':return Object.keys(command).length===1;
+  case 'picture':return Object.keys(command).length===2&&typeof command.id==='string'&&/^[a-zA-Z0-9._-]+$/.test(command.id);
+  case 'derive':{
+   const {parent_id,id,width,height,focus_x,focus_y,brightness}=command;
+   return Object.keys(command).length===8&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,124}$/.test(id)&&!id.startsWith('open-')&&
+    typeof parent_id==='string'&&/^[a-zA-Z0-9._-]{1,128}$/.test(parent_id)&&!['.','..'].includes(parent_id)&&
+    [width,height].every(x=>Number.isInteger(x)&&x>=1&&x<=8192)&&width*height<=16_000_000&&
+    [focus_x,focus_y].every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&Number.isInteger(brightness)&&brightness>=50&&brightness<=150;
+  }
+  case 'search':return Object.keys(command).length===2&&parsePlain(command.query)&&
+   Object.entries(command.query).every(([k,v])=>['task','content','relation','behavior'].includes(k)&&typeof v==='string');
+  default:return false;
+ }
+}
 const equal = (s,t) => {if(typeof s !== 'string'||typeof t !== 'string')return false; const a=Buffer.from(s),b=Buffer.from(t);return a.length===b.length && timingSafeEqual(a,b);};
 function failure(code, message) {return Object.assign(new Error(message), {code});}
 function send(res, status, type, body, extra={}) { res.writeHead(status,{'Content-Type':typeof body==='string'?type+'; charset=utf-8':type,'Content-Length':Buffer.byteLength(body),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra});res.end(body);}
 function httpError(res,n,code,detail){send(res,n,'application/json',JSON.stringify({ok:false,error:{code,detail}}));}
 async function body(req,limit=96*1024) {let n=0,parts=[];for await(const chunk of req){n+=chunk.length;if(n>limit)throw failure('INPUT_LIMIT','Richiesta troppo grande.');parts.push(chunk);}try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw failure('INVALID_JSON','Dato non valido.');}}
 export function rpcRequest(executable, envelope, opts={}) {
-  const {timeout=120_000,inputArgs=['ui'],signal}=opts;
+  const command=envelope.input.command?.action;
+  const {timeout=command==='explore'?960_000:120_000,inputArgs=['ui'],signal}=opts;
+  const cap=(envelope.op==='studio'?(imageLimits.get(command)??4):envelope.op==='library'&&command==='picture'?24:4)*1024*1024;
   return new Promise((resolve,reject)=>{
     const child=spawn(executable,inputArgs,{shell:false,stdio:['pipe','pipe','pipe'],windowsHide:true, cwd:opts.cwd, ...(opts.env?{env:opts.env}:{})});
     let size=0, chunks=[], done=false;
@@ -79,6 +104,14 @@ export async function startBridge({executable='design-harness',invoke=null}={}) 
    if(!equal(req.headers.cookie??'','dh='+cookie))return httpError(res,403,'SESSION','Sessione locale non valida.');
    const v=await body(req);
    if(!parsePlain(v)||v.v!==1||typeof v.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(v.id)||!operations.has(v.op)||!parsePlain(v.input))return httpError(res,400,'REQUEST','Operazione non valida.');
+   if(v.op==='studio'){
+    const command=v.input.command;
+    if(command?.action==='explore'&&(!Number.isInteger(command.max_seconds)||command.max_seconds<1||command.max_seconds>900))
+      return httpError(res,400,'REQUEST','Durata della prova locale non valida.');
+    const humanContrast=command?.action==='contrast'&&command.assessment?.author==='user';
+    if(!humanContrast&&!studioActions.has(command?.action))return httpError(res,400,'REQUEST','Comando non disponibile nella galleria.');
+   }
+   if(v.op==='library'&&!libraryCommand(v.input))return httpError(res,400,'REQUEST','Comando non disponibile nella biblioteca.');
    if(busy>=6)return httpError(res,429,'BUSY','Sono in corso altre operazioni.');
    busy++;
    try{

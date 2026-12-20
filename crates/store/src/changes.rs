@@ -75,12 +75,14 @@ struct Journal {
     #[serde(default)]
     reverts_source: bool,
 }
-fn validated_png(bytes: &[u8]) -> Result<()> {
+pub(super) fn validated_png(bytes: &[u8], max_bytes: usize) -> Result<(u32, u32)> {
     // Limit both decoder internals and its output to avoid accidental oversized captures.
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_limits(png::Limits {
         bytes: 32 * 1024 * 1024,
     });
+    decoder.set_ignore_text_chunk(true);
+    decoder.set_ignore_iccp_chunk(true);
     let mut reader = decoder
         .read_info()
         .map_err(|_| Error::Guard("INVALID_VISUAL_CAPTURE"))?;
@@ -88,16 +90,21 @@ fn validated_png(bytes: &[u8]) -> Result<()> {
     guard(
         (1..=16_384).contains(&info.width)
             && (1..=16_384).contains(&info.height)
-            && reader.output_buffer_size() <= 32 * 1024 * 1024,
+            && reader.output_buffer_size() <= max_bytes,
         "CAPTURE_SIZE_LIMIT",
     )?;
+    guard(info.animation_control.is_none(), "ANIMATED_CAPTURE")?;
+    let dimensions = (info.width, info.height);
     let mut out = vec![0; reader.output_buffer_size()];
     reader
         .next_frame(&mut out)
         .map_err(|_| Error::Guard("INVALID_VISUAL_CAPTURE"))?;
-    Ok(())
+    reader
+        .finish()
+        .map_err(|_| Error::Guard("INVALID_VISUAL_CAPTURE"))?;
+    Ok(dimensions)
 }
-fn validate_path(path: &str) -> Result<()> {
+pub(super) fn validate_path(path: &str) -> Result<()> {
     guard(
         !path.is_empty()
             && path.len() < 2048
@@ -561,7 +568,7 @@ impl Store {
             let registered:bool=self.conn.query_row("SELECT EXISTS(SELECT 1 FROM artifacts a JOIN evidence_owners o ON o.run_id=a.run_id AND o.artifact=a.id WHERE a.run_id=?1 AND o.candidate=?2 AND o.snapshot=?3 AND a.digest=?4 AND a.media='image/png')",params![run,candidate.candidate_id,candidate.snapshot,h],|r|r.get(0))?;
             guard(registered, "VISUAL_PAIR_REQUIRES_CAPTURE_PNG")?;
             let data = self.read_blob(h)?;
-            validated_png(&data)?;
+            validated_png(&data, 32 * 1024 * 1024)?;
             let mut s=self.conn.prepare("SELECT DISTINCT state,viewport FROM bindings WHERE run_id=?1 AND candidate=?2 AND snapshot=?3 AND digest=?4")?;
             let cs = s
                 .query_map(

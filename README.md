@@ -4,19 +4,23 @@
 
 # What is Design Harness?
 
+Windows developers can run the [GPT-6.2 Sol high trial](docs/studio.md#prova-con-gpt-62-sol-high-e-piano-chatgpt) on synthetic fixtures with the official Codex client. It is an opt-in test, separate from normal project sessions.
+
 Design Harness is a local desktop and command-line tool for people who know **what their app should do** but need help deciding **how it should look and work**.
 
-You describe a task in everyday language. Design Harness guides a configured local or authorized remote provider through several layouts and tests them in a browser. If a candidate cannot be justified, it reports what is missing instead of applying a change.
+**Working branch based on [PR #1](https://github.com/lorebotta/Design-Harness-docs/pull/1).** The default workflow opens a visual study. Optional public research can find a business's own photographs and logo. The local studio can run a bounded [experimental CPU workflow](workers/local/README.md) or prepare an assisted handoff. Confirm one finalist before implementation. Favorites and rejected proposals never trigger a build. External agent launches remain disabled on Windows.
 
-> **Development status: source candidate under review, not a release.** [Windows x64 portable kit](packaging/LEGGIMI-WINDOWS.md) · [Linux build and installation](packaging/README.md) · [Implementation status](docs/STATO.md). A Windows executable is not proof of a tested Windows window: native display scaling, desktop interaction and live provider accounts have separate gates. On Windows, the subscription CLI adapters remain disabled in this candidate.
->
-> Start with a fictional, static project. Create or import a project, choose an authorized model, describe an observable goal, compare proposals and inspect the checks. Nothing is written to the project until an explicit apply. See [the operating guide](docs/using-beta.md) and [data and security](SECURITY.md).
+**In italiano** · Parti dal [percorso attivo e dai comandi per Windows](docs/studio.md). La [biblioteca iniziale](knowledge/studies/README.md) include dieci riferimenti visivi con provenienza e limiti. I [criteri facoltativi](knowledge/methods.md) orientano le decisioni. Per le tavole usa il [compositore](workers/boards/README.md). Il flusso di verifica lavora su copie private.
 
-**In italiano** · Parti da una cartella selezionata e racconta il compito che un visitatore deve riuscire a svolgere. Confronta le alternative su telefono e desktop e, solo se vuoi, applica una proposta verificata. Non occorre acquistare DeepSeek o altri abbonamenti. [Guida e limiti](docs/using-beta.md) · [Esempio del fotografo](docs/35-esempio-completo.md) · [Biblioteca visuale](knowledge/GALLERY.md).
+> This is development source. The desktop shell is a Chromium window backed by a Node bridge and the Rust engine. Native Tauri delivery, live provider automation and professional assessment are still open. See [the desktop guide](apps/desktop/README.md) and [security notes](SECURITY.md).
 
-**Review the workspace design:** [layout, typography and accessibility](apps/desktop/DESIGN.md). The [design research](docs/research/ricerca-indipendente-v2.md) describes how to evaluate the application and its generated interfaces separately.
+The [development handoff](HANDOFF.md) records the current scope, test results and outstanding checks.
 
-## One request, three possible designs
+## Original PR examples and documentation
+
+The remainder describes the earlier beta and its comparison material. The old generation workflow requires an explicit `--pr1` or `pr1.message` in a separate session. Its historical walkthroughs, installers and command examples do not describe the new default path.
+
+### One request, three possible designs
 
 > “I’m a photographer. I need to find my next shoot and open the client’s address on my phone.”
 

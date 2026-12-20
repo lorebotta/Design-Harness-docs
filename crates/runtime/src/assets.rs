@@ -18,7 +18,7 @@ const MAX_TEXT: usize = 2 * 1024 * 1024;
 const MAX_GRAPH_EDGES: usize = 4096;
 const TYPES: &[&str] = &[
     "html", "css", "js", "mjs", "json", "png", "jpg", "jpeg", "webp", "gif", "svg", "avif", "ico",
-    "woff2", "woff",
+    "woff2", "woff", "ttf", "otf",
 ];
 fn reject<T>(reason: &str) -> R<T> {
     fail(&format!("STATIC_PREVIEW_OPEN: {reason}"))
@@ -531,6 +531,26 @@ fn collect_scoped_files(
     }
     Ok(files)
 }
+/// Resolve only references in the supplied implementation. Never scan the client directory.
+pub(super) fn studio_dependencies(html: &[u8], scope: Option<&Scope>) -> R<BTreeSet<String>> {
+    let links = extract("index.html", html)?;
+    if links.unresolved {
+        return reject("dynamic asset in studio implementation");
+    }
+    let mut files = BTreeSet::new();
+    for (raw, nav) in links.items {
+        if raw.trim().to_ascii_lowercase().starts_with("data:") {
+            return fail("INLINE_ASSET_NOT_AUTHORIZED");
+        }
+        if let Some(name) = resolved_path("index.html", &raw, nav, scope)?
+            && name != "index.html"
+        {
+            files.insert(name);
+        }
+    }
+    Ok(files)
+}
+
 pub(super) fn baseline(
     p: &Project,
     run: &str,
@@ -671,7 +691,7 @@ fn audit_tree(dir: &Path, base: &Path, snap: &Snapshot, n: &mut usize) -> R<()> 
     }
     Ok(())
 }
-fn stage(s: &Store, snap: &Snapshot, job: &Path, dest: &Path) -> R<()> {
+pub(super) fn stage(s: &Store, snap: &Snapshot, job: &Path, dest: &Path) -> R<()> {
     if dest == job || dest.starts_with(s.project_root()) || job.canonicalize()? != job {
         return reject("preview must remain inside private job");
     }
@@ -740,7 +760,7 @@ mod tests {
             Self {
                 _tmp: tmp,
                 project,
-                job,
+                job: job.canonicalize().unwrap(),
                 store,
                 run,
             }
