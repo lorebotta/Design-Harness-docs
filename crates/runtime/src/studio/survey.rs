@@ -161,6 +161,17 @@ pub(super) fn record(
     confirm: bool,
     site: bool,
 ) -> R<()> {
+    record_with(p, doc, page, confirm, site, fetch)
+}
+
+fn record_with(
+    p: &Project,
+    doc: &mut Studio,
+    page: &str,
+    confirm: bool,
+    site: bool,
+    read: impl FnOnce(&Project, &Studio, &str, Resource) -> R<Vec<u8>>,
+) -> R<()> {
     allowed(p, doc)?;
     require(confirm, "RESEARCH_CONFIRM_REQUIRED")?;
     require(
@@ -169,7 +180,7 @@ pub(super) fn record(
     )?;
     let limit = if site { 4 } else { 1 };
     require(doc.surveys.len() + limit <= 16, "RESEARCH_LIMIT")?;
-    let bytes = fetch(
+    let bytes = read(
         p,
         doc,
         page,
@@ -219,6 +230,18 @@ pub(super) fn image(
     confirm: bool,
     as_kind: Option<MaterialKind>,
 ) -> R<Vec<u8>> {
+    check_lead(doc, page, report, url, confirm, as_kind)?;
+    fetch(p, doc, url, Resource::Image)
+}
+
+fn check_lead(
+    doc: &Studio,
+    page: &str,
+    report: &str,
+    url: &str,
+    confirm: bool,
+    as_kind: Option<MaterialKind>,
+) -> R<()> {
     require(confirm, "RESEARCH_CONFIRM_REQUIRED")?;
     let item = doc
         .surveys
@@ -242,7 +265,7 @@ pub(super) fn image(
             "INVALID_MATERIAL",
         )?;
     }
-    fetch(p, doc, url, Resource::Image)
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -376,3 +399,7 @@ impl Studio {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "research_rights_tests.rs"]
+mod rights_tests;

@@ -1,5 +1,106 @@
+import {publishedSection} from './published/view.js';
+import {captures} from './published/catalog.js';
+
+const noteId='godot-empty-editor';
+const noteSource=captures.find(entry=>entry.id===noteId);
+// This is a closed local note, not a Source, an asset or an instruction for an agent.
+const noteVersion=1;
+const noteCapture='6efca3c91797d05e1bdfd4ddcc6a4076921b9e025624c6231dae9a05fde6ac9d';
+const checkEmpty='Si riconosce dove iniziare e si capisce perché non ci sono ancora proprietà da modificare?';
+const noteContent=()=>JSON.stringify([noteVersion,noteId,noteSource?.sha256,noteSource?.title,noteSource?.state,noteSource?.observation,noteSource?.limits,checkEmpty]);
+const noteDigest='8dd3458dde2c92c5ca9886a589e2d77bf216fffaa0b954463a90040b31be9191';
+export const localCriterionStamp=Object.freeze({version:noteVersion,sha256:noteDigest});
+const validId=value=>typeof value==='string'&&value.length<=128&&/^[a-zA-Z0-9_-]+$/.test(value);
+function comparisonScope(doc){
+ if(!doc||!validId(doc.project_id)||!validId(doc.session_id)||!Number.isSafeInteger(doc.revision)||doc.revision<0||
+    !Number.isSafeInteger(doc.round)||doc.round<1||doc.chosen||doc.recovery_notice||
+    (doc.explorations!=null&&!Array.isArray(doc.explorations))||doc.explorations?.at(-1)?.status==='running')return null;
+ return JSON.stringify([doc.project_id,doc.session_id,doc.revision,doc.round]);
+}
+async function reviewDigest(text){
+ const buffer=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,'0')).join('');
+}
+export function localCriterionReview(current,hash=reviewDigest,snapshot=current()){
+ const bound=comparisonScope(snapshot);let serial=0;
+ return {
+  clear(){serial++;},
+  async run({task,approved,stamp}={}){
+   const attempt=++serial;
+   if(approved!==true)return {state:'denied'};
+   if(!bound||comparisonScope(current())!==bound)return {state:'stale'};
+   if(task==='other')return {state:'gap'};
+   if(task!=='empty-editor'||stamp?.version!==noteVersion||stamp?.sha256!==noteDigest||
+      !noteSource||noteSource.sha256!==noteCapture)return {state:'unavailable'};
+   let digest;
+   try{digest=await hash(noteContent());}catch{return attempt===serial?{state:'unavailable'}:{state:'stale'};}
+   const doc=current();
+   if(attempt!==serial||comparisonScope(doc)!==bound)return {state:'stale'};
+   if(digest!==noteDigest)return {state:'unavailable'};
+   // Do not read the user's brief before explicit approval AND the final scope check.
+   const brief=doc.brief;
+   if(typeof brief!=='string'||!brief.trim())return {state:'gap'};
+   const text=Array.from(brief.trim());
+   return {state:'ready',brief:text.length>440?text.slice(0,440).join('')+'…':text.join(''),
+    role:'Analogia, non esempio dello stesso progetto',
+    title:noteSource.title,sourceState:noteSource.state,observation:noteSource.observation,
+    criterion:checkEmpty,limit:noteSource.limits};
+  }
+ };
+}
+
+export function localCriterionPanel({current,snapshot},{el,control,field}){
+ const section=el('details','library-local-note');
+ section.append(el('summary','','Una nota da confrontare col brief'));
+ section.append(el('p','note','Una verifica di lettura per questa sessione. Non avvia uno studio e non invia né salva il brief o la nota.'));
+ const task=field('Quale aspetto stai verificando?','library-local-note-task','select','',{items:[
+  ['','Scegli un compito'],['empty-editor','Orientarsi in un editor vuoto'],['other','Un altro compito']
+ ]});
+ const select=task.querySelector('select');
+ const output=el('div','library-local-note-result'),status=el('p','note');
+ status.setAttribute('role','status');
+ const check=control('Confronta col brief in locale',inspect,'secondary');
+ const hide=control('Nascondi il confronto',()=>{clear();check.focus();},'quiet');
+ const actions=el('div','library-local-note-actions');actions.append(check,hide);
+ section.append(task,actions,status,output);
+ let serial=0,pending=false;
+ const review=localCriterionReview(current,undefined,snapshot);
+ function clear(){
+  serial++;review.clear();output.replaceChildren();status.textContent='';
+  pending=false;check.disabled=!select.value;check.removeAttribute('aria-disabled');hide.hidden=true;
+ }
+ clear();
+ async function inspect(){
+  if(!select.value||check.disabled||pending)return;
+  clear();
+  const attempt=serial;pending=true;check.setAttribute('aria-disabled','true');hide.hidden=false;
+  status.textContent='Verifica della nota locale…';
+  const answer=await review.run({task:select.value,approved:true,stamp:localCriterionStamp});
+  if(attempt!==serial||!section.isConnected||!section.open)return;
+  pending=false;check.removeAttribute('aria-disabled');
+  if(answer.state==='ready'){
+   const brief=el('div');
+   brief.append(el('h3','','Brief della sessione (estratto)'),el('p','',answer.brief));
+   output.append(brief,el('h3','',answer.title),el('p','note',answer.sourceState),el('p','',answer.observation),
+    el('h3','','Domanda da portare alla prova'),el('p','',answer.criterion),el('p','note','Limite · '+answer.limit),
+    el('p','note','Questa lettura non trasferisce il logo, la schermata o altri asset nel progetto.'));
+   status.textContent=answer.role;
+  }else if(answer.state==='gap'){
+   status.textContent='Nessuna nota applicabile. Questa vista non cerca altri esempi e non crea una proposta.';
+  }else if(answer.state==='stale'){
+   status.textContent='La sessione è cambiata. Riapri la Biblioteca per riprovare.';
+  }else{
+   status.textContent='Nota non verificata. Non è stato mostrato il brief.';
+  }
+ }
+ select.addEventListener('change',clear);
+ section.addEventListener('toggle',()=>{if(!section.open)clear();});
+ return {section,clear};
+}
+
 export const dimensions=[['task','Compito'],['content','Contenuto'],['behavior','Comportamento'],['relation','Relazione']];
 const roles={inspiration:'Ispirazione',approved_mockup:'Mockup approvato',asset:'Materiale di progetto'};
+export const referenceRole=role=>Object.hasOwn(roles,role)?roles[role]:'Ruolo non indicato';
 function icon(d){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  const path=document.createElementNS(svg.namespaceURI,'path');
@@ -32,7 +133,7 @@ export function methodPicker(el,read){
  return {box,ids:()=>Array.from(box.querySelectorAll('input:checked'),input=>input.value)};
 }
 
-export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,toast}){
+export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,toast,recovery=false,localBrief=null}){
  const nav=document.querySelector('#library-open');nav.setAttribute('aria-current','page');
  const head=el('header','library-head'),h1=el('h1','','Biblioteca');
  h1.id='gallery-title';
@@ -41,7 +142,8 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  const refresh=control('',load,'library-refresh','Aggiorna');
  refresh.title='Aggiorna';refresh.append(icon('M20 10a8 8 0 1 0-1.6 7M20 4v6h-6'));
  const count=el('span');count.setAttribute('role','status');
- head.append(h1,count,refresh,exit);
+ head.append(h1,refresh,exit);
+ const projectHead=el('div','library-project-head');projectHead.append(el('h2','','Riferimenti di progetto'),count);
  const search=el('form','library-search');
  const dimension=field('Cerca per','library-dimension','select','task',{items:dimensions});
  const terms=field('Cerca nelle note','library-query','text','',{max:1024,placeholder:'Cerca nelle note'});
@@ -51,7 +153,7 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  reset.title='Mostra tutto';reset.append(icon('M6 6l12 12M18 6 6 18'));reset.hidden=true;
  search.append(terms,reset,dimension,submit);
  const tools=el('div','library-tools'),list=el('div','library-list');
- tools.append(search);
+ if(!recovery)tools.append(search);
  const selected=new Map();
  let sources=[],sequence=0,queue=Promise.resolve();
  const pending=new WeakMap();
@@ -63,9 +165,12 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  },{root,rootMargin:'700px 0px'});
  const start=control('Studia selezione',startStudy,'primary');
  const chosen=el('span');chosen.setAttribute('role','status');
- if(study){tools.append(chosen,start);start.disabled=true;}
+ if(recovery)tools.append(el('span','note','Puoi consultare i riferimenti o revocare la visione per i prossimi incarichi. Ricerca e nuove elaborazioni restano bloccate.'));
+ else if(study){tools.append(chosen,start);start.disabled=true;}
  else tools.append(el('span','note','Per selezionare riferimenti, apri una sessione in fase di ricerca.'));
- root.replaceChildren(head,tools,list);
+ const criterion=localBrief?localCriterionPanel(localBrief,{el,control,field}):null;
+ const published=publishedSection();
+ root.replaceChildren(head,published.section,...(criterion?[criterion.section]:[]),projectHead,tools,list);
  const input=terms.querySelector('input'),filter=dimension.querySelector('select');
  function updateSelection(){
   start.hidden=selected.size===0;start.disabled=start.hidden;
@@ -183,19 +288,42 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
    if(s.title)notes.append(el('p','',s.criterion));
    const labels=el('dl');
    const m=s.material,d=s.derivation;
-   if(s.role==='asset'&&m?.kind==='photo'&&m.modify&&!d){
+   if(!recovery&&s.role==='asset'&&m?.kind==='photo'&&m.modify&&!d){
     notes.append(control('Crea variante',()=>{dialog.close();variant(s,image.firstChild);},'secondary'));
    }
    const rights=m?['Sito','Modifica','Redistribuzione'].map((l,i)=>l+([m.website,m.modify,m.distribute][i]?' sì':' no')).join(' · '):'';
-   for(const [term,value] of [['Limite',s.limits],['Provenienza',s.origin],['Licenza',m?.license||s.license],
+   for(const [term,value] of [[m?.report_sha256?'Condizioni registrate all’importazione':'Limiti',s.limits],['Provenienza',s.origin],['Licenza',m?.license||s.license],
     [m?.kind==='logo'?'Logo':'Foto',m?.identification],['Fonte',m?.metadata_url],['Permessi',rights],
-    ['Visione Codex',m?.report_sha256&&(m.codex_vision?'Diritti dichiarati · serve il consenso per ogni incarico':'Solo locale')],
+    ['Visione Codex · stato attuale',m?.report_sha256&&(m.codex_vision?'Diritti dichiarati · serve il consenso per ogni incarico':'Invio nei nuovi incarichi non consentito')],
     ['Derivato',d&&d.parent_id+' · '+d.width+' × '+d.height+' px · luce '+d.brightness+'%'],
     ...dimensions.map(([k,name])=>[name,s[k]])]){
     if(value)labels.append(el('dt','',term),el('dd','',value));
    }
    notes.append(labels);dialog.append(close,enlarge,notes);root.append(dialog);
    dialog.onclose=()=>dialog.remove();dialog.showModal();
+  }
+  const material=s.material;
+  if(material?.report_sha256&&material.codex_vision!==true)caption.append(el('p','note','Visione Codex non consentita'));
+  if(s.role==='asset'&&!s.derivation&&material?.report_sha256&&material.codex_vision===true){
+   // Revocation stays reachable even when the PNG failed to load.
+   const revoke=control('Revoca visione Codex',()=>{
+    let stale=false;
+    show('Revoca visione Codex',[
+     el('p','',label),
+     el('p','','Per i prossimi incarichi, né questa immagine né le sue varianti potranno essere inviate a Codex. I file locali restano intatti. La revoca non ritira copie già inviate e non interrompe automaticamente incarichi già avviati.')
+    ],'Conferma revoca',async()=>{
+     if(stale)throw Error('Riapri il riferimento aggiornato prima di confermare.');
+     try{await read({action:'revoke_codex_vision',id:s.id,sha256:s.sha256,confirm:true});}
+     catch(error){
+      if(error.code==='MATERIAL_CHANGED'){
+       stale=true;
+       throw Error('Il riferimento è cambiato. Chiudi questa finestra e controlla la voce aggiornata.');
+      }
+      throw error;
+     }
+    });
+   },'quiet','Revoca visione Codex · '+label);
+   caption.append(revoke);
   }
   if(study&&eligible){sync();caption.append(select);}
   row.append(image,caption);
@@ -204,21 +332,22 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  }
  function display(rows){
   sequence++;observer.disconnect();
-  count.textContent=rows.length===1?'1 riferimento':rows.length+' riferimenti';
+  count.textContent=rows.length===1?'1 riferimento del progetto':rows.length+' riferimenti del progetto';
   list.replaceChildren(...rows.map(item));
   if(!rows.length)list.append(el('p','note',sources.length?'Nessuna nota corrispondente. Prova con un altro campo.':'Non ci sono immagini consultabili. Chiedi all’agente di importare i riferimenti autorizzati per questo progetto.'));
  }
  async function load(){
+  criterion?.clear();
   const token=++sequence;
   observer.disconnect();
   search.reset();reset.hidden=true;selected.clear();updateSelection();sources=[];submit.disabled=true;
-  count.textContent='Caricamento…';list.replaceChildren();
+  count.textContent='Caricamento dei riferimenti di progetto…';list.replaceChildren();
   try{
    const result=await read({action:'list'});
    if(token!==sequence||!head.isConnected)return;
    sources=result.sources.filter(s=>Object.hasOwn(roles,s.role)&&s.permissions.local);
    submit.disabled=false;display(sources);
-  }catch{if(token===sequence)count.textContent='Biblioteca non disponibile. Usa Aggiorna per riprovare.';}
+  }catch{if(token===sequence)count.textContent='Riferimenti di progetto non disponibili. Usa Aggiorna per riprovare.';}
  }
  search.onsubmit=async e=>{
   e.preventDefault();
@@ -234,5 +363,6 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
   }catch{if(token===sequence)count.textContent='Ricerca non disponibile. Riprova.';}
  };
  load();
- return ()=>{observer.disconnect();nav.removeAttribute('aria-current');};
+ return {refresh:load,clearCriterion:()=>criterion?.clear(),snapshotPublished:published.snapshot,restorePublished:published.restore,
+  dispose:(fallback=root)=>{published.dispose(fallback);criterion?.clear();sequence++;observer.disconnect();nav.removeAttribute('aria-current');}};
 }

@@ -115,6 +115,25 @@ pub(super) fn capture(
         .stdout(stdout.try_clone().map_err(|_| FAILED)?)
         .stderr(stderr.try_clone().map_err(|_| FAILED)?);
     active(deadline, cancel)?;
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        let owner = std::process::id();
+        // SAFETY: executed between fork and exec. Only raw syscalls and error
+        // values here; no allocation, locks, logging, signal handlers, or I/O.
+        // Check parent identity *after* registration to close the death race.
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) < 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                if libc::getppid() as u32 != owner {
+                    return Err(std::io::Error::from_raw_os_error(libc::ECANCELED));
+                }
+                Ok(())
+            });
+        }
+    }
     let mut child = cmd.spawn().map_err(|_| FAILED)?;
     drop(cmd);
     let poll = || -> R<_> {

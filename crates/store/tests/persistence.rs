@@ -199,6 +199,114 @@ fn fts_and_fallback_keep_negatives_separate_and_handle_updates() {
     }
 }
 #[test]
+fn current_catalogue_filters_before_limit_and_preserves_history() {
+    for fts in [true, false] {
+        let d = D::new();
+        let mut s = Store::open_with_fts(&d.data, &d.project, fts).unwrap();
+        assert_eq!(s.fts_available(), fts);
+        let mut previous: Vec<_> = (0..50)
+            .map(|i| {
+                let mut r = seed(&format!("a-retired-{i:02}"), "direct", "catalogue-v1");
+                r.task = "fioritura fioritura".into();
+                r.summary = "Old fioritura fioritura".into();
+                r
+            })
+            .collect();
+
+        let active = |id: &str| {
+            let mut r = seed(id, "direct", "catalogue-v2");
+            r.task = "select an opening".into();
+            r.summary = "A study of fioritura".into();
+            r
+        };
+        let first = active("z-live-first");
+        let second = active("z-live-second");
+        previous.extend([first.clone(), second.clone()]);
+        s.put_refs(&previous).unwrap();
+        let current = [second.clone(), first.clone()];
+        s.put_refs(&current).unwrap();
+        let historical = s.search_refs("fioritura", false, 50).unwrap();
+        assert_eq!(historical.len(), 50);
+        assert!(historical.iter().all(|r| r.id.starts_with("a-retired-")));
+
+        let visible = s
+            .search_current_refs("fioritura", false, 50, &current)
+            .unwrap();
+        assert_eq!(
+            visible.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+            ["z-live-first", "z-live-second"]
+        );
+        let top = s
+            .search_current_refs("fioritura", false, 1, &current)
+            .unwrap();
+        assert_eq!(top.len(), 1);
+        assert_eq!((&top[0].id, &top[0].digest), (&first.id, &first.digest));
+        assert!(
+            s.search_current_refs("fioritura", false, 0, &current)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            s.search_current_refs("  ", false, 5, &current)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            s.search_current_refs("fioritura", false, 5, &[])
+                .unwrap()
+                .is_empty()
+        );
+        let mut changed_bytes = first.clone();
+        changed_bytes.digest = digest(b"new content not yet in the index");
+        assert!(
+            s.search_current_refs("fioritura", false, 5, &[changed_bytes])
+                .unwrap()
+                .is_empty()
+        );
+
+        let mut large: Vec<_> = (0..1200)
+            .map(|i| {
+                seed(
+                    &format!("draft-{i:04}"),
+                    "direct",
+                    "not present in this vault",
+                )
+            })
+            .collect();
+        large.push(first.clone());
+        let from_large = s
+            .search_current_refs("fioritura", false, 50, &large)
+            .unwrap();
+        assert_eq!(from_large.len(), 1);
+        assert_eq!(
+            (&from_large[0].id, &from_large[0].digest),
+            (&first.id, &first.digest)
+        );
+        assert_eq!(
+            s.search_current_refs("fioritura", false, 50, &[first.clone(), first.clone()])
+                .unwrap_err()
+                .to_string(),
+            "DUPLICATE_REFERENCE_ID"
+        );
+        let mut malformed = first.clone();
+        malformed.digest = "not-a-digest".into();
+        assert!(
+            s.search_current_refs("fioritura", false, 50, &[malformed])
+                .is_err()
+        );
+        assert_eq!(
+            s.search_current_refs("fioritura", false, 50, &vec![first; 10_001])
+                .unwrap_err()
+                .to_string(),
+            "REFERENCE_BATCH_TOO_LARGE"
+        );
+        // Nothing deleted: history search still returns the old rows.
+        assert_eq!(s.refs(false).unwrap().len(), 52);
+        assert_eq!(s.search_refs("fioritura", false, 50).unwrap(), historical);
+    }
+}
+
+#[test]
 fn references_batch_rollback_and_fts_repair() {
     let d = D::new();
     let mut s = Store::open_with_fts(&d.data, &d.project, false).unwrap();

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, base64, hashlib, json, os, re, shutil, subprocess, sys, tarfile, tomllib
 from pathlib import Path, PurePosixPath
 from urllib.parse import quote
+from shipped_materials import WASM, attach_to_sbom
 
 ROOT = Path(__file__).resolve().parents[1]
 def cmd(*args):
@@ -95,10 +96,16 @@ sv=re.search(r'#define SQLITE_VERSION\s+"([^"]+)"',sqlite).group(1);sd=legal/"bu
 (sd/"NOTICE.txt").write_text(sqlite.split("*/",1)[0]+"*/\n")
 components.append(component("upstream-sqlite","SQLite amalgamation",sv,lic="Public domain dedication (upstream source header)",url="https://www.sqlite.org/copyright.html"))
 edges[rid(sp)].append("upstream-sqlite")
-locksets=[json.loads((ROOT/dir/"package-lock.json").read_text())["packages"] for dir in ["workers/browser","apps/desktop"]]
-npms=[];nref={}
+locksets=[json.loads((ROOT/dir/"package-lock.json").read_text())["packages"] for dir in ["workers/browser","apps/desktop","workers/boards"]]
+npms=[];nref={};wasm_sources={}
 npmcache=Path(cmd("npm","config","get","cache"))/"_cacache/content-v2/sha512"
-for mod in sorted((root/"node_modules").iterdir()):
+def modules(directory):
+    for child in sorted(directory.iterdir()):
+        if child.name.startswith("@"):
+            yield from sorted(child.iterdir())
+        else: yield child
+boardmods=res/"workers/boards/node_modules"
+for mod in [*modules(root/"node_modules"),*modules(boardmods)]:
     mp=mod/"package.json"
     if not mp.is_file():continue
     p=json.loads(mp.read_text()); n=p["name"];v=p["version"];r="pkg:npm/"+quote(n,safe="/")+"@"+v
@@ -122,13 +129,50 @@ for mod in sorted((root/"node_modules").iterdir()):
             baseline[f]=hashlib.sha256(t.extractfile(m).read()).hexdigest()
     actual={f.relative_to(mod).as_posix():digest(f) for f in mod.rglob("*") if f.is_file()}
     if baseline!=actual:raise RuntimeError("Shipped npm bytes do not match the reviewed archive: "+n)
+    if n in WASM:wasm_sources[n]=baseline
     c=component(r,n,v,lic=p["license"],url=entry["resolved"],properties={"packaging":"bundled npm; each unpacked file verified against locked, hashed registry tarball","verified-files":len(actual)})
     c["purl"]=r;c["hashes"]=[{"alg":"SHA-512","content":h}];components.append(c)
     found=collect(mod,legal/"npm"/(n+"-"+v))
+    if n.startswith("@napi-rs/canvas-"):
+        # The platform binding ships the exact matched JS wrapper's upstream
+        # license + Chromium asset notice there, and a separate native SBOM here.
+        owner=boardmods/"@napi-rs/canvas"
+        wrapper=json.loads((owner/"package.json").read_text())
+        if wrapper["version"]!=v or wrapper["optionalDependencies"].get(n)!=v or p.get("repository")!=wrapper.get("repository"):
+            raise RuntimeError("Native binding and wrapper do not have matching provenance")
+        notice=owner/"LICENSE"; native_sbom=mod/"sbom.cdx.json"
+        bom=json.loads(native_sbom.read_text())
+        published=bom.get("metadata",{}).get("component",{})
+        native_name=p.get("main","")
+        if (not notice.is_file() or bom.get("bomFormat")!="CycloneDX" or published.get("name")!=n or published.get("version")!=v
+                or not re.fullmatch(r"[a-z0-9._-]+[.]node",native_name)):
+            raise RuntimeError("Missing or mismatched upstream canvas notices or native inventory")
+        records=[item for item in bom.get("components",[]) if item.get("type")=="file" and item.get("name")==native_name]
+        addon=mod/native_name
+        with addon.open("rb") as f:header=f.read(4096)
+        num=lambda start,width: int.from_bytes(header[start:start+width],"little")
+        if a.host=="linux-x64":
+            matches=header[:7]==b"\x7fELF\x02\x01\x01" and num(16,2)==3 and num(18,2)==62
+        elif a.host=="win32-x64":
+            pe=num(60,4);matches=header[:2]==b"MZ" and 64<=pe<=len(header)-26 and header[pe:pe+4]==b"PE\0\0" and num(pe+4,2)==0x8664 and num(pe+24,2)==0x20b and num(pe+22,2)&0x2000
+        else:
+            cpu={"darwin-arm64":0x100000c,"darwin-x64":0x1000007}.get(a.host)
+            matches=cpu is not None and num(0,4)==0xfeedfacf and num(4,4)==cpu
+        if not matches:raise RuntimeError("Canvas executable header is not the selected native target")
+        native_hash=digest(addon)
+        if len(records)!=1 or {"alg":"SHA-256","content":native_hash} not in records[0].get("hashes",[]):
+            raise RuntimeError("Canvas native binary does not match publisher's target inventory")
+        c["properties"].extend([prop("upstream-native-sbom-sha256",digest(native_sbom)),prop("native-addon-sha256",native_hash)])
+        dest=legal/"npm"/(n+"-"+v); dest.mkdir(parents=True,exist_ok=True)
+        for f in (notice,native_sbom):shutil.copyfile(f,dest/f.name)
+        found=["LICENSE (matched canvas publisher/version)","sbom.cdx.json (upstream native inventory)"]
     if not found:raise RuntimeError("Missing original notice: "+n)
-    if n=="axe-core":c["externalReferences"].append({"type":"vcs","url":"https://github.com/dequelabs/axe-core/tree/v"+v})
+    if n=="axe-core":
+        source="https://github.com/dequelabs/axe-core/tree/v"+v
+        c["externalReferences"].append({"type":"vcs","url":source})
+        summaries.append(f"axe-core {v} — tagged upstream source: {source}; included notices: node_modules/axe-core/LICENSE and LICENSE-3RD-PARTY.txt")
     npms.append((r,p));nref[n]=r;summaries.append(f"{n} {v} — {p['license']} — {entry['resolved']}")
-for r,p in npms:edges[r]=sorted(nref[n] for n in p.get("dependencies",{}) if n in nref)
+for r,p in npms:edges[r]=sorted(nref[n] for n in (set(p.get("dependencies",{})) | set(p.get("optionalDependencies",{}))) if n in nref)
 dsrev="9e7a0955611d0ce6ad198b8b750cbb90ee1d120b"
 ds="https://github.com/deepseek-ai/deepseek-harness/blob/"+dsrev+"/packages/client/ui-primitives/src/client/clipboard.ts"
 shutil.copyfile(ROOT/"apps/desktop/THIRD_PARTY_NOTICES.md",legal/"DeepSeek-Harness-MIT.md")
@@ -136,7 +180,7 @@ components.append(component("deepseek-clipboard","DeepSeek Harness · adapted cl
 browser=json.loads((root/"node_modules/playwright-core/browsers.json").read_text())
 b=next(x for x in browser["browsers"] if x["name"]=="chromium-headless-shell")
 components.append(component("browser-external","Chromium Headless Shell",b["browserVersion"],"application",lic="BSD-3-Clause and Chromium third-party terms",url="https://playwright.dev/docs/browsers",properties={"distribution":"external, not in this kit","pinned-revision":b["revision"]}))
-components.append(component("node-external","Node.js","24.x or 26.x; recommend 26 LTS","application",lic="MIT and Node.js third-party terms",url="https://nodejs.org/en/download",properties={"distribution":"external user-supplied runtime, not in this kit"}))
+components.append(component("node-external","Node.js","26.x; required for studio worker network permissions","application",lic="MIT and Node.js third-party terms",url="https://nodejs.org/en/download",properties={"distribution":"external user-supplied runtime, not in this kit"}))
 components.append(component("npm-installer-external","npm CLI","provided by the local Node installation","application",lic="Artistic-2.0 and upstream third-party terms",url="https://github.com/npm/cli",properties={"distribution":"external installer/build tool, not bundled"}))
 components.append(component("desktop-browser-external","Chromium-family desktop browser","user-installed; verified compatible GUI required","application",properties={"distribution":"external; Chrome, Chromium or Edge, distinct from the pinned test shell"}))
 for ref,name,url in [("provider-codex","Codex CLI","https://github.com/openai/codex"),("provider-claude","Claude Code","https://code.claude.com/"),("provider-ollama","Ollama","https://ollama.com/")]:
@@ -144,6 +188,8 @@ for ref,name,url in [("provider-codex","Codex CLI","https://github.com/openai/co
 app=component(native,"Design Harness Linux x64" if a.host=="linux-x64" else "Design Harness "+a.host,"0.1.0-beta.1","application",properties={"license-status":"No grant asserted; see LICENSE-CODE","host-target":host,"compiler-host":build_host,"native-binary-SHA256":nativehash,"separate-knowledge-rights":"see knowledge/PROVENIENZA.md; API terms and linked third-party sites excluded"})
 edges[native]=[rid(packages[cli]),"rust-standard-library","deepseek-clipboard","browser-external","node-external",*sorted(nref.values())]
 edges[native].extend(["npm-installer-external","desktop-browser-external","provider-codex","provider-claude","provider-ollama"])
+# Material-level declarations supplement package-level SPDX metadata.
+attach_to_sbom(root, wasm_sources, native, nref, components, edges, summaries)
 if a.host=="linux-x64":
     # Inspect the reviewed ELF without executing it; system link targets are not inside this archive.
     needed=sorted(set(re.findall(r"\(NEEDED\).*?\[([^]]+)\]",cmd("readelf","-d",str(a.binary)))))

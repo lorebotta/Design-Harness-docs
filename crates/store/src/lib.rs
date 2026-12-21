@@ -12,15 +12,17 @@ use std::time::Duration;
 use tempfile::NamedTempFile;
 
 mod changes;
+mod client_memory;
 mod fonts;
 mod identity;
 mod index;
 mod purge;
 mod studio;
 pub use changes::{ChangeResult, JournalKind, JournalState, JournalStatus, Snapshot};
+pub use client_memory::{MemoryProfile, MemoryProfileSummary, MemoryReceipt};
 pub use index::Reference;
 pub use purge::PurgeReceipt;
-pub use studio::{StudioCapture, Visual};
+pub use studio::{StudioAuditFinding, StudioCapture, StudioVerificationWindow, Visual};
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -300,14 +302,14 @@ impl Store {
             "PRAGMA foreign_keys=ON;PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;",
         )?;
         let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        guard((0..=7).contains(&version), "NEWER_DATABASE")?;
+        guard((0..=8).contains(&version), "NEWER_DATABASE")?;
         let cap = prefer_fts
             && conn
                 .execute_batch(
                     "CREATE VIRTUAL TABLE temp.fts_probe USING fts5(t);DROP TABLE temp.fts_probe;",
                 )
                 .is_ok();
-        let identity = if version < 7 {
+        let identity = if version < 8 {
             if version > 0 {
                 let backup = vault.join(format!("pre-v{version}-{}.sqlite", uid(&conn)?));
                 conn.backup(rusqlite::MAIN_DB, backup, None)?;
@@ -331,9 +333,12 @@ impl Store {
             if version < 6 {
                 tx.execute_batch(include_str!("migration6.sql"))?;
             }
-            tx.execute_batch(include_str!("migration7.sql"))?;
+            if version < 7 {
+                tx.execute_batch(include_str!("migration7.sql"))?;
+            }
+            tx.execute_batch(include_str!("migration8.sql"))?;
             let identity = identity::check(&tx, &project)?;
-            tx.pragma_update(None, "user_version", 7)?;
+            tx.pragma_update(None, "user_version", 8)?;
             let check: String = tx.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
             guard(check == "ok", "MIGRATION_INTEGRITY")?;
             guard(
@@ -770,15 +775,16 @@ impl Store {
         Ok(hash)
     }
     pub fn read_blob(&self, hash: &str) -> Result<Vec<u8>> {
+        self.read_blob_limited(hash, 64 * 1024 * 1024)
+    }
+    fn read_blob_limited(&self, hash: &str, limit: u64) -> Result<Vec<u8>> {
         checked_hash(hash)?;
         let p = self.vault.join("blobs").join(hash);
         guard(std::fs::symlink_metadata(&p)?.is_file(), "NOT_REGULAR_BLOB")?;
         let mut data = Vec::new();
-        File::open(p)?
-            .take(64 * 1024 * 1024 + 1)
-            .read_to_end(&mut data)?;
+        File::open(p)?.take(limit + 1).read_to_end(&mut data)?;
         guard(
-            data.len() <= 64 * 1024 * 1024 && core::digest(&data) == hash,
+            data.len() as u64 <= limit && core::digest(&data) == hash,
             "CORRUPT_BLOB",
         )?;
         Ok(data)

@@ -40,6 +40,42 @@ test('studio exposes only local inspection, research and human decisions',async 
  }
  assert.deepEqual(seen,[...allowed,'contrast']);
 });
+test('studio bridge preserves local exploration without forwarding development or the external trial',async t=>{
+ const seen=[];
+ const b=await context(t,async v=>{seen.push(v.input.command);return {v:1,id:v.id,ok:true,output:{}}});
+ const Cookie=await b.login();
+ const submit=command=>b.post('/rpc',request('studio',{project_id:'fixture-project',session_id:'fixture-session',command}),{Cookie});
+ const explore={action:'explore',revision:4,max_studies:1,max_calls:2,max_seconds:180,max_new_tokens:384};
+ // Inert contract examples: the callback only counts forwarding; no engine or model is started.
+ const forbidden=[
+  {...explore,develop:'sample-board'},
+  {...explore,develop:{inspect:'sample-version',viewport:'390x844'}},
+  {...explore,develop:{inspect:'sample-version',viewport:'390x844',revise_on_diagnosis:true}},
+  {...explore,develop:{revise:'sample-version'}},
+  {...explore,develop:null},
+  {...explore,engine:'codex_sol'}
+ ];
+ const denied=[];
+ for(const command of forbidden){
+  const res=await submit(command);
+  denied.push({status:res.status,ok:(await res.json()).ok});
+ }
+ assert.equal(seen.length,0,'Restricted Studio commands must not reach the engine callback');
+ assert.deepEqual(denied,forbidden.map(()=>({status:400,ok:false})));
+ const qwen={...explore,engine:'qwen3_vl'};
+ const allowed=[
+  explore,{...explore,engine:'compact'},qwen,
+  {...qwen,study_id:'sample-study',max_calls:1},
+  {...qwen,review:['sample-first','sample-second'],max_studies:0,max_calls:1},
+  {...qwen,extend:{id:'sample-first',frame:'mobile'},max_studies:0,max_calls:1}
+ ];
+ for(const command of allowed){
+  const res=await submit(command);
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).ok,true);
+ }
+ assert.deepEqual(seen,allowed);
+});
 test('library is confined to the project and has no import, paths or outbound search',async t=>{
  const seen=[];
  const b=await context(t,async v=>{seen.push(v.input.command.action);return {v:1,id:v.id,ok:true,output:{}}});
@@ -53,6 +89,18 @@ test('library is confined to the project and has no import, paths or outbound se
   assert.equal((await submit(command)).status,400);
  }
  assert.deepEqual(seen,['list','methods','picture','search']);
+});
+test('vision revocation requires the exact source, digest and user confirmation',async t=>{
+ const seen=[];
+ const b=await context(t,async v=>{seen.push(v.input.command);return {v:1,id:v.id,ok:true,output:{}}});
+ const Cookie=await b.login();
+ const valid={action:'revoke_codex_vision',id:'marca-01',sha256:'a'.repeat(64),confirm:true};
+ const submit=extra=>b.post('/rpc',request('library',{project_id:'p',command:{...valid,...extra}}),{Cookie});
+ for(const change of [{confirm:false},{confirm:undefined},{sha256:''},{id:'/'},{id:'..'},{external:true}]){
+  assert.equal((await submit(change)).status,400);
+ }
+ assert.equal((await submit({})).status,200);
+ assert.deepEqual(seen,[valid]);
 });
 test('only a bounded derivative of a library ID can be requested from the window',async t=>{
  const seen=[];

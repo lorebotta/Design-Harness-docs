@@ -17,6 +17,9 @@ const textLayer = z.strictObject({
   type: z.literal('text'), ...box, fill,
   font: filename.regex(/\.(ttf|otf)$/i),
   size: z.number().min(1).max(512),
+  // Deliberately bounded BCP 47 subset: language, optional script and region.
+  // Never inherit a host locale or carry a private-use/extension payload.
+  lang: z.string().max(12).regex(/^[A-Za-z]{2,3}(?:-[A-Za-z]{4})?(?:-(?:[A-Za-z]{2}|[0-9]{3}))?$/u).optional(),
   minSize: z.int().min(1).max(512).optional(),
   lineHeight: side.optional(),
   align: z.enum(['left', 'center', 'right']).default('left'),
@@ -67,6 +70,8 @@ function placeText(ctx: SKRSContext2D, layer: z.infer<typeof textLayer>, font: F
     new BoardError(`BOARD_TEXT_${dimension}_LAYER_${index}_NEEDS_${Math.ceil(value)}`)
   if (lines.length * lineHeight > height) throw needs('HEIGHT', lines.length * lineHeight)
 
+  // Reset for every layer, including the untagged one after a tagged passage.
+  ctx.lang = layer.lang ?? 'it'
   ctx.font = `${size}px "${layer.font}"`
   let requiredWidth = 0
   for (const [i, line] of lines.entries()) {
@@ -184,7 +189,6 @@ async function render(input: string, output: string) {
   if (width * height > 16_000_000) throw new BoardError('Troppi pixel')
   const canvas = createCanvas(width, height)
   const ctx = canvas.getContext('2d')
-  ctx.lang = 'it'
   const fonts = new Map<string, Font>()
   const images = new Map<string, Image>()
   let remainingPixels = 32_000_000

@@ -16,7 +16,7 @@ export const roles:readonly string[]=flow.roles;
 export type Role=Parameters<import('playwright').Page['getByRole']>[0];
 export type Step={action:string;role?:Role;name?:string;value?:string};
 export type RequiredImages=Partial<Record<'logo'|'photo',string[]>>;
-export type Input={candidate:string;route:string;origin_id:'preview1';viewport:Viewport;state:string;locale:string;steps:Step[];reduced_motion:boolean;required_images?:RequiredImages;whole_images?:string[]};
+export type Input={candidate:string;route:string;origin_id:'preview1';viewport:Viewport;state:string;locale:string;steps:Step[];reduced_motion:boolean;audit_reached:boolean;required_images?:RequiredImages;whole_images?:string[]};
 export type Request={v:1;id:string;run:string;op:Op;timeout_ms:number;input:Record<string,unknown>};
 export function record(x:unknown):x is Record<string,unknown>{return x!==null && typeof x==='object' && !Array.isArray(x);}
 function bad(message:string,flow?:FlowDetail):never {throw new Fault('INVALID_REQUEST',message,false,flow);}
@@ -55,7 +55,7 @@ function step(raw:unknown,index:number):Step{
  return raw as Step;
 }
 export function parseInput(obj:Record<string,unknown>,op:Op):Input{
- fields(obj,['candidate','route','origin_id','viewport','state','locale','steps','reduced_motion',...(op==='capture'?['required_images','whole_images']:[])]);
+ fields(obj,['candidate','route','origin_id','viewport','state','locale','steps','reduced_motion',...(op==='capture'?['required_images','whole_images']:[]),...(op==='exercise'?['audit_reached']:[])]);
  if(obj.required_images!==undefined||obj.whole_images!==undefined){
   fields(obj.required_images,['logo','photo']);
   const groups=Object.values(obj.required_images);
@@ -69,5 +69,9 @@ export function parseInput(obj:Record<string,unknown>,op:Op):Input{
  if(obj.reduced_motion!==undefined&&typeof obj.reduced_motion!=='boolean')bad('Invalid motion setting');
  if(op==='exercise'){if(!Array.isArray(obj.steps)||!obj.steps.length||obj.steps.length>MAX_STEPS)bad('Exercise needs 1–40 typed steps',{field:'steps',category:'INVALID_LENGTH'});}
  else if(obj.steps!==undefined)bad('Steps only allowed for exercise');
- return {...obj,steps:((obj.steps??[]) as unknown[]).map(step),reduced_motion:obj.reduced_motion===true} as Input;
+ const steps=((obj.steps??[]) as unknown[]).map(step);
+ if(obj.audit_reached!==undefined&&typeof obj.audit_reached!=='boolean')bad('Invalid reached-state audit setting');
+ if(obj.audit_reached===true&&!['expectVisible','expectExactText','expectFocus'].includes(steps.at(-1)?.action??''))
+  bad('Reached-state audit requires a final observable DOM assertion');
+ return {...obj,steps,reduced_motion:obj.reduced_motion===true,audit_reached:obj.audit_reached===true} as Input;
 }

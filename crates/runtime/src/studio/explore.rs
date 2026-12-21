@@ -20,6 +20,17 @@ impl Engine {
     fn external(self) -> bool {
         matches!(self, Self::CodexSol)
     }
+    // Only the Qwen board contract already requires a font for these actions.
+    // An abstract manual or Compact board remains valid without one.
+    fn preflight_board(self, study: &Study) -> R<()> {
+        if self != Self::Qwen3Vl {
+            return Ok(());
+        }
+        qwen::require_board_font(study).map_err(|_| {
+            "FONT_OUTSIDE_STUDY: Scegli un carattere autorizzato nella ricerca di questo studio."
+                .into()
+        })
+    }
     fn context(self) -> u64 {
         match self {
             Self::Compact => MAX_CONTEXT,
@@ -58,11 +69,25 @@ pub(super) struct Run {
     request: Request,
     receipts: Vec<Value>,
     elapsed_seconds: u64,
+    // Quota held when the actual duration is unknown; never present it as time measured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reserved_seconds: Option<u64>,
     reason: Option<String>,
+    // Legacy profiles have no ownership marker: do not infer a process died.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    lease_version: Option<u8>,
 }
 impl Run {
     pub(super) fn running(&self) -> bool {
         self.status == "running"
+    }
+
+    pub(super) fn has_session_lease(&self) -> bool {
+        self.lease_version.is_some()
+    }
+
+    pub(super) fn elapsed_or_reserved_seconds(&self) -> u64 {
+        self.elapsed_seconds.max(self.reserved_seconds.unwrap_or(0))
     }
 
     // Called inside the same commit that registers the rendered pixels.
@@ -97,11 +122,19 @@ fn sentinel(p: &Project, id: &str) -> R<PathBuf> {
     Ok(p.meta()?.join(format!("stop-{id}")))
 }
 pub(super) fn stop(p: &Project, s: &mut Store, mut doc: Studio, id: &str) -> R<Value> {
+    // A user may still request a stop when an existing worker cannot be
+    // attested. Leave that uncertainty visible; a signal is not an acknowledgement.
+    if doc.explorations.last().is_some_and(|r| {
+        r.id == id && r.reason.as_deref() == Some("EXPLORATION_WORKER_UNCONFIRMED")
+    }) {
+        fs::write(sentinel(p, id)?, [])?;
+        return public(s, serde_json::to_value(doc)?);
+    }
     let run = last(&mut doc, id)?;
     fs::write(sentinel(p, id)?, [])?;
     run.status = "cancelled".into();
     // Keep the reservation until the worker acknowledges its cancellation.
-    run.elapsed_seconds = run.request.max_seconds.into();
+    run.reserved_seconds = Some(run.request.max_seconds.into());
     if let Some(record) = run
         .receipts
         .last_mut()
@@ -110,6 +143,63 @@ pub(super) fn stop(p: &Project, s: &mut Store, mut doc: Studio, id: &str) -> R<V
         record["status"] = json!("interrupted");
     }
     doc.commit(s)
+}
+
+/// A held OS lease is authoritative, never a PID, timestamp or slow response.
+/// Keep uncertain work charged and the previously committed board(s) intact.
+pub(super) fn recover(p: &Project, s: &mut Store, doc: &mut Studio) -> R<Option<&'static str>> {
+    const UNKNOWN: &str = "EXPLORATION_WORKER_UNCONFIRMED";
+    let Some(run) = doc.explorations.last_mut() else {
+        return Ok(None);
+    };
+    if run.reason.as_deref() == Some(UNKNOWN) {
+        return Ok(Some(UNKNOWN));
+    }
+    if run.lease_version != Some(1) {
+        // An older controller may still be closing work cancelled by this
+        // version. Its acknowledgement replaces the conservative reservation.
+        return Ok(
+            (run.status == "cancelled" && run.reserved_seconds.is_some()).then_some(UNKNOWN),
+        );
+    }
+    if !(run.running() || (run.status == "cancelled" && run.reserved_seconds.is_some())) {
+        return Ok(None);
+    }
+    let _owner = match recovery::try_session(p, &doc.session_id, false) {
+        Ok(Some(guard)) => guard,
+        Ok(None) => return Ok(None), // owner still alive
+        Err(_) => return Ok(Some("EXPLORATION_LEASE_UNAVAILABLE")),
+    };
+    let outstanding = run
+        .receipts
+        .last()
+        .is_some_and(|r| matches!(r["status"].as_str(), Some("reserved" | "interrupted")));
+    // Only the directly owned Linux CPU worker has kernel parent-death containment.
+    // On other hosts a lost controller cannot attest that the inference ended.
+    let uncertain = outstanding && (!cfg!(target_os = "linux") || run.request.engine.external());
+    if run.running() {
+        run.status = "open".into();
+    } else if !uncertain && run.reason.as_deref() == Some("EXPLORATION_INTERRUPTED") {
+        return Ok(None);
+    }
+    run.reason = Some(
+        if uncertain {
+            UNKNOWN
+        } else {
+            "EXPLORATION_INTERRUPTED"
+        }
+        .into(),
+    );
+    run.reserved_seconds = Some(u64::from(run.request.max_seconds));
+    if let Some(record) = run
+        .receipts
+        .last_mut()
+        .filter(|r| r["status"] == "reserved")
+    {
+        record["status"] = json!("interrupted");
+    }
+    doc.save_frame(s, None)?;
+    Ok(uncertain.then_some(UNKNOWN))
 }
 
 fn budget(doc: &Studio, req: &Request) -> R<()> {
@@ -134,6 +224,12 @@ fn budget(doc: &Studio, req: &Request) -> R<()> {
             "UNSUPPORTED_HARD_LIMIT",
         )?;
     }
+    // A worker's offline flag is not an attestation of system egress isolation.
+    // Only the explicit strict request needs that attestation.
+    require(
+        doc.options["no_network"] != true,
+        "NETWORK_ISOLATION_UNVERIFIED",
+    )?;
     let task = match (&req.review, &req.study_id, &req.extend, &req.develop) {
         (None, None, None, Some(task)) => {
             let revise = matches!(
@@ -171,6 +267,7 @@ fn budget(doc: &Studio, req: &Request) -> R<()> {
     )?;
     // Previous calls stay charged even after rejection or interruption.
     let mut used = Usage {
+        elapsed_secs: doc.delegation_reserved_seconds,
         cost_micros: Some(0),
         ..Default::default()
     };
@@ -182,7 +279,9 @@ fn budget(doc: &Studio, req: &Request) -> R<()> {
                 .as_u64()
                 .unwrap_or(run.request.engine.context());
         }
-        used.elapsed_secs += run.elapsed_seconds;
+        used.elapsed_secs = used
+            .elapsed_secs
+            .saturating_add(run.elapsed_or_reserved_seconds());
     }
     limits.allows(
         profile,
@@ -191,7 +290,10 @@ fn budget(doc: &Studio, req: &Request) -> R<()> {
             calls: req.max_calls,
             turns: req.max_calls,
             tokens: u64::from(req.max_calls) * req.engine.context(),
-            elapsed_secs: u64::from(req.max_seconds),
+            // Check the explicit final-capture margin within the existing
+            // budget; it is not additional time given to this exploration.
+            elapsed_secs: u64::from(req.max_seconds)
+                .saturating_add(u64::from(limits.final_seconds.unwrap_or_default())),
             cost_micros: (!req.engine.external()).then_some(0),
         },
         !req.engine.external(),
@@ -260,7 +362,7 @@ fn author_input(doc: &Studio, study: &Study, external: bool) -> R<String> {
         r##"Progetta una schermata desktop finita. Rispondi in JSON nella lingua del brief. Scrivi una frase breve per campo. Nelle osservazioni per ogni allegato indica un dettaglio visibile e una sua conseguenza sulla composizione.
 Appunti riservati alla progettazione, da tenere fuori dai testi della tavola:
 {data}
-La tela misura 1440 × 900 pixel. Posizioni e dimensioni in pixel, origine in alto a sinistra. Progetta su tutta la superficie. Scegli il colore del fondo. Il titolo, i dati e l'azione per il visitatore devono leggersi sulla tavola in livelli text separati. Usa parole dal brief. Una riga breve per livello, al massimo 48 caratteri. Scegli caratteri, colori e corpo desiderato size. Il compositore può ridurre il testo fino a 16 px. Prevedi almeno 1,3 volte il corpo in altezza. Per i tracciati usa solo M L Q C Z assoluti.
+La tela misura 1440 × 900 pixel. Posizioni e dimensioni in pixel, origine in alto a sinistra. Progetta su tutta la superficie. Scegli il colore del fondo. Il titolo, i dati e l'azione per il visitatore devono leggersi sulla tavola in livelli text separati. Usa parole dal brief. Una riga breve per livello, al massimo 48 caratteri. Scegli caratteri, colori e corpo desiderato size. Indica lang su un livello text solo se il brief o il materiale autorizzato identifica esplicitamente la lingua del passaggio (es. bg); altrimenti omettilo. Il compositore può ridurre il testo fino a 16 px. Prevedi almeno 1,3 volte il corpo in altezza. Per i tracciati usa solo M L Q C Z assoluti.
 Inserisci anche ogni materiale obbligatorio come livello image con il suo file asset. Non copiare le ispirazioni. I livelli successivi coprono quelli precedenti. Lascia completamente visibile il marchio, separato dalla fotografia. Rispetta i bordi della tela. Se previous_failure è presente, risolvi il problema indicato. MATERIAL_NOT_VISIBLE significa che un'immagine è coperta. I riquadri sono [tipo,file,x,y,larghezza,altezza]. Non ripetere una disposizione fallita.
 Brief: {}"##,
         json!(doc.brief)
@@ -403,6 +505,11 @@ pub(super) fn start(
     } else {
         doc.exploring(req.revision)?;
     }
+    // Take ownership before reserving any work; cancellation can be visible
+    // while the prior controller is still acknowledging and reaping its worker.
+    let first_lease = !doc.explorations.iter().any(|r| r.lease_version.is_some());
+    let _owner = recovery::try_session(p, &doc.session_id, first_lease)?
+        .ok_or("EXPLORATION_STILL_CLOSING")?;
     budget(&doc, &req)?;
     require(
         req.engine == Engine::CodexSol || req.codex_materials.is_empty(),
@@ -422,11 +529,9 @@ pub(super) fn start(
         contrast::check_pair(&doc, pair)?;
     } else if let Some(target) = &extend {
         target.check(&doc)?;
-        library::check(
-            &s,
-            &doc.study(&doc.board(&target.id)?.study_id)?.sources,
-            audience,
-        )?;
+        let study = doc.study(&doc.board(&target.id)?.study_id)?;
+        library::check(&s, &study.sources, audience)?;
+        req.engine.preflight_board(study)?;
     } else if let Some(key) = &next_development {
         build::assignment(&s, &doc, key, audience)?;
     } else {
@@ -445,6 +550,7 @@ pub(super) fn start(
         )?;
         gallery::validate_study(&s, study)?;
         require(!study.text_only, "TEXT_ONLY_STUDY")?;
+        req.engine.preflight_board(study)?;
         pending.push_back(key.clone());
     }
     let start = Instant::now();
@@ -458,9 +564,11 @@ pub(super) fn start(
     doc.explorations.push(Run {
         id: id.clone(),
         status: "running".into(),
+        lease_version: Some(1),
         request: req,
         receipts: vec![],
         elapsed_seconds: 0,
+        reserved_seconds: None,
         reason: None,
     });
     doc.commit(&mut s)?;
@@ -645,7 +753,7 @@ pub(super) fn start(
                             viewport,
                             revise_on_diagnosis,
                         } => {
-                            let revise =
+                            let decision =
                                 build::assess(&mut current, inspect, viewport, &hashes, a)?;
                             let receipt = last(&mut current, &id)?
                                 .receipts
@@ -653,9 +761,9 @@ pub(super) fn start(
                                 .ok_or("MISSING_RESERVATION")?;
                             receipt["run_id"] = json!(inspect);
                             receipt["viewport"] = json!(viewport);
-                            receipt["verdict"] = json!(if revise { "revise" } else { "keep" });
+                            decision.record(receipt);
                             current.commit(&mut s)?;
-                            if revise && *revise_on_diagnosis {
+                            if decision.requests_revision() && *revise_on_diagnosis {
                                 next_development = Some(build::Development::Revise {
                                     revise: inspect.clone(),
                                 });
@@ -758,6 +866,7 @@ pub(super) fn start(
         .iter_mut()
         .find(|r| r.id == id && r.status == "cancelled")
     {
+        stopped.reserved_seconds = None;
         stopped.elapsed_seconds =
             (start.elapsed().as_secs() + 1).min(u64::from(stopped.request.max_seconds));
         let _ = fs::remove_file(cancel);
@@ -1315,3 +1424,6 @@ mod tests {
         assert!(reply(&output, &job).is_err());
     }
 }
+
+#[cfg(test)]
+mod budget_tests;

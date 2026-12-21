@@ -531,22 +531,83 @@ fn collect_scoped_files(
     }
     Ok(files)
 }
-/// Resolve only references in the supplied implementation. Never scan the client directory.
-pub(super) fn studio_dependencies(html: &[u8], scope: Option<&Scope>) -> R<BTreeSet<String>> {
-    let links = extract("index.html", html)?;
-    if links.unresolved {
-        return reject("dynamic asset in studio implementation");
+pub(super) const STUDIO_STYLESHEET: &str = "styles.css";
+
+pub(super) fn portable_studio_dependencies(
+    html: &str,
+    styles: Option<&str>,
+) -> R<BTreeSet<String>> {
+    // The exported document must reopen with a different origin and root.
+    for (name, body) in [("index.html", Some(html)), (STUDIO_STYLESHEET, styles)] {
+        let Some(body) = body else {
+            continue;
+        };
+        for (reference, _) in extract(name, body.as_bytes())?.items {
+            let raw = reference.trim();
+            if raw.starts_with('/') || raw.contains(':') || raw.contains('%') {
+                return fail("STUDIO_EXPORT_REFERENCE_NOT_PORTABLE");
+            }
+        }
     }
-    let mut files = BTreeSet::new();
-    for (raw, nav) in links.items {
-        if raw.trim().to_ascii_lowercase().starts_with("data:") {
-            return fail("INLINE_ASSET_NOT_AUTHORIZED");
+    studio_dependencies(html, styles, None)
+}
+
+/// Parse only supplied bytes. No file in the user's source tree supplies a dependency.
+pub(super) fn studio_dependencies(
+    html: &str,
+    styles: Option<&str>,
+    scope: Option<&Scope>,
+) -> R<BTreeSet<String>> {
+    fn resolved(base: &str, bytes: &[u8], scope: Option<&Scope>) -> R<BTreeSet<String>> {
+        let links = extract(base, bytes)?;
+        if links.unresolved {
+            return reject("dynamic asset in studio implementation");
         }
-        if let Some(name) = resolved_path("index.html", &raw, nav, scope)?
-            && name != "index.html"
-        {
-            files.insert(name);
+        let mut files = BTreeSet::new();
+        for (raw, nav) in links.items {
+            if raw.trim().to_ascii_lowercase().starts_with("data:") {
+                return fail("INLINE_ASSET_NOT_AUTHORIZED");
+            }
+            if let Some(name) = resolved_path(base, &raw, nav, scope)? {
+                files.insert(name);
+            }
         }
+        Ok(files)
+    }
+    let mut files = resolved("index.html", html.as_bytes(), scope)?;
+    files.remove("index.html");
+    if let Some(css) = styles {
+        if !(1..=48_000).contains(&css.len()) || css.trim().is_empty() {
+            return fail("INVALID_STUDIO_STYLESHEET");
+        }
+        let doc = Html::parse_document(html);
+        let resources =
+            scraper::Selector::parse("link[href],script[src]").expect("static selector");
+        let mut linked = false;
+        for node in doc.select(&resources) {
+            let item = node.value();
+            if item.name() == "script" {
+                return fail("STUDIO_SCRIPT_MUST_BE_INLINE");
+            }
+            linked |= item.attr("href") == Some(STUDIO_STYLESHEET)
+                && item.attr("rel").is_some_and(|r| {
+                    r.split_ascii_whitespace()
+                        .any(|token| token.eq_ignore_ascii_case("stylesheet"))
+                });
+        }
+        if !linked || !files.remove(STUDIO_STYLESHEET) {
+            return fail("STUDIO_STYLESHEET_LINK_REQUIRED");
+        }
+        let nested = resolved(STUDIO_STYLESHEET, css.as_bytes(), scope)?;
+        if nested.contains(STUDIO_STYLESHEET) || nested.contains("index.html") {
+            return fail("INVALID_STUDIO_STYLESHEET_REFERENCE");
+        }
+        files.extend(nested);
+    } else if files.contains(STUDIO_STYLESHEET) {
+        return fail("STUDIO_STYLESHEET_REQUIRED");
+    }
+    if files.len() > MAX_FILES - 1 - usize::from(styles.is_some()) {
+        return reject("too many studio dependencies");
     }
     Ok(files)
 }

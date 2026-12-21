@@ -86,7 +86,7 @@ function study(operation,id,frame,data){
     layers:[
       'rect con x,y,width,height,fill',
       'path con d (M L Q C Z assoluti, una coordinata o gruppo per comando) e fill',
-      'text con font (nome del file),text,size,x,y,width,height,fill e facoltativi lineHeight (default ceil(size * 1.2), prevedi abbastanza spazio in height),align (left, center, right)',
+      'text con font (nome del file),text,size,x,y,width,height,fill e facoltativi lineHeight (default ceil(size * 1.2), prevedi abbastanza spazio in height),align (left, center, right),lang (solo lingua esplicitamente indicata per quel testo, es. bg; altrimenti ometti)',
       'image con file (image_id di un asset autorizzato),x,y,width,height e punti focali facoltativi focusX,focusY fra 0 e 1. Usa fit "contain" per marchi e foto intere. Mostra ogni tipo richiesto in required_materials nelle viste iniziali desktop e mobile.'
     ]}};
   if(frame){

@@ -4,6 +4,7 @@ mod assets;
 mod board_render;
 mod browser;
 mod cli;
+mod client_memory;
 mod doctor;
 mod export;
 mod flow_contract;

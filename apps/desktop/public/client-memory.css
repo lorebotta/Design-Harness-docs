@@ -1,0 +1,10 @@
+.client-memory { width:min(520px,94vw); max-height:calc(100dvh - 2rem); overflow:auto; overflow-wrap:anywhere; }
+.client-memory .memory-scope { margin:.6rem 0 0; color:var(--soft); }
+.client-memory .memory-notice { min-height:1.55em; margin:.6rem 0; }
+.client-memory .memory-error { min-height:1.55em; margin:.6rem 0; color:var(--danger); }
+.client-memory .memory-list { max-height:36vh; overflow:auto; }
+.client-memory .memory-list button { width:100%; min-height:44px; margin:.15rem 0; text-align:left; overflow-wrap:anywhere; }
+.client-memory textarea { width:100%; min-width:0; resize:vertical; }
+.client-memory .memory-delete { color:var(--danger); }
+.client-memory .dialog-actions > * { min-height:44px; }
+.client-memory .memory-title { scroll-margin-block:.5rem; }

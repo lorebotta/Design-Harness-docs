@@ -293,10 +293,35 @@ try{
  assert.equal(await button('Seleziona Ritmo').count(),0);
  await button('Seleziona Scala').click();
  await button('Seleziona La cornice').click();
+ // Browsing published work must not touch the two selections or invoke an engine/provider.
+ const editorial=page.locator('.pc-section'),during=[];
+ const record=r=>during.push({path:new URL(r.url()).pathname,origin:new URL(r.url()).origin});
+ page.on('request',record);
+ try{
+  await editorial.locator(':scope > summary').focus();await page.keyboard.press('Enter');
+  await editorial.getByText('6 schermate disponibili.',{exact:true}).waitFor();
+  assert.equal(await editorial.locator('figure').count(),6);
+  assert.equal(await editorial.locator('figure button, figure [role="button"], figure input').count(),0);
+  assert.equal(await editorial.locator('a').count(),0);
+  await editorial.getByLabel('Mostra categoria').selectOption('narrative');
+  await editorial.getByText('2 schermate disponibili.',{exact:true}).waitFor();
+  const firstCredit=editorial.locator('figure summary').first();
+  assert.equal((await firstCredit.textContent()).trim(),'Fonte, attribuzione e limiti di We Become What We Behold');
+  await firstCredit.focus();await page.keyboard.press('Enter');
+  assert.equal(await editorial.locator('a').count(),4);
+  await editorial.locator(':scope > summary').focus();await page.keyboard.press('Enter');
+  assert.equal(await editorial.getAttribute('open'),null);
+  const own=new URL(page.url()).origin;
+  // Old thumbnail lazy loading may scroll into view: assert provider isolation,
+  // and rely on the exact research.source_ids check in the RPC fixture.
+  assert.ok(during.every(r=>r.origin===own));
+  assert.ok(during.some(r=>r.path==='/published/behold-title.png'));
+ }finally{page.off('request',record);}
  await button('Biblioteca').click();
  assert.equal(await button('Seleziona La cornice').getAttribute('aria-pressed'),'true');
  await page.getByLabel('Cerca nelle note').fill('formato');await button('Cerca').click();
- await page.getByText('1 riferimento',{exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Riferimenti di progetto',exact:true}).waitFor();
+ await page.getByText('1 riferimento del progetto',{exact:true}).waitFor();
  await button('Studia selezione').click();
  await page.getByLabel('Domanda',{exact:true}).fill('Come si vede la scala?');
  await page.getByText('Criteri facoltativi',{exact:true}).click();

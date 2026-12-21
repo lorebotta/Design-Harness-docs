@@ -1,15 +1,21 @@
 /** Loopback transport for a single desktop window. The Rust CLI owns all state. */
 import http from 'node:http';
-import {randomBytes,timingSafeEqual} from 'node:crypto';
+import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {knownPath,previewBundle} from './preview.mjs';
+import {captures,captureFiles} from './public/published/catalog.js';
+const publishedImages=captureFiles(captures);
+export const matchesCapture=(bytes,entry)=>bytes.length===entry.bytes&&createHash('sha256').update(bytes).digest('hex')===entry.sha256;
 const assets = new Map([
+  ...['catalog.js','view.js','query.js','published.css'].map(name=>['/published/'+name,['published/'+name,name.endsWith('.css')?'text/css':'text/javascript']]),
+  ...Array.from(publishedImages,([name,entry])=>['/published/'+name,['published/'+name,'image/png',entry]]),
   ['/', ['index.html','text/html']], ['/clipboard.js',['clipboard.js','text/javascript']], ['/app.js',['app.js','text/javascript']],
   ['/style.css',['style.css','text/css']], ['/mark.svg',['mark.svg','image/svg+xml']],
   ['/studio.css',['studio.css','text/css']],
   ['/gallery.css',['gallery.css','text/css']], ['/gallery.js',['gallery.js','text/javascript']],
   ['/library.js',['library.js','text/javascript']],
+  ['/client-memory.js',['client-memory.js','text/javascript']], ['/client-memory.css',['client-memory.css','text/css']],
   ...['IBMPlexSans_400Regular.ttf','IBMPlexSans_700Bold.ttf','Lora_400Regular.ttf'].map(name=>['/fonts/'+name,['fonts/'+name,'font/ttf']])
 ]);
 const operations = new Set(['workspace.get','project.create','session.create','message.send','candidate.select','candidate.reject_all','history.restore','settings.update','run.cancel','preview.get','version.apply','version.undo','journal.resume','version.export','evidence.purge']);
@@ -17,13 +23,35 @@ const studioActions = new Set(['get','picture','favorite','note','reject_all','c
 const imageLimits = new Map([['picture',45],['inspect_material',24],['capture',24],['compare',45]]);
 operations.add('studio');
 operations.add('library');
+operations.add('client_memory.manage');
 const parsePlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+function memoryCommand(input){
+ const {project_id,command}=input;
+ if(typeof project_id!=='string'||!/^[A-Za-z0-9._-]{1,128}$/.test(project_id)||['.','..'].includes(project_id)||
+    !parsePlain(command)||Object.keys(input).length!==2)return false;
+ const keys=Object.keys(command).length;
+ const id=typeof command.id==='string'&&/^[a-f0-9]{32}$/.test(command.id);
+ const revision=Number.isInteger(command.expected_revision)&&command.expected_revision>0&&command.expected_revision<=0xFFFFFFFF;
+ const preferences=Array.isArray(command.preferences)&&command.preferences.length<=12&&
+    command.preferences.every(value=>typeof value==='string'&&Buffer.byteLength(value,'utf8')<=512);
+ switch(command.action){
+  case 'list':return keys===1;
+  case 'get':return keys===2&&id;
+  case 'create':return keys===2&&preferences;
+  case 'replace':return keys===4&&id&&revision&&preferences;
+  case 'delete':return keys===4&&id&&revision&&command.confirm===true;
+  default:return false;
+ }
+}
 function libraryCommand(input){
  const {project_id,command}=input;
  if(typeof project_id!=='string'||!project_id||!parsePlain(command)||Object.keys(input).length!==2)return false;
  switch(command.action){
   case 'list':case 'methods':return Object.keys(command).length===1;
   case 'picture':return Object.keys(command).length===2&&typeof command.id==='string'&&/^[a-zA-Z0-9._-]+$/.test(command.id);
+  case 'revoke_codex_vision':return Object.keys(command).length===4&&command.confirm===true&&
+   typeof command.id==='string'&&/^[a-zA-Z0-9._-]{1,128}$/.test(command.id)&&!['.','..'].includes(command.id)&&
+   typeof command.sha256==='string'&&/^[a-f0-9]{64}$/.test(command.sha256);
   case 'derive':{
    const {parent_id,id,width,height,focus_x,focus_y,brightness}=command;
    return Object.keys(command).length===8&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,124}$/.test(id)&&!id.startsWith('open-')&&
@@ -78,8 +106,12 @@ export async function startBridge({executable='design-harness',invoke=null}={}) 
    if(req.headers.host!==host || req.socket.remoteAddress!=='127.0.0.1')return httpError(res,403,'ORIGIN','Origine non autorizzata.');
    const url=new URL(req.url,origin),path=url.pathname;
    if(url.origin!==origin||url.search)return httpError(res,400,'PATH','Percorso non valido.');
+   if((req.url.startsWith('/published/')||path.startsWith('/published/'))&&req.url!==path)return httpError(res,400,'PATH','Percorso non valido.');
    if(req.method==='GET' && assets.has(path)){
-    const [file,type]=assets.get(path);return send(res,200,type,await readFile(new URL('./public/'+file,import.meta.url)),{'Content-Security-Policy':mainCSP,'X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin'});
+    const [file,type,capture]=assets.get(path);
+    const bytes=await readFile(new URL('./public/'+file,import.meta.url));
+    if(capture&&!matchesCapture(bytes,capture))return httpError(res,503,'PUBLISHED_CAPTURE','Cattura non verificata.');
+    return send(res,200,type,bytes,{'Content-Security-Policy':mainCSP,'X-DNS-Prefetch-Control':'off','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin'});
    }
    const previewPath = path.match(/^\/preview\/([a-zA-Z0-9_-]{32})\/(.+)$/);
    if(req.method==='GET' && previewPath){
@@ -106,11 +138,17 @@ export async function startBridge({executable='design-harness',invoke=null}={}) 
    if(!parsePlain(v)||v.v!==1||typeof v.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(v.id)||!operations.has(v.op)||!parsePlain(v.input))return httpError(res,400,'REQUEST','Operazione non valida.');
    if(v.op==='studio'){
     const command=v.input.command;
-    if(command?.action==='explore'&&(!Number.isInteger(command.max_seconds)||command.max_seconds<1||command.max_seconds>900))
+    if(command?.action==='explore'){
+     // Gallery exploration is local and separate from the CLI-only development trial.
+     if(Object.hasOwn(command,'develop')||command.engine==='codex_sol')
+      return httpError(res,400,'REQUEST','Lo sviluppo e le prove esterne non sono disponibili nella galleria.');
+     if(!Number.isInteger(command.max_seconds)||command.max_seconds<1||command.max_seconds>900)
       return httpError(res,400,'REQUEST','Durata della prova locale non valida.');
+    }
     const humanContrast=command?.action==='contrast'&&command.assessment?.author==='user';
     if(!humanContrast&&!studioActions.has(command?.action))return httpError(res,400,'REQUEST','Comando non disponibile nella galleria.');
    }
+   if(v.op==='client_memory.manage'&&!memoryCommand(v.input))return httpError(res,400,'INVALID_MEMORY_COMMAND','Controlla la richiesta della memoria locale.');
    if(v.op==='library'&&!libraryCommand(v.input))return httpError(res,400,'REQUEST','Comando non disponibile nella biblioteca.');
    if(busy>=6)return httpError(res,429,'BUSY','Sono in corso altre operazioni.');
    busy++;

@@ -288,7 +288,7 @@ pub(super) fn research(p: &Project, brief: &str) -> R<des::Research> {
         .collect::<Result<_, _>>()?;
     s.put_refs(&rows)?;
     let ids = |neg| -> R<Vec<String>> {
-        Ok(s.search_refs(brief, neg, 50)?
+        Ok(s.search_current_refs(brief, neg, 50, &rows)?
             .into_iter()
             .map(|r| r.id)
             .collect())
@@ -721,7 +721,7 @@ fn evidence_at(
     s.put_artifact(&r.id, &aid, media, bytes)?;
     Ok(s.bind_evidence(&r.id, &c.id, &aid, route, state, viewport)?)
 }
-fn preview_input(c: &str, w: u32, h: u32, contract: &Value) -> R<Value> {
+pub(super) fn preview_input(c: &str, w: u32, h: u32, contract: &Value) -> R<Value> {
     let route = contract.get("route").and_then(Value::as_str).unwrap_or("/");
     let state = contract
         .get("state")
@@ -739,7 +739,7 @@ fn preview_input(c: &str, w: u32, h: u32, contract: &Value) -> R<Value> {
         json!({"candidate":c,"route":route,"origin_id":"preview1","viewport":{"width":w,"height":h,"dpr":1},"state":state,"locale":"it-IT"}),
     )
 }
-fn verify_receipt(
+pub(super) fn verify_receipt(
     dir: &Path,
     v: &Value,
     inp: &Value,
@@ -797,7 +797,9 @@ pub(super) fn observe(
     r: &Run,
     initial: &design_harness_store::StudioCapture,
     steps: &[Value],
-) -> R<(String, String)> {
+    reduced_motion: bool,
+    require_motion_receipt: bool,
+) -> R<(String, String, String)> {
     let (w, h) = XS
         .into_iter()
         .find(|(w, h)| initial.viewport == format!("{w}x{h}"))
@@ -841,6 +843,9 @@ pub(super) fn observe(
         return fail("INCOMPARABLE_VIEWS");
     }
     inp["steps"] = json!(steps);
+    if reduced_motion {
+        inp["reduced_motion"] = json!(true);
+    }
     let replies = browser::run(
         &root,
         &dir,
@@ -854,6 +859,8 @@ pub(super) fn observe(
     };
     let route = text(&reply["subject"], "finalRouteSha256")?;
     if !core::valid_digest(route)
+        || (require_motion_receipt
+            && reply["subject"]["reduced_motion"].as_bool() != Some(reduced_motion))
         || reply["ready"] != true
         || reply["network"]["blocked"] != 0
         || reply["flowPassed"] != true
@@ -882,11 +889,12 @@ pub(super) fn observe(
     if (visual.width, visual.height) != (w, h) {
         return fail("INVALID_CHECKPOINT_IMAGE");
     }
-    Ok((visual.sha256, route.to_owned()))
+    let browser = text(&reply["subject"], "browser")?.to_owned();
+    Ok((visual.sha256, route.to_owned(), browser))
 }
 // A dependency alone does not establish that the initial viewport shows it.
 // The capture receipt binds both PNGs and the named observation to this width.
-fn image_proof_passed(config: &Value, cap: &Value) -> bool {
+pub(super) fn image_proof_passed(config: &Value, cap: &Value) -> bool {
     let Some(required) = config.get("required_images") else {
         return true;
     };
@@ -944,6 +952,9 @@ fn capture(
         "arena-evidence"
     });
     private(&dir)?;
+    // Historical and manual runs retain their existing contract.
+    let delegated_reached = r.config["studio_snapshot"]["delegated_evidence"]["required_audits"]
+        == json!(["opening", "reached"]);
     for &(w, h) in viewports {
         if d.join("cancel").exists() {
             return fail("CANCELLED");
@@ -958,6 +969,9 @@ fn capture(
         }
         let mut ex = inp.clone();
         ex["steps"] = contract["steps"].clone();
+        if delegated_reached {
+            ex["audit_reached"] = json!(true);
+        }
         let resp = browser::run(
             &root,
             &dir,
@@ -1087,7 +1101,7 @@ fn capture(
             Some(ok) if flow["evidence"]["trace"].is_string() => check(ok),
             _ => core::CheckState::Missing,
         };
-        c.checks.push((format!("flow-{w}"), flow_state, fp));
+        c.checks.push((format!("flow-{w}"), flow_state, fp.clone()));
         let astate = if let Some(v) = audit["audit"]["violations"].as_array() {
             check(
                 !v.iter()
@@ -1096,7 +1110,27 @@ fn capture(
         } else {
             core::CheckState::Missing
         };
+        let astate = if delegated_reached {
+            match crate::studio::delegation::audit_is_clear(&audit["audit"]) {
+                Some(passed) => check(passed),
+                None => core::CheckState::Missing,
+            }
+        } else {
+            astate
+        };
         c.checks.push((format!("axe-auto-{w}"), astate, ap));
+        if delegated_reached {
+            let reached =
+                crate::studio::delegation::reached_audit_report(&dir, flow, &contract["steps"])
+                    .ok()
+                    .and_then(|report| crate::studio::delegation::audit_is_clear(&report));
+            c.checks.push((
+                format!("axe-reached-{w}"),
+                reached.map(check).unwrap_or(core::CheckState::Missing),
+                // The exact reached report is inside this hash-bound flow envelope.
+                fp,
+            ));
+        }
         let technical = image_proof_passed(&r.config, cap)
             && [cap, flow].iter().all(|v| {
                 v["ready"] == true

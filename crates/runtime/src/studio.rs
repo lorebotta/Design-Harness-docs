@@ -10,13 +10,17 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod build;
+mod bundle;
+mod continuity;
 mod contrast;
 mod cpu;
+pub(super) mod delegation;
 mod director;
 mod explore;
 mod frames;
 mod gallery;
 mod qwen;
+mod recovery;
 #[cfg(all(test, windows))]
 mod sol;
 mod survey;
@@ -110,6 +114,14 @@ struct Studio {
     #[serde(default)]
     contrasts: Vec<contrast::Assessment>,
     chosen: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    selected_by: Option<delegation::Actor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delegation: Option<delegation::Grant>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    delegation_attempt: Option<delegation::Attempt>,
+    #[serde(default, skip_serializing_if = "delegation::no_reservation")]
+    delegation_reserved_seconds: u64,
     #[serde(default)]
     history: Vec<Value>,
     #[serde(default)]
@@ -237,6 +249,18 @@ enum Command {
         revision: u32,
         id: String,
     },
+    ArmDelegation {
+        revision: u32,
+        confirm: bool,
+        drafts: Vec<delegation::DraftPin>,
+    },
+    RevokeDelegation {
+        revision: u32,
+    },
+    DevelopDelegated {
+        revision: u32,
+        drafts: Vec<delegation::Draft>,
+    },
     Handoff,
     Recheck {
         revision: u32,
@@ -250,13 +274,28 @@ enum Command {
         revision: u32,
         board_id: String,
         html: String,
+        #[serde(default)]
+        styles: Option<String>,
         parent: Option<String>,
+    },
+    ContinuityPlan {
+        revision: u32,
+        frame: continuity::Frame,
+        interaction_step: usize,
+        return_step: usize,
+    },
+    ContinuityEvidence {
+        run_id: String,
+        #[serde(default, deserialize_with = "continuity::explicit_request")]
+        after_action: Option<continuity::ReachedRequest>,
     },
     Observe {
         revision: u32,
         run_id: String,
         viewport: String,
         step: usize,
+        #[serde(default)]
+        reduced_motion: bool,
     },
     Diagnose {
         revision: u32,
@@ -282,6 +321,12 @@ enum Command {
         revision: u32,
         run_id: String,
         reason: String,
+    },
+    ExportBundle {
+        revision: u32,
+        run_id: String,
+        path: PathBuf,
+        confirm: bool,
     },
 }
 
@@ -337,11 +382,15 @@ impl Studio {
         self.commit_frame(s, None)
     }
     fn commit_frame(mut self, s: &mut Store, layout: Option<&Value>) -> R<Value> {
+        let doc = self.save_frame(s, layout)?;
+        public(s, doc)
+    }
+    fn save_frame(&mut self, s: &mut Store, layout: Option<&Value>) -> R<Value> {
         let prior = self.revision;
         self.revision = prior.checked_add(1).ok_or("REVISION_OVERFLOW")?;
         let doc = serde_json::to_value(&self)?;
         s.save_studio_frame(&self.session_id, prior, &doc, layout)?;
-        public(s, doc)
+        Ok(doc)
     }
 }
 
@@ -366,6 +415,10 @@ pub(super) fn open(p: &Project, sid: &str, brief: &str, mode: Mode, options: &Va
         boards: vec![],
         contrasts: vec![],
         chosen: None,
+        selected_by: None,
+        delegation: None,
+        delegation_attempt: None,
+        delegation_reserved_seconds: 0,
         versions: vec![],
         active_version: None,
         history: vec![],
@@ -392,6 +445,38 @@ fn public(s: &Store, mut doc: Value) -> R<Value> {
     }
     if let Some(fields) = doc.as_object_mut() {
         fields.remove("options");
+        fields.remove("delegation_reserved_seconds");
+        let attempt = fields
+            .remove("delegation_attempt")
+            .filter(|a| a.get("round") == fields.get("round"));
+        let attempted = attempt.is_some();
+        let reason = attempt
+            .as_ref()
+            .and_then(|a| a.get("reason"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        fields.insert("delegation_attempted".into(), json!(attempted));
+        fields.insert("delegation_reason".into(), reason);
+        let armed = fields.remove("delegation").is_some_and(|grant| {
+            !attempted
+                && grant.get("armed_revision") == fields.get("revision")
+                && grant.get("round") == fields.get("round")
+        });
+        fields.insert("delegation_armed".into(), json!(armed));
+    }
+    // The existing gallery's one checkpoint per step remains the normal-shot
+    // view. Reduced shots are private to the continuity evidence API.
+    if let Some(versions) = doc["versions"].as_array_mut() {
+        for version in versions {
+            if let Some(checkpoints) = version["checkpoints"].as_array_mut() {
+                checkpoints.retain(|c| c["reduced_motion"] != true);
+                for c in checkpoints {
+                    if let Some(fields) = c.as_object_mut() {
+                        fields.remove("continuity");
+                    }
+                }
+            }
+        }
     }
     doc["direction_groups"] = json!(contrast::groups(&doc)?);
     doc["view"] = json!("gallery");
@@ -418,17 +503,42 @@ fn public(s: &Store, mut doc: Value) -> R<Value> {
     Ok(doc)
 }
 
-pub(super) fn workspace(s: &Store, sid: &str) -> R<Value> {
+fn stored(s: &Store, sid: &str) -> R<Option<Studio>> {
     let Some(value) = s.studio(sid)? else {
-        return Ok(Value::Null);
+        return Ok(None);
     };
-    let mut doc: Studio = serde_json::from_value(value)?;
+    let doc: Studio = serde_json::from_value(value)?;
     require(
         doc.session_id == sid && doc.project_id == s.project_id(),
         "STUDIO_SCOPE",
     )?;
+    Ok(Some(doc))
+}
+
+fn view(s: &Store, mut doc: Studio) -> R<Value> {
     build::refresh(s, &mut doc)?;
     public(s, serde_json::to_value(doc)?)
+}
+
+pub(super) fn workspace(s: &Store, sid: &str) -> R<Value> {
+    match stored(s, sid)? {
+        None => Ok(Value::Null),
+        Some(doc) => view(s, doc),
+    }
+}
+
+// Reopening an existing session may settle a lost owner but never starts work.
+pub(super) fn reopen_workspace(p: &Project, s: &mut Store, sid: &str) -> R<(Value, bool)> {
+    let Some(mut doc) = stored(s, sid)? else {
+        return Ok((Value::Null, false));
+    };
+    let notice = explore::recover(p, s, &mut doc)?;
+    let strict_no_network = doc.options["no_network"] == true;
+    let mut out = view(s, doc)?;
+    if let Some(reason) = notice {
+        out["recovery_notice"] = json!(reason);
+    }
+    Ok((out, strict_no_network))
 }
 
 pub(super) fn allow_preview(s: &Store, sid: &str, run: &str) -> R<()> {
@@ -446,25 +556,52 @@ pub(super) fn allow_preview(s: &Store, sid: &str, run: &str) -> R<()> {
 
 pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
     let mut s = p.store()?;
-    let mut doc: Studio = serde_json::from_value(s.studio(sid)?.ok_or("STUDIO_NOT_OPEN")?)?;
+    let mut doc = stored(&s, sid)?.ok_or("STUDIO_NOT_OPEN")?;
+    let notice = explore::recover(p, &mut s, &mut doc)?;
     build::refresh(&s, &mut doc)?;
-    require(
-        doc.session_id == sid && doc.project_id == p.key,
-        "STUDIO_SCOPE",
-    )?;
     let action = serde_json::from_value(cmd.clone())?;
+    if let Some(reason) = notice {
+        match action {
+            Command::Get => {
+                let mut out = public(&s, serde_json::to_value(doc)?)?;
+                out["recovery_notice"] = json!(reason);
+                return Ok(out);
+            }
+            Command::Picture { .. }
+            | Command::StopExploration { .. }
+            | Command::Compare { .. }
+            | Command::ContinuityEvidence { .. }
+            | Command::Capture { .. } => (),
+            _ => return fail(reason),
+        }
+    }
     if doc.explorations.last().is_some_and(explore::Run::running) {
         require(
             matches!(
                 action,
                 Command::Get | Command::StopExploration { .. } | Command::Picture { .. }
-            ),
+            ) || (notice.is_some()
+                && matches!(
+                    action,
+                    Command::Capture { .. }
+                        | Command::Compare { .. }
+                        | Command::ContinuityEvidence { .. }
+                )),
             "EXPLORATION_RUNNING",
         )?;
     }
     match action {
         Command::Get => public(&s, serde_json::to_value(doc)?),
         Command::Explore(request) => explore::execute(p, s, doc, request),
+        Command::ArmDelegation {
+            revision,
+            confirm,
+            drafts,
+        } => delegation::arm(&mut s, doc, revision, confirm, drafts),
+        Command::RevokeDelegation { revision } => delegation::revoke(&mut s, doc, revision),
+        Command::DevelopDelegated { revision, drafts } => {
+            delegation::develop(p, s, doc, revision, drafts)
+        }
         Command::StopExploration { id } => explore::stop(p, &mut s, doc, &id),
         Command::Survey {
             revision,
@@ -599,6 +736,23 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
             contrast::record(&s, &mut doc, assessment)?;
             doc.commit(&mut s)
         }
+        Command::ContinuityPlan {
+            revision,
+            frame,
+            interaction_step,
+            return_step,
+        } => {
+            doc.check(revision)?;
+            continuity::plan(&mut doc, frame, interaction_step, return_step)?;
+            doc.commit(&mut s)
+        }
+        Command::ContinuityEvidence {
+            run_id,
+            after_action,
+        } => match after_action {
+            Some(requested) => Ok(continuity::requested_pair(&s, &doc, &run_id, &requested)),
+            None => continuity::read(&s, &doc, &run_id),
+        },
         action @ (Command::Plan { .. }
         | Command::Observe { .. }
         | Command::Recheck { .. }
@@ -606,7 +760,8 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
         | Command::Diagnose { .. }
         | Command::Capture { .. }
         | Command::Compare { .. }
-        | Command::Restore { .. }) => build::handle(p, s, doc, action),
+        | Command::Restore { .. }
+        | Command::ExportBundle { .. }) => build::handle(p, s, doc, action),
         action => gallery::handle(&mut s, doc, action),
     }
 }

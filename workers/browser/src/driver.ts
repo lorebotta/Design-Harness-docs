@@ -93,6 +93,17 @@ async function runSteps(p:Page,steps:Step[],reopen:()=>Promise<Page>){
  }
  return checks;
 }
+async function auditPage(page:Page){
+    await page.addScriptTag({path:axeScript});
+    return page.evaluate(async()=>{
+     const axe=(globalThis as unknown as {axe:{run:(root:Document,opts:unknown)=>Promise<{violations:{id:string;impact:string;nodes:unknown[]}[];incomplete:{id:string;nodes:unknown[]}[];passes:unknown[]}>}}).axe;
+     const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+     return {violations:r.violations.map(v=>({rule:v.id,impact:v.impact,count:v.nodes.length})),incomplete:r.incomplete.map(v=>({rule:v.id,count:v.nodes.length})),passes:r.passes.length};
+    });
+}
+function routeDigest(url:URL){
+ return createHash('sha256').update(url.pathname+url.search+url.hash).digest('hex');
+}
 export class Driver {
  private browser:Browser|undefined;
  constructor(private root:string,private bundle:string){}
@@ -116,10 +127,17 @@ export class Driver {
    const errs={pageErrors:0,consoleErrors:0,failedRequests:0,httpErrors:0};
    await context.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
    if(req.op==='exercise')await ctx.tracing.start({screenshots:true,snapshots:true,sources:false});
-   let page:Page,readiness=true;
+   let page:Page,readiness=true,measuredMotion:boolean|undefined;
    const closeExtra=(other:Page)=>{if(other!==page)void other.close().catch(()=>{});};
    const open=async()=>{
     page=await context.newPage();
+    // Observe the media query on the blank document, before site scripts can
+    // modify its APIs. A reopened exercise must keep the same context setting.
+    if(req.op==='exercise'){
+     const motion=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
+     if(motion!==input.reduced_motion)throw new Fault('MOTION_MODE_MISMATCH','Browser motion setting differs from the requested exercise');
+     measuredMotion=motion;
+    }
     context.on('page',closeExtra);
     page.on('dialog',d=>void d.dismiss().catch(()=>{}));page.on('download',d=>void d.cancel().catch(()=>{}));
     page.on('pageerror',()=>{errs.pageErrors++;});page.on('console',m=>{if(m.type()==='error')errs.consoleErrors++;});
@@ -142,12 +160,23 @@ export class Driver {
    };
    page=await open();
    const checks=req.op==='exercise'?await runSteps(page,input.steps,reopen):[];
+   const flowPassed=req.op==='exercise'?checks.length===input.steps.length&&checks.every(s=>s.ok):null;
+   // This audit belongs to the exact page reached by the observed flow, not
+   // a fresh page at the opening URL. Missing or failed observations never audit.
+   const reachedURL=new URL(page.url());
+   if(reachedURL.origin!==ORIGIN)throw new Fault('PREVIEW_ORIGIN_CHANGED','The final page is outside its assigned preview');
+   const reachedAudit=input.audit_reached&&flowPassed
+     ?{finalRouteSha256:routeDigest(reachedURL),stepIndex:checks.length-1,report:await auditPage(page)}:undefined;
+
    const refs:Ref[]=[];const emit=async(data:unknown,ext='json',media='application/json')=>{const ref=await artifact(this.bundle,Buffer.isBuffer(data)?data:typeof data==='string'?data:JSON.stringify(data),ext,media);refs.push(ref);return ref.id;};
    const finalURL=new URL(page.url());
    if(finalURL.origin!==ORIGIN)throw new Fault('PREVIEW_ORIGIN_CHANGED','The final page is outside its assigned preview');
    // The original requested route and a subsequent interactive state are not the
    // same evidence; retain identity of the latter without logging query values.
-   const finalRouteSha256=createHash('sha256').update(finalURL.pathname+finalURL.search+finalURL.hash).digest('hex');
+   const finalRouteSha256=routeDigest(finalURL);
+   if(reachedAudit&&(reachedAudit.finalRouteSha256!==finalRouteSha256||reachedURL.href!==page.url()))
+    throw new Fault('REACHED_STATE_CHANGED','The reached route changed during its audit');
+
    // Playwright finishes finite transitions during the screenshot. Measure static
    // geometry afterwards so the graph and section clips use that same layout.
    const viewportShot=()=>page.screenshot({animations:'disabled',caret:'hide',timeout:8000});
@@ -184,16 +213,12 @@ export class Driver {
      try{await ctx.tracing.stop({path:f});if((await stat(f)).size<=24*1024*1024)evidence.trace=await emit(await readFile(f),'zip','application/zip');else warnings.push('TRACE_LIMIT');}finally{await rm(d,{recursive:true,force:true});}
     }
    }
+   if(reachedAudit)evidence.audit_reached=await emit(reachedAudit);
    let audit:unknown;
    if(req.op==='audit'){
-    await page.addScriptTag({path:axeScript});
-    const result=await page.evaluate(async()=>{
-     const axe=(globalThis as unknown as {axe:{run:(root:Document,opts:unknown)=>Promise<{violations:{id:string;impact:string;nodes:unknown[]}[];incomplete:{id:string;nodes:unknown[]}[];passes:unknown[]}>}}).axe;
-     const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
-     return {violations:r.violations.map(v=>({rule:v.id,impact:v.impact,count:v.nodes.length})),incomplete:r.incomplete.map(v=>({rule:v.id,count:v.nodes.length})),passes:r.passes.length};
-    });audit=result;evidence.audit=await emit(result);
+    audit=await auditPage(page);evidence.audit=await emit(audit);
    }
-   return {ready:readiness,subject:{candidate:input.candidate,route:input.route,state:input.state,viewport:input.viewport,browser:this.browser!.version(),finalRouteSha256},files:refs.map(r=>r.id),artifacts:refs,evidence,warnings,metrics:g.metrics,checks,imageChecks,flowPassed:req.op==='exercise'?checks.length===input.steps.length&&checks.every(s=>s.ok):null,network:network(),errors:errs,...(audit?{audit}:{})};
+   return {ready:readiness,subject:{candidate:input.candidate,route:input.route,state:input.state,viewport:input.viewport,browser:this.browser!.version(),reduced_motion:measuredMotion,finalRouteSha256},files:refs.map(r=>r.id),artifacts:refs,evidence,warnings,metrics:g.metrics,checks,imageChecks,flowPassed,network:network(),errors:errs,...(audit?{audit}:{}),...(reachedAudit?{reachedAudit}:{})};
   };
   try{return await Promise.race([doWork(),new Promise<never>((_,r)=>{timer=setTimeout(()=>r(new Fault('RENDER_TIMEOUT','Worker request exceeded deadline',req.op!=='exercise')),req.timeout_ms);})]);}
   finally{clearTimeout(timer);await ctx?.close().catch(()=>{});}

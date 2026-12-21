@@ -6,7 +6,9 @@ use std::{
     process::Command,
 };
 
-const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both\n  create | redesign | research --brief file.md [--profile fast|studio|flagship]\n  critique | verify --flow piano.json [--project cartella] | verify --run ID\n  status | pause | resume | cancel | report | apply | restore | recover | export --run ID [--json]\n  create e redesign aprono una galleria (codice 3). Usa ui su stdin per lo studio.\n  --pr1 riserva il percorso storico ai confronti in una sessione separata.\n  create e redesign con --pr1 tengono 30 secondi per la verifica finale. Usa --final-seconds N per regolare la riserva.\n  --online-research --public-page URL [--explore-site] legge la pagina e, se richiesto, fino a tre pagine collegate dello stesso sito.\n  --require-logo e --require-photo vincolano lo studio ai materiali autorizzati.\n  Ricerca locale predefinita. Il progetto sorgente cambia solo con apply esplicito.";
+const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both\n  create | redesign | research --brief file.md [--profile fast|studio|flagship]\n  critique | verify --flow piano.json [--project cartella] | verify --run ID\n  status | pause | resume | cancel | report | apply | restore | recover | export --run ID [--json]\n  memory --project-id ID legge una richiesta JSON da stdin, solo in locale.\n  create e redesign aprono una galleria (codice 3). Usa ui su stdin per lo studio.\n  --pr1 riserva il percorso storico ai confronti in una sessione separata.\n  create e redesign con --pr1 tengono 30 secondi per la verifica finale. Usa --final-seconds N per regolare la riserva.\n  --online-research --public-page URL [--explore-site] legge la pagina e, se richiesto, fino a tre pagine collegate dello stesso sito.\n  --require-logo e --require-photo vincolano lo studio ai materiali autorizzati.\n  Ricerca locale predefinita. Il progetto sorgente cambia solo con apply esplicito.";
+const FINAL_SECONDS_REQUIRES_PR1: &str = "FINAL_SECONDS_REQUIRE_PR1_DESIGN";
+const STUDIO_BUDGET_HELP: &str = "Per limitare il tempo di esplorazione nello Studio, usa --max-minutes N con create o redesign. La verifica ha una scadenza separata.";
 struct Args {
     kv: BTreeMap<String, String>,
     flags: BTreeSet<String>,
@@ -179,7 +181,12 @@ fn cmd_docs(root: &Path, a: &Args, remove: bool) -> R<Value> {
 fn run(argv: Vec<String>) -> R<(i32, Value)> {
     let cmd = argv.first().map(String::as_str).unwrap_or("help");
     match cmd {
-        "help" | "--help" | "-h" => return Ok((0, json!({"message":HELP}))),
+        "help" | "--help" | "-h" => {
+            return Ok((
+                0,
+                json!({"message":format!("{HELP}\n  {STUDIO_BUDGET_HELP}")}),
+            ));
+        }
         "--version" | "version" => return Ok((0, json!({"version":env!("CARGO_PKG_VERSION")}))),
         "ui" => {
             if argv.len() != 1 {
@@ -191,6 +198,15 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
                 return fail("INPUT_TOO_LARGE");
             }
             return Ok((0, app::exchange(&b)));
+        }
+        "memory" => {
+            if argv.len() != 3 || argv[1] != "--project-id" {
+                return fail("MEMORY_PROJECT_ID_REQUIRED");
+            }
+            return Ok((
+                0,
+                client_memory::command(&argv[2], std::io::stdin().lock())?,
+            ));
         }
         "_job" => {
             if argv.len() != 3 {
@@ -233,7 +249,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     if a.val("--final-seconds").is_some()
         && !(a.on("--pr1") && matches!(cmd, "create" | "redesign"))
     {
-        return fail("FINAL_SECONDS_REQUIRE_PR1_DESIGN");
+        return fail(FINAL_SECONDS_REQUIRES_PR1);
     }
     if a.val("--url").is_some()
         && matches!(
@@ -650,7 +666,10 @@ pub fn run_cli(argv: Vec<OsString>) -> i32 {
         eprintln!("Argomento non UTF-8");
         return 2;
     };
-    let machine = args.first().is_some_and(|x| x == "ui") || args.iter().any(|x| x == "--json");
+    let machine = args
+        .first()
+        .is_some_and(|x| matches!(x.as_str(), "ui" | "memory"))
+        || args.iter().any(|x| x == "--json");
     match run(args) {
         Ok((code, v)) => {
             if machine {
@@ -663,13 +682,14 @@ pub fn run_cli(argv: Vec<OsString>) -> i32 {
             code
         }
         Err(e) => {
+            let code = e.to_string();
             if machine {
-                println!(
-                    "{}",
-                    json!({"ok":false,"verdict":"ERROR","error":e.to_string()})
-                )
+                println!("{}", json!({"ok":false,"verdict":"ERROR","error":code}));
             } else {
-                eprintln!("Errore: {e}")
+                eprintln!("Errore: {code}");
+                if code == FINAL_SECONDS_REQUIRES_PR1 {
+                    eprintln!("{STUDIO_BUDGET_HELP}");
+                }
             }
             2
         }

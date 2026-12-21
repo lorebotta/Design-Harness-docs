@@ -153,6 +153,28 @@ pub(super) fn load(s: &Store, name: &str, for_site: bool) -> R<Vec<u8>> {
     Ok(s.studio_font(name, for_site)?)
 }
 
+// Only app-bundled faces carry an auditable redistributable licence here.
+// The imported face's permission to embed on the project site is not proof.
+pub(super) fn redistribution_notice(name: &str, hash: &str) -> R<(&'static str, &'static [u8])> {
+    let Some((_, _, origin)) = SHELL
+        .iter()
+        .find(|(face, digest, _)| *face == name && *digest == hash)
+    else {
+        return fail("STUDIO_EXPORT_UNVERIFIED_FONT");
+    };
+    Ok(match *origin {
+        "IBM Corp." => (
+            "IBM-Plex-OFL.txt",
+            include_bytes!("../../../apps/desktop/public/fonts/IBM-Plex-OFL.txt"),
+        ),
+        "The Lora Project Authors" => (
+            "Lora-OFL.txt",
+            include_bytes!("../../../apps/desktop/public/fonts/Lora-OFL.txt"),
+        ),
+        _ => return fail("STUDIO_EXPORT_UNVERIFIED_FONT"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

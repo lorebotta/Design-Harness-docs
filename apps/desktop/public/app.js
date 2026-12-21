@@ -1,3 +1,4 @@
+import {createClientMemory} from './client-memory.js';
 import {writeClipboard} from './clipboard.js';
 import {createGallery,explorationError} from './gallery.js';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
@@ -8,8 +9,8 @@ function array(v){return Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[]
 const captions={preview:'Anteprima',compare:'Alternative',research:'Ricerca visiva',activity:'Attività',checks:'Verifiche',history:'Cronologia'};
 const words={pending:'In attesa',running:'In corso',paused:'In pausa',completed:'Completata',cancelled:'Annullata',failed:'Errore',PASS:'Verificato',OPEN:'Da verificare',FAIL:'Problema rilevato',ERROR:'Errore tecnico',INFO:'Informativo',direct:'Diretto',cross_domain:'Analogia',negative:'Controesempio',owned:'Originale',permitted:'Uso consentito',metadata:'Solo scheda',preflight:'Controllo iniziale',brief:'Obiettivo',research:'Ricerca',concepts:'Direzioni',prototypes:'Prototipi',arena:'Confronto',implement:'Sviluppo',capture:'Acquisizione',critique:'Revisione',decide:'Decisione',finalize:'Chiusura',report:'Rapporto'};
 const word=x=>words[x]||x||'';
-let model={},p=null,s=null,tab='preview',device='desktop',previewMode='static',tokenReady=false,busy=false,polling=false,epoch=0,fingerprint=null,selectedPreview=null,comparePair=[],toastTimer,lastDialog=null,modalHandler=null;
-const observers=new Set();
+let model={},p=null,s=null,tab='preview',device='desktop',previewMode='static',tokenReady=false,busy=false,polling=false,epoch=0,fingerprint=null,selectedPreview=null,comparePair=[],toastTimer,modal=null;
+const observers=new Set(),pendingWithdrawals=new Set();
 const sizes={phone:[390,844],tablet:[768,1024],desktop:[1440,900]};
 const paneBySession=new Map(), tabBySession=new Map();
 const gallery=createGallery($('#directions'),{el,btn,show,field,action,sessionDialog,siteDialog,toast});
@@ -18,6 +19,7 @@ $('#library-open').onclick=()=>{
  if($('#library-open').hasAttribute('aria-current'))$('#directions').focus();
  else gallery.openLibrary();
 };
+const clientMemory=createClientMemory({trigger:$('#client-memory-open'),call:input=>rpc('client_memory.manage',input)});
 let displayedKey=null,compareOptionsOpen=false;
 function choosePane(which,explicit=true){
  const work=which==='work';
@@ -53,11 +55,17 @@ async function post(path,data){
  let result;try{result=await r.json()}catch{throw Error('Il servizio locale non ha risposto correttamente.')}
  if(!r.ok||result.ok!==true){
   const {code,detail,message}=result.error||{};
-  if(data.input?.command?.action==='explore'||code==='EXPLORATION_INACTIVE'||code==='EXPLORATION_RUNNING'){
+  if(data.op==='client_memory.manage')throw Object.assign(Error('Operazione sulla memoria locale non riuscita.'),{code});
+  if(data.input?.command?.action==='explore'||['EXPLORATION_INACTIVE','EXPLORATION_RUNNING','EXPLORATION_LEASE_UNAVAILABLE','EXPLORATION_WORKER_UNCONFIRMED'].includes(code)){
    const detail=explorationError(code);
    if(detail)throw Error(detail);
   }
   if(Object.hasOwn(siteErrors,code))throw Object.assign(Error(siteErrors[code]),{code});
+  // The text field counts UTF-16 units; Rust validates the submitted UTF-8 bytes.
+  if(data.op==='message.send'&&code==='INVALID_text'&&typeof data.input?.text==='string'&&
+     new TextEncoder().encode(data.input.text).byteLength>16384){
+   throw Object.assign(Error('Il brief è troppo lungo. Accorcialo e riprova.'),{code});
+  }
   const error=detail||message||'Operazione non riuscita.';
   if(code==='PROJECT_BUSY')throw Object.assign(Error('Il progetto è occupato. Riprova tra poco.'),{code});
   if(code==='STALE_STUDIO')throw Error('La sessione è cambiata. Aggiorna la vista prima di confermare.');
@@ -72,7 +80,7 @@ const imageRead=command=>['picture','capture','compare','inspect_material'].incl
 // never a user action or the decision to revoke network access.
 let materialReads=0;
 async function rpc(op,input={}){
- const read=op==='workspace.get'||(op==='library'&&input.command?.action!=='derive')||(op==='studio'&&imageRead(input.command)&&input.command.action!=='inspect_material');
+ const read=op==='workspace.get'||(op==='library'&&['list','picture','methods','search'].includes(input.command?.action))||(op==='studio'&&imageRead(input.command)&&input.command.action!=='inspect_material');
  for(let attempt=0;;attempt++){
   try{return (await post('/rpc',{v:1,id:crypto.randomUUID(),op,input})).output||{};}
   catch(error){
@@ -93,11 +101,14 @@ async function refresh(force=false){
  p=v.project_id??null;s=v.session_id??null;model=v;fingerprint=snapshot;
  if(chatKey()!==previous){drafts.set(previous,previousText);$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();}
  render();
+ if(modal?.purgeScopeIsCurrent&&!modal.submitting&&!modal.purgeScopeIsCurrent()){
+  dismiss();toast(purgeChangedMessage());
+ }
 }
 async function load(force=false){try{if(!tokenReady){const t=location.hash.slice(1);if(t){history.replaceState(null,'','/');await post('/session',{ticket:t});}tokenReady=true;}await refresh(force);}catch(e){fatal(e.message)}}
 async function mutate(op,data,okText){
  if(busy)throw Error('Attendi il completamento dell’operazione in corso.');
- busy=true;epoch++;syncButtons();let output;
+ busy=true;epoch++;gallery.clearLibraryCriterion();syncButtons();let output;
  try{output=await rpc(op,data);if(op==='project.create'){drafts.set(chatKey(),$('#brief').value);s=null;}if(output.project_id!==undefined)p=output.project_id;if(output.session_id!==undefined)s=output.session_id;
   if(op==='project.create'||op==='session.create'){selectedPreview=null;comparePair=[];$('#brief').value='';}
   if(['candidate.select','candidate.reject_all','history.restore'].includes(op))selectedPreview=null;
@@ -108,12 +119,13 @@ async function mutate(op,data,okText){
 async function action(fn){try{await fn()}catch(e){toast(e.message)}}
 function syncButtons(){
  $('#library-open').hidden=!p;$('#library-open').disabled=busy;
+ $('#client-memory-open').hidden=!p;$('#client-memory-open').disabled=busy;
  $('#new-session').disabled=!p||busy;$('#settings-open').disabled=!p||busy;$('#new-project').disabled=busy;
  $('#send').disabled=!p||!s||!!model.studio||busy||!$('#brief').value.trim();$('#brief').disabled=!p||!s||!!model.studio;
  $('#site-brief').disabled=busy||$('#brief').disabled;
- $('#dialog-submit').disabled=busy;
+ $('#dialog-submit').disabled=busy||!!modal?.submitting;
 }
-async function switchContext(pr,se){if(pr===p&&se===s)return;drafts.set(chatKey(),$('#brief').value);p=pr;s=se;$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();epoch++;fingerprint=null;closeRail();await load(true)}
+async function switchContext(pr,se){if(pr===p&&se===s)return;gallery.clearLibraryCriterion();if(pr!==p){clientMemory.setProject(null);clearTimeout(toastTimer);$('#toast').hidden=true;$('#toast').textContent='';}drafts.set(chatKey(),$('#brief').value);p=pr;s=se;$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();epoch++;fingerprint=null;closeRail();await load(true)}
 function currentItem(items,id){return array(items).find(i=>i.id===id)}
 function renderNav(id,items,current,project){
  const nav=$(id),list=array(items),stamp=JSON.stringify([current,list.map(it=>[it.id,it.name||it.title||it.id])]);
@@ -131,6 +143,7 @@ function render(){
  $('.conversation-head').hidden=!p||!s;$('#chat-form').hidden=!p||!s;
  renderNav('#projects',model.projects,p,true);renderNav('#sessions',model.sessions,s,false);
  $('#project-name').textContent=currentItem(model.projects,p)?.name||'Spazio di lavoro';
+ clientMemory.setProject(p,currentItem(model.projects,p)?.name);
  $('#session-name').textContent=currentItem(model.sessions,s)?.title||(p?'Sessioni del progetto':'Il tuo studio');
  const scope=context();
  gallery.render(key,model.studio,command=>{
@@ -149,10 +162,36 @@ function render(){
   }
   if(imageRead(command))return rpc('studio',{...scope,command});
   return mutate('studio',{...scope,command});
- },()=>load(true),command=>{
+ },()=>load(true),async command=>{
   if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la biblioteca.');
-  return rpc('library',{project_id:scope.project_id,command});
- });
+  const input={project_id:scope.project_id,command};
+  if(command.action!=='revoke_codex_vision'){
+   if(model.studio?.recovery_notice&&!['list','picture'].includes(command.action))
+    throw Error('Per ora puoi consultare i riferimenti e revocare la visione per gli invii futuri.');
+   return rpc('library',input);
+  }
+  const submitter=modal;
+  const pending=JSON.stringify([scope.project_id,command.id,command.sha256]);
+  if(pendingWithdrawals.has(pending))throw Error('Richiesta già in corso. Controlla lo stato prima di riprovare.');
+  pendingWithdrawals.add(pending);
+  try{
+   const answer=await rpc('library',input);
+   if(answer.id!==command.id||answer.sha256!==command.sha256||!Number.isSafeInteger(answer.changed)||answer.changed<0||answer.revoked!==(answer.changed>0))
+    throw Error('Revoca non verificata. Aggiorna la biblioteca per controllare lo stato.');
+   if(p===scope.project_id){
+    gallery.refreshLibrary();
+    toast(answer.changed?'Visione Codex revocata per gli invii futuri.':'La visione Codex era già revocata.');
+   }
+   return answer;
+  }catch(error){
+   if(p===scope.project_id){
+    if(error.code==='MATERIAL_CHANGED')gallery.refreshLibrary();
+    if(modal!==submitter||!submitter?.trigger?.isConnected)
+     toast('Revoca non confermata. Verifica lo stato nella biblioteca.');
+   }
+   throw error;
+  }finally{pendingWithdrawals.delete(pending);}
+ },()=>!busy&&chatKey()===key&&model.studio?.project_id===scope.project_id&&model.studio?.session_id===scope.session_id);
  if(model.studio){
   for(const o of observers)o.disconnect();
   observers.clear();view().replaceChildren();view().dataset.render='';
@@ -498,6 +537,31 @@ function renderChecks(){
  view().append(technicalArea);
  renderDesignFindings(view(),ledger);
 }
+function canPurgeEvidence(run){
+ return typeof run?.id==='string'&&run.id!==''&&run.can_purge===true&&
+  ['completed','failed','cancelled'].includes(run.state)&&!run.applied_journal_id;
+}
+function purgeChangedMessage(){
+ return 'La lavorazione è cambiata. Controlla le verifiche e apri di nuovo la conferma.';
+}
+function confirmPurgeEvidence(){
+ const run=model.run;
+ if(!p||!s||!canPurgeEvidence(run))return;
+ const scope={...context(),run_id:run.id},state=run.state;
+ const same=()=>p===scope.project_id&&s===scope.session_id&&
+  model.run?.id===scope.run_id&&model.run.state===state&&canPurgeEvidence(model.run);
+ const project=currentItem(model.projects,p)?.name||scope.project_id;
+ const session=currentItem(model.sessions,s)?.title||scope.session_id;
+ show('Elimina le prove salvate',[
+  note('Progetto: '+project+' · Sessione: '+session+' · Lavorazione: '+scope.run_id),
+  note('Questa operazione non si può annullare. Chiede al motore di eliminare le prove di questa lavorazione; non modifica i file sorgenti del progetto.')
+ ],'Elimina le prove',async()=>{
+  if(!same())throw Error(purgeChangedMessage());
+  await mutate('evidence.purge',{...scope,confirm:true},'Prove eliminate.');
+  previews.clear();
+ });
+ modal.purgeScopeIsCurrent=same;
+}
 function renderWork(){
  const v=view(),prev=v.scrollTop,oldFocus=document.activeElement,hasFocus=v.contains(oldFocus);
  const activeState=tab==='preview'?[device,previewMode,selectedPreview,model.preview_id,array(model.candidates).find(c=>c.selected)?.id]:tab==='compare'?[previewMode,comparePair,model.run?.id,model.candidates,model.preview_id,model.evidence,model.run?.verdict,model.run?.state,model.run?.attention,model.run?.can_reject]:tab==='activity'?[model.events,model.run]:tab==='history'?[model.history,model.run,model.preview_id,selectedPreview]:tab==='checks'?[model.evidence,model.run,model.design_findings,model.candidates,model.history]:[model.references];const stamp=JSON.stringify([tab,p,s,activeState]);if(v.dataset.render===stamp)return;v.dataset.render=stamp;rememberRationales(v);for(const o of observers)o.disconnect();observers.clear();v.replaceChildren();$('#work-section').value=tab;$('#work-title').textContent=captions[tab];for(const b of $$('#tabs button')){if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
@@ -506,8 +570,8 @@ function renderWork(){
  if(tab==='research')list('La ricerca partirà dal tuo obiettivo.','Qui vedrai le fonti scelte, cosa si può riutilizzare e perché. Una scheda senza immagini non è una prova visiva.',array(model.references),(li,r)=>{fields(li,r.title||r.id,r.summary,word(r.role));li.append(el('small','',[word(r.rights),r.origin].filter(Boolean).join(' · ')));});
  if(tab==='activity'){list('Nessuna attività registrata.','Quando parte una lavorazione vedrai le fasi reali e i relativi esiti.',array(model.events),(li,e)=>fields(li,e.label||word(e.phase),e.detail));if(model.run?.state==='running')v.append(btn('Ferma la lavorazione',()=>action(()=>mutate('run.cancel',{...context(),run_id:model.run.id},'Arresto richiesto.'))));}
  if(tab==='checks')renderChecks();
- if(tab==='checks'&&model.run?.can_purge===true&&['completed','failed','cancelled'].includes(model.run.state)&&!model.run.applied_journal_id){
-  v.append(btn('Elimina le prove salvate',()=>show('Elimina le prove salvate',[note('Questa operazione non si può annullare. Chiede al motore di eliminare le prove di questa lavorazione; non modifica i file sorgenti del progetto.')],'Elimina le prove',async()=>{await mutate('evidence.purge',{...context(),run_id:model.run.id,confirm:true},'Prove eliminate.');previews.clear();}),'secondary'));
+ if(tab==='checks'&&canPurgeEvidence(model.run)){
+  v.append(btn('Elimina le prove salvate',confirmPurgeEvidence,'secondary'));
  }
  if(tab==='history')list('La cronologia è ancora vuota.','Le versioni effettivamente salvate potranno essere ripristinate da qui.',array(model.history),(li,r)=>{fields(li,r.title||r.id,r.detail,r.current?'Attuale':'');if(!r.current)li.append(btn('Ripristina l’anteprima',()=>restoreDialog(r),'quiet'));});
  if(tab==='history'){renderJournals(v);if(model.run?.can_export){const scope={...context(),run_id:model.run.id};v.append(btn('Esporta la guida di design',()=>show('Esporta in una nuova cartella',[note('Include il brief e le decisioni. Conservali in uno spazio privato. Nessun file esistente sarà sostituito.'),field('Percorso assoluto di una nuova cartella','path','text','',{required:true,max:2048,placeholder:'/home/utente/Documenti/Guida progetto'})],'Esporta',d=>mutate('version.export',{...scope,path:d.path.trim(),confirm:true},'Guida e token esportati in una nuova cartella.')),'secondary'));}}
@@ -564,22 +628,50 @@ $('#work-section').onchange=e=>setTab(e.currentTarget.value);
 for(const b of $$('.mobile-switch button'))b.onclick=()=>choosePane(b.dataset.pane);
 function closeRail(){const rail=$('#rail');if(rail.classList.contains('open')){$('#rail-open').setAttribute('aria-expanded','false');rail.classList.remove('open');$('#stage').inert=false;$('.topbar').inert=false;$('#rail-open').focus();}}
 $('#rail-open').onclick=()=>{$('#rail').classList.add('open');$('#stage').inert=true;$('.topbar').inert=true;$('#rail-open').setAttribute('aria-expanded','true');$('#rail-close').focus()};$('#rail-close').onclick=closeRail;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dialog').open)closeRail();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog[open]'))closeRail();});
 matchMedia('(max-width:850px)').addEventListener('change',ev=>{if(!ev.matches)closeRail();if(document.activeElement===$('#work-section')||$('#tabs').contains(document.activeElement))navTarget()?.focus({preventScroll:true});});
-const dialog=$('#dialog');function dismiss(){dialog.close();dialog.returnValue='';const returnTo=lastDialog?.isConnected&&!lastDialog.disabled&&lastDialog.getClientRects().length?lastDialog:(navTarget()?.getClientRects().length&&$('#stage').classList.contains('show-work')?navTarget():$('#brief'));(model.studio&&!lastDialog?.isConnected?$("#directions"):returnTo)?.focus?.();}
+const dialog=$('#dialog');
+function dismiss(){
+ if(!dialog.open)return;
+ const trigger=modal?.trigger;
+ modal=null;dialog.close();dialog.returnValue='';syncButtons();
+ const returnTo=trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length?trigger:
+  (!$('#directions').hidden?$('#directions'):navTarget()?.getClientRects().length&&$('#stage').classList.contains('show-work')?navTarget():$('#brief'));
+ returnTo?.focus?.();
+}
+function modalProgress(submitting){
+ $('#dialog-cancel').textContent=submitting?'Chiudi finestra':'Annulla';
+ $('#dialog-progress').textContent=submitting?'Richiesta in corso. Chiudere la finestra non annulla la richiesta.':'';
+ syncButtons();
+}
 function field(title,name,type='text',value='',opts={}){const lab=el('label','field'),caption=el('span','',title),uid='field-'+name;caption.id=uid+'-label';lab.htmlFor=uid;lab.append(caption);let c;
  if(type==='select'){c=el('select');for(const [v,t] of opts.items){const o=el('option','',t);o.value=v;c.append(o)}c.value=value;}
  else if(type==='textarea'){c=el('textarea');c.rows=3;c.value=value;}
  else {c=el('input');c.type=type;if(type==='checkbox')c.checked=!!value;else c.value=value;}
  c.name=name;c.id=uid;c.setAttribute('aria-labelledby',caption.id);if(opts.required)c.required=true;if(type==='text'||type==='textarea')c.maxLength=opts.max||500;if(opts.placeholder)c.placeholder=opts.placeholder;lab.append(c);if(opts.help){const hint=el('small','',opts.help);hint.id=uid+'-help';c.setAttribute('aria-describedby',hint.id);lab.append(hint);}return lab;}
-function show(title,nodes,submit,onSubmit){lastDialog=document.activeElement;$('#dialog-title').textContent=title;$('#dialog-body').replaceChildren(...nodes);$('#dialog-submit').textContent=submit;$('#dialog-error').textContent='';modalHandler=onSubmit;dialog.showModal();(dialog.querySelector('input,textarea,select')||$('#dialog-cancel')).focus();}
+function show(title,nodes,submit,onSubmit){
+ modal={trigger:document.activeElement,onSubmit,submitting:false};
+ $('#dialog-title').textContent=title;$('#dialog-body').replaceChildren(...nodes);
+ $('#dialog-submit').textContent=submit;$('#dialog-error').textContent='';modalProgress(false);
+ if(!dialog.open)dialog.showModal();
+ (dialog.querySelector('input,textarea,select')||$('#dialog-cancel')).focus();
+}
 $('#dialog-x').onclick=$('#dialog-cancel').onclick=dismiss;dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
-$('#dialog-form').onsubmit=async e=>{e.preventDefault();if(busy)return;const data=Object.fromEntries(new FormData(e.target));$('#dialog-error').textContent='';try{await modalHandler(data);dismiss()}catch(x){$('#dialog-error').textContent=x.message}};
+$('#dialog-form').onsubmit=async e=>{
+ e.preventDefault();
+ const current=modal;
+ if(busy||!current||current.submitting)return;
+ const data=Object.fromEntries(new FormData(e.target));$('#dialog-error').textContent='';
+ current.submitting=true;modalProgress(true);
+ try{await current.onSubmit(data);if(modal===current)dismiss();}
+ catch(x){if(modal===current)$('#dialog-error').textContent=x.message;}
+ finally{if(modal===current){current.submitting=false;modalProgress(false);}}
+};
 function projectDialog(){show('Apri un progetto',[field('Nome','name','text','',{required:true,max:120,placeholder:'Es. Agenda dello studio'}),field('Cartella esistente (facoltativa)','path','text','',{help:'Lascia vuoto per creare uno spazio gestito dall’app. Indica solo una cartella che vuoi autorizzare.',max:2048})],'Apri progetto',async d=>{const name=d.name.trim();if(!name)throw Error('Indica un nome.');await mutate('project.create',{name,...d.path.trim()&&{path:d.path.trim()}},'Progetto aperto.');closeRail()});}
 function sessionDialog(){show('Nuova sessione',[field('Titolo della conversazione','title','text','',{required:true,max:160,placeholder:'Es. Migliorare la pagina appuntamenti'})],'Crea sessione',async d=>{const title=d.title.trim();if(!title)throw Error('Indica un titolo.');await mutate('session.create',{project_id:p,title},'Sessione creata.');closeRail()});}
 function rejectDialog(){show('Ricomincia dalle alternative',[note('Nessuna proposta verrà selezionata. Puoi indicare cosa non funziona senza scegliere uno stile.'),field('Nota per l’agente (facoltativa)','reason','textarea','',{max:2000})],'Rifiuta le proposte',d=>mutate('candidate.reject_all',{...context(),reason:d.reason.trim()},'Alternative rifiutate.'))}
 function restoreDialog(r){show('Ripristina l’anteprima',[note('Vuoi rivedere «'+(r.title||r.id)+'»? Cambia soltanto la versione mostrata: i file del progetto non vengono sostituiti.')],'Ripristina',()=>mutate('history.restore',{...context(),revision_id:r.id},'Anteprima ripristinata.'))}
-function settingsDialog(){const cfg=model.settings||{},available=array(model.providers);const known=[['ollama','Ollama · modello locale'],['codex','Codex'],['claude','Claude Code']];const options=available.length?available.map(x=>[x.id,(x.label||x.id)+(x.available===false?' · non disponibile':'')]):known;
+function settingsDialog(){const cfg=model.settings||{},available=array(model.providers);const known=[['ollama','Ollama · modello locale'],['codex','Codex'],['claude','Claude Code']];const options=available.length?available.map(x=>[x.id,(x.label||x.id)+(x.detail==='PROBE_SKIPPED_STRICT_NO_NETWORK'?' · non verificato in modalità senza rete':x.available===false?' · non disponibile':'')]):known;
  if(cfg.provider&&!options.some(x=>x[0]===cfg.provider))options.unshift([cfg.provider,cfg.provider]);
  show('Impostazioni del progetto',[field('Motore','provider','select',cfg.provider||options[0][0],{items:options}),field('Modello (facoltativo)','model','text',cfg.model||'',{max:128,placeholder:'Es. nome del modello locale installato',help:'Per Ollama usa il nome di un modello già presente. Nessun download automatico.'}),field('Profilo','profile','select',cfg.profile||'studio',{items:[['fast','Rapido'],['studio','Studio'],['flagship','Approfondito']]}),field('Consenti la ricerca online di riferimenti pubblici','online_research','checkbox',cfg.offline===false&&cfg.online_research===true,{help:'Facoltativa: permette al motore una ricerca di metadati pubblici senza account. Non autorizza l’invio di brief o immagini al modello remoto.'}),field('Consenti di inviare brief e immagini al provider remoto selezionato','allow_remote','checkbox',cfg.allow_remote===true,{help:'La proposta resta locale se non scegli un provider remoto. La sua quota può essere consumata; nessun passaggio automatico a crediti API.'})],'Salva impostazioni',d=>mutate('settings.update',{project_id:p,provider:d.provider,model:d.model.trim(),profile:d.profile,offline:d.online_research!=='on',online_research:d.online_research==='on',allow_remote:d.allow_remote==='on'},'Impostazioni salvate.'))}
 $('#new-project').onclick=projectDialog;$('#new-session').onclick=sessionDialog;$('#settings-open').onclick=settingsDialog;$('#retry').onclick=()=>load(true);
@@ -657,8 +749,16 @@ async function sendBrief(options={}){
  if(busy||!p||!s||model.studio)return;
  const c=$('#brief'),text=c.value.trim(),key=chatKey();
  if(!text)return;
- await mutate('message.send',{...context(),text,...options});
+ const fromComposer=$('#chat-form').contains(document.activeElement);
+ const pending=mutate('message.send',{...context(),text,...options}),submittedAt=epoch;
+ await pending;
  if(key===chatKey()&&c.value.trim()===text){c.value='';drafts.delete(key);syncButtons()}
+ if(fromComposer)requestAnimationFrame(()=>setTimeout(()=>{
+  // Chromium releases the hidden composer's focus after the frame, not during it.
+  if(epoch!==submittedAt||key!==chatKey()||$('#dialog').open||document.activeElement!==document.body)return;
+  const research=$('#directions');
+  if(model.studio&&!research.hidden)research.focus({preventScroll:true});
+ },0));
  $('#chat-feed').scrollTop=$('#chat-feed').scrollHeight;
 }
 $('#site-brief').onclick=()=>{

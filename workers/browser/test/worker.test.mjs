@@ -224,3 +224,30 @@ test('reopen uses a fresh tab, retains local data only and checks the whole visi
  assert.equal(wrong.output.checks.at(-1).index,4);
  await h.req('close');
 });
+
+test('T4 continuity records real browser motion mode and rejects the same route with wrong focus',async t=>{
+ const h=await harness(t);await h.req('hello');
+ const route='/folio.html';
+ const steps=[...cases.find(([id])=>id==='T4')[2]];
+ steps[4]={action:'expectExactText',role:'heading',name:'Inverno',value:'Inverno'};
+ steps.splice(6,0,{action:'expectURL',value:route});
+ const run=async(steps,reduced_motion)=>{
+  const r=await h.req('exercise',{...common,route,steps,reduced_motion,viewport:{width:1440,height:900,dpr:1}});
+  assert.equal(r.ok,true,JSON.stringify(r.error));
+  assert.equal(r.output.subject.reduced_motion,reduced_motion);
+  assert.equal(r.output.network.blocked,0);
+  return r.output;
+ };
+ assert.equal((await run(steps.slice(0,5),false)).flowPassed,true);
+ for(const reduced of [false,true]){
+  const out=await run(steps,reduced);
+  assert.equal(out.flowPassed,true,JSON.stringify(out.checks));
+  assert.equal(out.subject.finalRouteSha256,createHash('sha256').update(route).digest('hex'));
+ }
+ const bad=await run([...steps.slice(0,-1),{action:'expectFocus',role:'heading',name:'Serie fotografiche'}],true);
+ assert.equal(bad.subject.finalRouteSha256,createHash('sha256').update(route).digest('hex'));
+ assert.equal(bad.flowPassed,false);
+ assert.equal(bad.checks.at(-1).action,'expectFocus');
+ assert.equal(bad.checks.at(-1).ok,false);
+ await h.req('close');
+});

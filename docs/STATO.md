@@ -13,3 +13,18 @@
 | Distribuzione | Procedura [Linux](../packaging/README.md) e [kit Windows x64](../packaging/LEGGIMI-WINDOWS.md) da preparare dal sorgente. | Archivio Windows e finestra Windows reale sono prove distinte. Nessun binario incluso, nessuna attestazione di avvio nativo Windows. |
 
 Per contribuire, documentare sistema, versione, stato, gesto atteso e osservato con un progetto fittizio. Non pubblicare trascrizioni, progetti personali, file di lavoro o credenziali.
+
+## Studio: sorgente proposto per la revisione
+
+La selezione delle proposte resta manuale per impostazione predefinita. Il
+comando esplicito di delega può lavorare su una copia locale; se mancano
+prove sufficienti non sceglie una proposta. La memoria del progetto e
+l'esportazione della versione attiva sono documentate nelle guide
+[memoria locale](memoria-locale.md) ed [esportazione](studio-bundle-export.md).
+
+Nella verifica dell'accessibilità, il dettaglio deve riferirsi alla stessa
+versione e allo stesso formato della schermata. La vista è stata provata in
+Chromium a 390 e 1440 pixel con risposte locali predisposte. Il backend
+aggiornato non è stato qualificato: la compilazione di prova si è fermata
+prima di avviare i test Rust. Non è stato collaudato questo insieme su
+Windows nativo e non è incluso un pacchetto installabile.

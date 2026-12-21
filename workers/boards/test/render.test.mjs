@@ -262,3 +262,32 @@ test('diagnostics identify the one-based layer without disclosing material or te
   assert.equal(diagnostic({ type: 'path', d: 'Private', fill: rect.fill }), 'BOARD_PATH_LAYER_3')
   assert.equal(diagnostic({ ...label, private: 'Private' }), 'BOARD_STRUCTURE_LAYER_3')
 })
+
+test('applies the declared text language per layer without changing the legacy next layer', async t => {
+  const { dir, render } = fixture(t)
+  const font = 'IBMPlexSans_400Regular.ttf'
+  copyFileSync('../../apps/desktop/public/fonts/' + font, join(dir, font))
+  // This shipped Plex face exposes different Cyrillic local forms for Bulgarian.
+  const label = { type:'text', text:'София', font, size:32, x:0, y:0, width:200, height:50, fill:'#111111' }
+  const { ctx } = await render({width:200,height:200,layers:[
+    label, {...label, y:50, lang:'bg'}, {...label, y:100}, {...label, y:150, lang:'it-IT'}
+  ]})
+  const row = y => Buffer.from(ctx.getImageData(0,y,200,50).data)
+  assert(row(0).some(x => x)) // not two identical blank crops
+  assert.notDeepEqual(row(0),row(50))
+  assert.deepEqual(row(0),row(100)) // no carry-over from the Bulgarian layer
+  assert.deepEqual(row(0),row(150))
+})
+
+test('accepts a bounded language/script/region on text only, not a host override or free-form value', async t => {
+  const { dir, render, reject } = fixture(t)
+  const font = 'IBMPlexSans_400Regular.ttf'
+  copyFileSync('../../apps/desktop/public/fonts/' + font, join(dir, font))
+  const label = { ...rect, type:'text', font, text:'Abc', size:20 }
+  for(const lang of ['inherit','en_US','bg-x-private','en-US\n','bg-Latn-1234',{},null]){
+    reject(board({...label,lang}), /BOARD_STRUCTURE_LAYER_1/)
+  }
+  reject(board({...rect,lang:'it'}), /BOARD_STRUCTURE_LAYER_1/)
+  const { report } = await render(board({...label,lang:'sr-Latn-RS'},{...label,lang:'es-419'}))
+  assert.deepEqual(report.files,[font])
+})

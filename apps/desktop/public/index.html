@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Design Harness · Studio</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/gallery.css"><script type="module" src="/app.js"></script></head>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Design Harness · Studio</title><link rel="icon" href="/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/gallery.css"><link rel="stylesheet" href="/client-memory.css"><script type="module" src="/app.js"></script></head>
 <body>
 <a class="skip" href="#stage">Vai al contenuto</a>
 <div class="studio">
@@ -10,7 +10,7 @@
   <button id="library-open" class="rail-settings" hidden><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h4v16H3zM10 4h3v16h-3zM16 5l3-1 3 15-3 1z"/></svg>Biblioteca</button>
   <div class="section-label"><h2>Sessioni</h2><button class="glyph" id="new-session" aria-label="Nuova sessione">＋</button></div>
   <nav id="sessions" aria-label="Sessioni"></nav>
-  <div class="rail-bottom"><button id="settings-open" class="rail-settings"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h8m5 0h5M3 17h3m5 0h10"/><circle cx="13" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg> Impostazioni</button></div>
+  <div class="rail-bottom"><button id="client-memory-open" class="rail-settings" hidden><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8m-8 4h6"/></svg>Memoria del cliente</button><button id="settings-open" class="rail-settings"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h8m5 0h5M3 17h3m5 0h10"/><circle cx="13" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg> Impostazioni</button></div>
  </aside>
  <header class="topbar"><button id="rail-open" class="glyph hamburger" aria-label="Apri navigazione" aria-controls="rail" aria-expanded="false">☰</button><div class="breadcrumb"><span>Progetti</span><span aria-hidden="true">/</span><strong id="project-name">Spazio di lavoro</strong></div><div class="top-status"><span class="dot" id="engine-dot"></span><span id="engine-status" role="status">Connessione…</span></div></header>
  <main id="stage" tabindex="-1">
@@ -36,7 +36,7 @@
   </section>
  </main>
 </div>
-<dialog id="dialog" aria-labelledby="dialog-title"><form id="dialog-form"><div class="dialog-title"><h2 id="dialog-title">Operazione</h2><button type="button" class="glyph" id="dialog-x" aria-label="Chiudi">×</button></div><div id="dialog-body"></div><p id="dialog-error" role="alert"></p><div class="dialog-actions"><button type="button" id="dialog-cancel" class="secondary">Annulla</button><button type="submit" class="primary" id="dialog-submit">Conferma</button></div></form></dialog>
+<dialog id="dialog" aria-labelledby="dialog-title"><form id="dialog-form"><div class="dialog-title"><h2 id="dialog-title">Operazione</h2><button type="button" class="glyph" id="dialog-x" aria-label="Chiudi">×</button></div><div id="dialog-body"></div><p id="dialog-error" role="alert"></p><output id="dialog-progress" role="status"></output><div class="dialog-actions"><button type="button" id="dialog-cancel" class="secondary">Annulla</button><button type="submit" class="primary" id="dialog-submit">Conferma</button></div></form></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <div id="fatal" class="fatal" role="alert" hidden><span id="fatal-text"></span><button id="retry" class="secondary">Riprova</button></div>
 </body></html>

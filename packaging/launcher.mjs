@@ -5,6 +5,7 @@ import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 
+if(Number(process.versions.node.split('.')[0])!==26){console.error('Design Harness Studio richiede Node 26.');process.exit(2);}
 const require=createRequire(import.meta.url),tag=process.platform+'-'+process.arch;
 const version='0.1.0-beta.1';
 const flags=process.argv.slice(2);

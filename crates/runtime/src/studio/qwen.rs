@@ -56,9 +56,13 @@ pub(super) fn direction(packet: &Value) -> R<String> {
     Ok(rule)
 }
 
+pub(super) fn require_board_font(st: &Study) -> R<()> {
+    require(!st.font_names.is_empty(), "FONT_OUTSIDE_STUDY")
+}
+
 pub(super) fn board(st: &Study, frame: Option<&str>) -> R<String> {
     use design_harness_design::sources::Role;
-    require(!st.font_names.is_empty(), "FONT_OUTSIDE_STUDY")?;
+    require_board_font(st)?;
     let obs = st
         .sources
         .iter()

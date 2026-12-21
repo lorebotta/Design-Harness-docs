@@ -1,4 +1,5 @@
 use super::*;
+const MAX_REFERENCE_BATCH: usize = 10_000;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reference {
@@ -59,7 +60,10 @@ impl Store {
     /// An already verified seed batch; no URL is fetched and metadata does not grant capture rights.
     pub fn put_refs(&mut self, refs: &[Reference]) -> Result<()> {
         guard(self.refs_writable, "REFERENCE_INDEX_READ_ONLY")?;
-        guard(refs.len() <= 10_000, "REFERENCE_BATCH_TOO_LARGE")?;
+        guard(
+            refs.len() <= MAX_REFERENCE_BATCH,
+            "REFERENCE_BATCH_TOO_LARGE",
+        )?;
         let mut ids = BTreeSet::new();
         let tx = self
             .conn
@@ -130,6 +134,46 @@ impl Store {
             .collect::<std::result::Result<Vec<_>, _>>()?)
     }
     pub fn search_refs(&self, query: &str, negative: bool, limit: usize) -> Result<Vec<Reference>> {
+        self.search_refs_scoped(query, negative, limit, None)
+    }
+
+    /// Rank only references in the caller's validated catalogue. Older rows
+    /// remain in the index for historical use but may not consume current slots.
+    pub fn search_current_refs(
+        &self,
+        query: &str,
+        negative: bool,
+        limit: usize,
+        refs: &[Reference],
+    ) -> Result<Vec<Reference>> {
+        guard(
+            refs.len() <= MAX_REFERENCE_BATCH,
+            "REFERENCE_BATCH_TOO_LARGE",
+        )?;
+        let mut current = BTreeMap::new();
+        for r in refs {
+            checked_id(&r.id)?;
+            checked_hash(&r.digest)?;
+            guard(
+                current.insert(r.id.as_str(), r.digest.as_str()).is_none(),
+                "DUPLICATE_REFERENCE_ID",
+            )?;
+        }
+        if current.is_empty() {
+            return Ok(vec![]);
+        }
+        // One bounded JSON parameter, not one SQLite bind per catalogue row.
+        let membership = serde_json::to_string(&current)?;
+        self.search_refs_scoped(query, negative, limit, Some(&membership))
+    }
+
+    fn search_refs_scoped(
+        &self,
+        query: &str,
+        negative: bool,
+        limit: usize,
+        current: Option<&str>,
+    ) -> Result<Vec<Reference>> {
         let words = tokens(query);
         let limit = limit.min(100);
         if words.is_empty() || limit == 0 {
@@ -142,14 +186,34 @@ impl Store {
                 .collect::<Vec<_>>()
                 .join(" OR ");
             let sql = format!(
-                "SELECT {FIELDS} FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid WHERE ref_fts MATCH ?1 AND (r.role='negative')=?2 AND r.rights IN ('owned','permitted','metadata') ORDER BY bm25(ref_fts,3,1),r.id LIMIT ?3"
+                "SELECT {FIELDS} FROM ref_fts JOIN refs r ON r.id=ref_fts.rowid
+                 WHERE ref_fts MATCH ?1 AND (r.role='negative')=?2 AND r.rights IN ('owned','permitted','metadata')
+                   AND (?4 IS NULL OR r.id IN (
+                        SELECT allowed.id FROM json_each(?4) active
+                        JOIN refs allowed ON json_extract(allowed.structure,'$.reference_id')=active.key AND allowed.digest=active.value
+                   ))
+                 ORDER BY bm25(ref_fts,3,1),r.id LIMIT ?3"
             );
             let mut s = self.conn.prepare(&sql)?;
-            Ok(s.query_map(params![term, negative, limit as i64], build)?
-                .collect::<std::result::Result<Vec<_>, _>>()?)
+            Ok(
+                s.query_map(params![term, negative, limit as i64, current], build)?
+                    .collect::<std::result::Result<Vec<_>, _>>()?,
+            )
         } else {
+            let refs = if let Some(current) = current {
+                let sql = format!(
+                    "SELECT {FIELDS} FROM json_each(?1) active
+                     JOIN refs r ON json_extract(r.structure,'$.reference_id')=active.key AND r.digest=active.value
+                     WHERE (r.role='negative')=?2 AND r.rights IN ('owned','permitted','metadata')"
+                );
+                let mut s = self.conn.prepare(&sql)?;
+                s.query_map(params![current, negative], build)?
+                    .collect::<std::result::Result<Vec<_>, _>>()?
+            } else {
+                self.refs(negative)?
+            };
             let mut ranked = Vec::new();
-            for r in self.refs(negative)? {
+            for r in refs {
                 let tags = r
                     .structure
                     .get("tags")

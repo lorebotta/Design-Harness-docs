@@ -84,9 +84,14 @@ pub(super) fn render(board: &Value, materials: &BTreeMap<String, Vec<u8>>) -> R<
         return fail("BOARD_TOO_LARGE");
     }
     let worker = resources()?.join("workers/boards");
-    if !worker.join("src/render.ts").is_file()
-        || !worker.join("node_modules/@napi-rs/canvas").is_dir()
-    {
+    // Installed npm resources cannot execute type-stripped TS. Both entries
+    // are built from the same source and use the same permission-scoped root.
+    let entry = if worker.join("src/render.ts").is_file() {
+        "src/render.ts"
+    } else {
+        "dist/render.js"
+    };
+    if !worker.join(entry).is_file() || !worker.join("node_modules/@napi-rs/canvas").is_dir() {
         return fail("BOARD_WORKER_MISSING");
     }
     let node =
@@ -112,7 +117,7 @@ pub(super) fn render(board: &Value, materials: &BTreeMap<String, Vec<u8>>) -> R<
         ])
         .arg(format!("--allow-fs-read={}", staging.path().display()))
         .arg(format!("--allow-fs-write={}", staging.path().display()))
-        .arg("src/render.ts")
+        .arg(entry)
         .arg(input)
         .arg(&output)
         .stdin(Stdio::null())

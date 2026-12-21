@@ -12,6 +12,8 @@ Ogni tipo elencato in required_materials deve comparire nelle aperture desktop e
 
 Seleziona solo i riferimenti, i metodi e i font utili a quella strada. Le fonti possono essere vuote se il progetto lo consente. Rispetta ruolo e limiti. Nessuna skill da installare. Lascia all'autore le decisioni grafiche che richiedono di vedere il materiale. Non generare tavole, codice o istruzioni per servizi esterni.
 
+Per il testo della tavola PNG, anche una breve etichetta, scegli da fonts almeno un file che copra i caratteri necessari. Fallo anche se il sito userà solo caratteri di sistema da CSS: quei nomi CSS non sono file per la tavola. Una tavola manuale senza livelli di testo può lasciare font_names vuoto. Se nessun file ammesso è adatto, descrivi il limite in risk, senza inventare un file o presumere una sostituzione.
+
 Restituisci solo un oggetto JSON con assignment copiato dall'incarico e studies, un array. Ogni elemento contiene esattamente i campi seguenti.
 
 - question è la domanda per l'autore.
@@ -19,4 +21,4 @@ Restituisci solo un oggetto JSON con assignment copiato dall'incarico e studies,
 - query è un oggetto con uno o più campi di testo fra task, relation, behavior e content.
 - source_ids è un array di zero a quattro id dell'indice references.
 - methods è un array di id da methods.
-- font_names è un array di nomi da fonts. Solo quelli in site_fonts possono passare anche al sito.
+- font_names è un array di nomi da fonts per la tavola. Tra i file scelti, solo quelli presenti anche in site_fonts possono essere incorporati nel sito.

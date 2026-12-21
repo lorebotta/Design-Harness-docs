@@ -14,7 +14,7 @@ const [_node,_entry,op,flag,raw,...rest]=process.argv;
 if(!['install','remove','check'].includes(op)||flag!=='--prefix'||!raw||rest.length){console.error('Usage: node local-install.mjs install|check|remove --prefix <dedicated-directory>');process.exit(2);}
 const prefix=path.resolve(raw),parent=path.dirname(prefix),tag=process.platform+'-'+process.arch,marker='.design-harness-install.json';
 if(prefix===parent||prefix===os.homedir()||prefix===process.cwd()||raw.startsWith('-')||/[\x00-\x1f]/.test(prefix))throw Error('Use a dedicated installation directory, not root, home or working directory');
-if(![24,25,26].includes(Number(process.versions.node.split('.')[0])))throw Error('Use Node 26 LTS, or the tested Node 24 compatibility runtime.');
+if(Number(process.versions.node.split('.')[0])!==26)throw Error('Use Node 26 LTS: studio composition needs its network permissions.');
 const exists=async p=>{try{return await fs.lstat(p);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const isdir=await exists(prefix);
 if(isdir?.isSymbolicLink()||(isdir&&!isdir.isDirectory()))throw Error('Refusing to replace links or non-directories');

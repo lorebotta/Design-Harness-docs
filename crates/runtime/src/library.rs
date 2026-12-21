@@ -112,6 +112,11 @@ enum Request {
         source: Value,
     },
     Derive(derivatives::Request),
+    RevokeCodexVision {
+        id: String,
+        sha256: String,
+        confirm: bool,
+    },
     List,
     Methods,
     Picture {
@@ -299,6 +304,17 @@ pub(super) fn dispatch(p: &Project, cmd: &Value) -> R<Value> {
             }
             let bytes = bounded(&file, 16 * 1024 * 1024)?;
             intake::save(&mut s, record, bytes)
+        }
+        Request::RevokeCodexVision {
+            id,
+            sha256,
+            confirm,
+        } => {
+            if !confirm {
+                return fail("CONFIRM_REQUIRED");
+            }
+            let changed = s.revoke_web_vision(&id, &sha256)?;
+            Ok(json!({"id":id,"sha256":sha256,"revoked":changed > 0,"changed":changed}))
         }
         Request::Derive(request) => derivatives::derive(&mut s, request),
         Request::Methods => Ok(json!({"methods":design_harness_design::methods::catalog()})),

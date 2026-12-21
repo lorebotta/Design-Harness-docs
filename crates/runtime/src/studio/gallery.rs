@@ -346,6 +346,8 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
                 s.read_blob(&visual.sha256)?;
             }
             doc.chosen = Some(id);
+            doc.selected_by = Some(delegation::Actor::User);
+            doc.delegation = None;
             doc.state = Stage::Selected;
         }
         Command::RejectAll { revision, reason } => {
@@ -360,13 +362,21 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
                     .any(|r| r.state == design_harness_core::RunState::Running),
                 "CHECKS_IN_PROGRESS",
             )?;
-            doc.history.push(json!({"round":doc.round,"reason":reason,"studies":doc.studies,"boards":doc.boards,"contrasts":doc.contrasts,"chosen":doc.chosen,"versions":doc.versions,"active_version":doc.active_version}));
+            doc.history.push(json!({"round":doc.round,"reason":reason,"studies":doc.studies,"boards":doc.boards,"contrasts":doc.contrasts,"chosen":doc.chosen,"selected_by":doc.selected_by,"delegation_attempted":doc.delegation_attempt.is_some(),"versions":doc.versions,"active_version":doc.active_version}));
             doc.versions.clear();
             doc.active_version = None;
             doc.boards.clear();
             doc.contrasts.clear();
             doc.studies.clear();
             doc.chosen = None;
+            doc.selected_by = None;
+            doc.delegation = None;
+            doc.delegation_attempt = None;
+            // A rejected series must not seed the next implementation's
+            // verification. Earlier versions retain their bound run config.
+            if let Some(options) = doc.options.as_object_mut() {
+                options.remove("test_plan");
+            }
             doc.round += 1;
             doc.state = Stage::Research;
         }

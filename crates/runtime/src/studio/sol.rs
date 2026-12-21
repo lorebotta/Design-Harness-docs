@@ -160,7 +160,7 @@ Il formato di layout è {"width":W,"height":H,"layers":[...]}. Dimensioni in pix
 - type "rect", riquadro e fill.
 - type "path", d e fill. Solo tracciati M L Q C Z assoluti, coordinate esplicite dopo ogni comando.
 - type "image", riquadro, file (nome image_id dell'asset), fit "contain".
-- type "text", riquadro, fill, font (nome del file completo), size (corpo intero desiderato), minSize (intero da 16 a size), text (una riga), align (left, center o right).
+- type "text", riquadro, fill, font (nome del file completo), size (corpo intero desiderato), minSize (intero da 16 a size), text (una riga), align (left, center o right); lang facoltativo (es. bg), solo se la lingua di quel testo è esplicita nel brief o nel materiale autorizzato, altrimenti omettilo.
 Fill è un colore esadecimale #RRGGBB. Includi un fondo. Il testo inizia nella parte alta del suo riquadro, il font si riduce solo se necessario. Non lasciare che alcun testo, marchio o immagine venga tagliato o coperto dai livelli successivi. Non aggiungere pulsanti privi di funzione. Il contrasto deve rendere visibili i due campioni. Usa fino a 40 livelli. Nessun Markdown o testo fuori dal JSON."##);
     } else if role == "reviewer" {
         prompt.push_str("\nRispondi con un oggetto JSON di quattro chiavi stringa: evidence, effect, verdict (variant oppure distinct), next_question.");
@@ -552,7 +552,10 @@ fn check_review(p: &Project, sid: &str, built: &Value, revised: &Value) {
     let mut unchanged = before.clone();
     unchanged["diagnosis"] = Value::Null;
     assert_eq!(unchanged, built["versions"][0]);
-    if receipt["verdict"] == "keep" {
+    if receipt["verdict"] == "keep" || receipt["verdict"] == "insufficient" {
+        if receipt["verdict"] == "insufficient" {
+            assert!(receipt["missing"].as_str().is_some_and(line));
+        }
         assert!(before["diagnosis"].is_null());
         assert_eq!(run["receipts"].as_array().unwrap().len(), 1);
         assert_eq!(revised["versions"].as_array().unwrap().len(), 1);

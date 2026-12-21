@@ -40,6 +40,8 @@ Quando è disponibile un’implementazione, **Versioni** mostra le catture salva
 
 **Biblioteca** raccoglie i riferimenti del progetto e le opere pubbliche incluse nell’installazione. Apri un’immagine per ingrandirla e controlla provenienza, scopo e limiti. Puoi cercare nelle note per compito, contenuto, comportamento o relazione. Con un obiettivo aperto puoi selezionare fino a quattro riferimenti autorizzati e avviare uno studio con una domanda specifica. La selezione conserva l’ordine dei clic anche cambiando filtro. Le immagini riservate alla consultazione locale restano fuori dagli studi. I **Criteri facoltativi** illustrano eccezioni e verifiche. La finestra non importa file né apre gli indirizzi delle fonti.
 
+Quando il motore non può confermare lo stato di un incarico, puoi consultare la biblioteca e revocare la visione per gli invii futuri, ma non avviare nuovi studi, ricerche o varianti. La revoca non ritira copie già inviate e non interrompe automaticamente incarichi già avviati. Se un esito non è confermato o hai un’altra finestra aperta, usa **Aggiorna** in Biblioteca per rileggere il permesso attuale: la sincronizzazione automatica tra finestre non è verificata.
+
 Il bridge consente soltanto le operazioni di consultazione, ricerca e decisione dello studio. La risposta normalmente è limitata a 4 MiB. Le sole eccezioni sono le tavole PNG e i confronti (45 MiB), le singole catture e le immagini della biblioteca (24 MiB). L’anteprima HTML isolata conserva i limiti più bassi descritti sotto.
 
 ## Conversazione e tavolo di lavoro nelle altre sessioni

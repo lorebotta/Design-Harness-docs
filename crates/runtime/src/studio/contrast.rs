@@ -147,6 +147,24 @@ pub(super) fn record(s: &Store, doc: &mut Studio, a: Assessment) -> R<()> {
     Ok(())
 }
 
+// A recorded and still bound human comparison proves that the two designs
+// were inspected as distinct. It is not a vote for one or permission to build.
+pub(super) fn distinct(doc: &Studio, a: &Board, b: &Board) -> bool {
+    let (a_hash, b_hash) = (&a.frames["desktop"].sha256, &b.frames["desktop"].sha256);
+    doc.contrasts.iter().any(|r| {
+        r.author == Author::User
+            && r.verdict == Verdict::Distinct
+            && ((r.first == a.id
+                && r.second == b.id
+                && &r.first_sha256 == a_hash
+                && &r.second_sha256 == b_hash)
+                || (r.first == b.id
+                    && r.second == a.id
+                    && &r.first_sha256 == b_hash
+                    && &r.second_sha256 == a_hash))
+    })
+}
+
 // Connected variants stay together even when the comparisons were non-adjacent.
 // Unreviewed studies are left separate and are not evidence of diversity.
 pub(super) fn groups(doc: &Value) -> R<Vec<Vec<String>>> {

@@ -496,6 +496,93 @@ test('Tavole private, preferiti, scelta unica e passaggio del solo concept scelt
   assert.ok(!JSON.stringify(task).includes(b.concept));
   assert.deepEqual(readdirSync(root),[]);
 });
+test('Una serie rifiutata non trasferisce il piano di prova alla nuova scelta', t=>{
+  const ctx=setup(t);
+  const {studio,rpc,exec,dir,root,ids,env}=ctx;
+  // Persist genuine immutable versions but no external/browser work in this test.
+  env.DESIGN_HARNESS_BROWSER_WORKER=join(dir,'worker-volutamente-assente.js');
+  const library=command=>rpc('library',{project_id:ids.project_id,command});
+  const stepsA=[{action:'click',role:'button',name:'Apri vecchio'},{action:'expectVisible',role:'button',name:'Vecchio aperto'}];
+  const stepsB=[{action:'click',role:'button',name:'Apri nuovo'},{action:'expectVisible',role:'button',name:'Nuovo aperto'}];
+  const htmlA='<html lang="it"><title>Prima</title><button>Apri vecchio</button></html>';
+  const htmlB='<html lang="it"><title>Seconda</title><button>Apri nuovo</button></html>';
+  let doc=finalists(ctx);
+  library(source(dir,'riferimento-locale',60));
+  const acl=library({action:'list'}).sources.find(r=>r.id==='riferimento-locale');
+  const a=doc.boards[0].id;
+  doc=studio({action:'favorite',revision:doc.revision,id:a,value:true});
+  doc=studio({action:'note',revision:doc.revision,id:a,frame:'mobile',text:'Annotazione storica.'});
+  doc=studio({action:'choose',revision:doc.revision,id:a});
+  doc=studio({action:'plan',revision:doc.revision,steps:stepsA});
+  const oldTask=studio({action:'handoff'});
+  assert.deepEqual(oldTask.test_plan,{steps:stepsA});
+  doc=studio({action:'implement',revision:doc.revision,board_id:a,html:htmlA});
+  const old=doc.versions[0];
+  assert.equal(old.technical,'OPEN');
+  const before=()=>{
+    const dirs=join(env.DESIGN_HARNESS_HOME,'vaults');
+    const db=new DatabaseSync(join(dirs,readdirSync(dirs)[0],'project.sqlite'),{readOnly:true});
+    try{
+      return {
+        version:db.prepare("SELECT cfg,state,verdict FROM runs WHERE id=?").get(old.run_id),
+        snapshot:db.prepare("SELECT digest,bytes FROM artifacts WHERE run_id=? AND id='source'").get(old.run_id),
+        runs:db.prepare('SELECT count(*) AS total FROM runs').get().total
+      };
+    }finally{db.close();}
+  };
+  const saved=before();
+  assert.ok(saved.snapshot);
+  assert.deepEqual(JSON.parse(saved.version.cfg).test_plan,{steps:stepsA});
+  const reject={action:'reject_all',revision:doc.revision,reason:'La nuova serie propone un percorso diverso.'};
+  studio({...reject,revision:doc.revision-1},'STALE_STUDIO');
+  assert.equal(studio({action:'get'}).step_count,stepsA.length);
+  doc=studio(reject);
+  studio(reject,'STALE_STUDIO');
+  assert.equal(doc.state,'research');
+  assert.equal(doc.round,2);
+  assert.equal(doc.chosen,null);
+  assert.deepEqual(doc.versions,[]);
+  assert.deepEqual(doc.explorations,[]);
+  assert.deepEqual(doc.history[0].versions,[old]);
+  assert.equal(doc.history[0].reason,reject.reason);
+  assert.equal(doc.history[0].boards[0].favorite,true);
+  assert.equal(doc.history[0].boards[0].notes[0].text,'Annotazione storica.');
+  assert.deepEqual(before(),saved);
+  assert.deepEqual(library({action:'list'}).sources.find(r=>r.id==='riferimento-locale'),acl);
+  const reopened=studio({action:'get'});
+  assert.deepEqual(reopened.history,doc.history);
+  assert.equal(studio({action:'commission',scope:{external:false,max_studies:1}}).reconsider,reject.reason);
+  studio({action:'handoff'},'CHOICE_REQUIRED');
+  for(const [index,question] of ['Come trovi il materiale?','Come confermi la misura?'].entries()){
+    doc=studio({action:'research',revision:doc.revision,question,query:{task:question},source_ids:[]});
+    const board=compose(doc,index,index?'#734567':'#555785');
+    if(index)board.layout.layers.push({type:'rect',x:110,y:310,width:145,height:92,fill:'#fffbaa'});
+    doc=studio(board);
+  }
+  const b=doc.boards[0].id;
+  assert.notEqual(a,b);
+  for(const [frame,design] of [['mobile',layout('#b8cd33',390,844)],['interior',layout('#115511')],['interaction',layout('#888888')]]){
+    doc=studio({action:'extend',revision:doc.revision,id:b,frame,layout:design});
+  }
+  doc=studio({action:'choose',revision:doc.revision,id:b});
+  const newTask=studio({action:'handoff'});
+  const attempt={action:'implement',revision:doc.revision,board_id:b,html:htmlB};
+  const reply=exec(['ui'],JSON.stringify({v:1,id:'prova',op:'studio',input:{...ids,command:attempt}}));
+  assert.deepEqual({
+    inherited_plan:newTask.test_plan!==null, stale_step_count:doc.step_count??null,
+    accepted:reply.ok, code:reply.error?.code, run_created:before().runs!==saved.runs
+  },{inherited_plan:false,stale_step_count:null,accepted:false,code:'TEST_PLAN_REQUIRED',run_created:false});
+  assert.deepEqual(before(),saved);
+  doc=studio({action:'plan',revision:doc.revision,steps:stepsB});
+  assert.deepEqual(studio({action:'handoff'}).test_plan,{steps:stepsB});
+  doc=studio({...attempt,revision:doc.revision});
+  assert.equal(doc.versions[0].sha256,sha(htmlB));
+  assert.equal(before().runs,saved.runs+1);
+  assert.deepEqual(before().snapshot,saved.snapshot);
+  assert.deepEqual(before().version,saved.version);
+  assert.deepEqual(readdirSync(root),[]);
+});
+
 test('Scartare tutto riapre la ricerca con la motivazione e mantiene la cronologia',t=>{
   const ctx=setup(t);
   const {studio,root}=ctx;
@@ -949,4 +1036,110 @@ test('Il trasporto di direzione prepara cartelle disgiunte e limita la risposta 
   assert.doesNotMatch(info,/Quanto tempo|open-gnome-clocks/);
   assert.equal(JSON.parse(info).intent.opening,'Margine');
   assert.equal(studio({action:'get'}).chosen,null);
+});
+
+test('Un autore operativo con testo senza font si ferma prima di aprire il tentativo',t=>{
+  const {root,exec} = setup(t);
+  const doc = exec(['create','--text','Studia un orario e il suo contesto.',
+    '--project',root,'--offline','--json']);
+  const request = {action:'research',revision:doc.revision,question:'Dove compare la misura?',
+    query:{task:'Leggere la scala'},source_ids:[],font_names:[]};
+  const send = command => exec(['ui'],JSON.stringify({v:1,id:'prova',op:'studio',input:{
+    project_id:doc.project_id,session_id:doc.session_id,command}}));
+  const change = send(request);
+  assert.equal(change.ok,true);
+  const before = change.output;
+  const id = before.studies[0].id;
+  const input = {action:'explore',engine:'qwen3_vl',revision:before.revision,study_id:id,
+    max_studies:1,max_calls:1,max_seconds:10,max_new_tokens:128};
+  // Even the old binary must reject before any agent call: its grammar builder
+  // cannot use an empty font list. The regression is the premature run write.
+  const reply=send(input);
+  assert.equal(reply.ok,false,'opening an unusable author run is a state change');
+  assert.equal(reply.error?.code,'FONT_OUTSIDE_STUDY');
+  const saved=send({action:'get'});
+  assert.equal(saved.ok,true);
+  assert.deepEqual(saved.output,before);
+  assert.deepEqual(saved.output.explorations,[]);
+  assert.deepEqual(saved.output.boards,[]);
+  assert.deepEqual(saved.output.versions,[]);
+  assert.deepEqual(readdirSync(root),[]);
+});
+
+test('L’estensione operativa rifiuta il font mancante senza cambiare la tavola astratta',t=>{
+  const {root,exec} = setup(t);
+  const opened = exec(['create','--text','Studia i margini di una stampa.',
+    '--project',root,'--offline','--json']);
+  const send = command => exec(['ui'],JSON.stringify({v:1,id:'prova',op:'studio',input:{
+    project_id:opened.project_id,session_id:opened.session_id,command}}));
+  const created = send({action:'research',revision:opened.revision,question:'Dove cade l’ombra?',
+    query:{task:'Confrontare le forme'},source_ids:[],font_names:[]});
+  assert.equal(created.ok,true);
+  const {revision,studies} = created.output;
+  const composed = send({action:'compose',revision,study_id:studies[0].id,title:'Forma',
+    concept:'Studio del margine',preserve:'La proporzione',behavior:'Osservare la forma',
+    observations:[],layout:{width:240,height:120,layers:[
+      {type:'rect',x:0,y:0,width:240,height:120,fill:'#fff8ef'}]}});
+  assert.equal(composed.ok,true);
+  const before = composed.output;
+  const [abstract] = before.boards;
+  assert.match(abstract.frames.desktop.sha256,/^[a-f0-9]{64}$/);
+  const reply=send({action:'explore',engine:'qwen3_vl',revision:before.revision,
+    extend:{id:abstract.id,frame:'mobile'},max_studies:0,max_calls:1,max_seconds:10,max_new_tokens:128});
+  assert.equal(reply.ok,false,'the abstract desktop must not open an unusable extension attempt');
+  assert.equal(reply.error?.code,'FONT_OUTSIDE_STUDY');
+  assert.match(reply.error?.detail,/Scegli un carattere autorizzato/);
+  const after = send({action:'get'});
+  assert.equal(after.ok,true);
+  assert.deepEqual(after.output,before);
+  assert.deepEqual(after.output.explorations,[]);
+  assert.deepEqual(Object.keys(after.output.boards[0].frames),['desktop']);
+  assert.deepEqual(readdirSync(root),[]);
+});
+
+test('Una tavola manuale può essere astratta; un suo livello di testo richiede una faccia della commessa',t=>{
+  const {root,ids,rpc,studio}=setup(t);
+  rpc('message.send',{...ids,text:'Mostrare la rotazione di pannelli mobili in un laboratorio.'});
+  const lora='Lora_400Regular.ttf', plex='IBMPlexSans_400Regular.ttf';
+  const scope={external:false,max_studies:2,font_names:[lora]};
+  const packet=studio({action:'commission',scope});
+  assert.deepEqual(packet.fonts,[lora]);
+  assert.deepEqual(packet.site_fonts,[lora]);
+  const a={question:'Come cambia l’ombra ruotando un pannello?',query:{task:'Confrontare le ombre'},source_ids:[],
+    methods:[],font_names:[],intent:{opening:'Una forma a ventaglio',action:'Ruotare una lamella',
+      identity:'Due ombre sovrapposte',risk:'La sovrapposizione è leggibile?'}};
+  const b={...a,question:'Come leggere insieme le misure?',font_names:[lora],
+    intent:{opening:'Un indice numerato',action:'Scegli una misura',identity:'Scatti di rotazione',risk:'Si distingue la misura selezionata?'}};
+  const direct={action:'direct',revision:1,scope,assignment:packet.assignment};
+  studio({...direct,studies:[a,{...b,font_names:[plex]}]},'FONT_OUTSIDE_COMMISSION');
+  assert.deepEqual(studio({action:'get'}).studies,[]);
+  const assigned=studio({...direct,studies:[a,b]});
+  const [abstract,captioned]=assigned.studies;
+  const context=id=>studio({action:'context',id,external:false});
+  assert.deepEqual(context(abstract.id).fonts,[]);
+  assert.deepEqual(context(abstract.id).site_fonts,[]);
+  assert.deepEqual(context(captioned.id).fonts,[lora]);
+  const rect={type:'rect',x:0,y:0,width:240,height:120,fill:'#fff8ef'};
+  const shape={type:'path',d:'M20 20 L100 45 L20 90 Z',fill:'#522713'};
+  const label={type:'text',x:113,y:27,width:110,height:58,fill:'#211e1a',font:lora,size:22,text:'43 gradi'};
+  const proof=(id,layers,error)=>studio({action:'proof',study_id:id,layout:{width:240,height:120,layers}},error);
+  assert.match(proof(abstract.id,[rect,shape]).sha256,/^[a-f0-9]{64}$/);
+  proof(abstract.id,[rect,shape,label],'FONT_OUTSIDE_STUDY');
+  proof(captioned.id,[rect,shape,{...label,font:plex}],'FONT_OUTSIDE_STUDY');
+  assert.match(proof(captioned.id,[rect,shape,label]).sha256,/^[a-f0-9]{64}$/);
+  assert.deepEqual(studio({action:'get'}).versions,[]);
+  assert.deepEqual(readdirSync(root),[]);
+});
+
+test('Il pacchetto manuale dello Studio spiega font della tavola e separazione dal sito',t=>{
+  const {ids,rpc,studio}=setup(t);
+  rpc('message.send',{...ids,text:'Preparare il diagramma per uno strumento di misura.'});
+  const scope={external:false,max_studies:1,font_names:['Lora_400Regular.ttf']};
+  const packet=studio({action:'commission',scope});
+  assert.equal(packet.instructions,readFileSync(new URL('../prompts/director.md',import.meta.url),'utf8'));
+  assert.match(packet.instructions,/Per il testo della tavola PNG/);
+  const study=studio({action:'research',revision:1,question:'Dove compare la misura?',query:{task:'Leggere la scala'},source_ids:[],font_names:scope.font_names});
+  const author=studio({action:'context',id:study.studies[0].id,external:false});
+  assert.equal(author.instructions,readFileSync(new URL('../prompts/board.md',import.meta.url),'utf8'));
+  assert.match(author.instructions,/file assegnato alla tavola in fonts/);
 });

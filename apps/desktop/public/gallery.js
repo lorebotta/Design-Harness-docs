@@ -1,6 +1,33 @@
-import {browseLibrary,methodPicker,dimensions} from './library.js';
+import {browseLibrary,methodPicker,dimensions,referenceRole} from './library.js';
 const views={desktop:'Desktop',mobile:'Mobile',interior:'Interno',interaction:'Interazione'};
 const ord=n=>String(n+1).padStart(2,'0');
+
+const auditImpacts=Object.freeze({critical:'Critica',serious:'Grave',moderate:'Moderata',minor:'Lieve'});
+const auditLabels=Object.freeze({
+ 'label-content-name-mismatch':['L’etichetta visibile non coincide con il nome accessibile.','Includi nel nome accessibile le parole mostrate sul controllo; aggiungi il contesto dopo di esse.'],
+ 'button-name':['Un pulsante non ha un nome accessibile.','Dagli un testo visibile o un nome accessibile che descriva l’azione.'],
+ 'link-name':['Un link non ha un nome accessibile.','Usa un testo che dica dove porta il link.'],
+ 'image-alt':['Manca il testo alternativo di un’immagine.','Descrivi le immagini informative; per quelle decorative indica che non vanno annunciate.'],
+ 'color-contrast':['Il contrasto del testo può essere insufficiente.','Aumenta la differenza tra testo e sfondo; ricontrolla anche al focus.']
+});
+export function openingAccessibilityNotes(technical,step,findings){
+ if(technical!=='FAIL'||step)return null;
+ const missing=['Dettaglio del controllo automatico non disponibile per questa vista.'];
+ if(!Array.isArray(findings)||findings.length>32)return missing;
+ if(!findings.length)return ['Nessuna violazione automatica segnalata in questa vista iniziale. Il verdetto della versione non cambia.'];
+ const rules=new Set();
+ const notes=[];
+ for(const finding of findings){
+  const {rule,impact,count}=finding||{};
+  if(typeof rule!=='string'||!/^[a-z0-9-]{1,64}$/.test(rule)||rules.has(rule)||
+   !Object.hasOwn(auditImpacts,impact)||!Number.isInteger(count)||count<1||count>10000)return missing;
+  rules.add(rule);
+  const known=Object.hasOwn(auditLabels,rule)?auditLabels[rule]:null;
+  notes.push(auditImpacts[impact]+' · '+count+(count===1?' elemento':' elementi')+' · '+
+   (known?known.join(' '):'Regola '+rule+'. Verifica i controlli in questa vista prima di richiedere una revisione.'));
+ }
+ return notes;
+}
 export function explorationError(code){
  switch(code){
   case 'CODEX_TRIAL_ONLY':return 'Codex è abilitato solo nella prova sintetica con il piano ChatGPT.';
@@ -15,6 +42,9 @@ export function explorationError(code){
   case 'STATIC_PREVIEW_OPEN':return 'La pagina usa risorse o contenuti incompatibili con l’anteprima isolata.';
   case 'INVALID_IMPLEMENTATION':case 'IMPLEMENTATION_FAILED':return 'Il documento ricevuto non ha superato la preparazione del sito.';
   case 'EXPLORATION_RUNNING':return 'Regia in corso. Attendi la fine o ferma la prova.';
+  case 'EXPLORATION_INTERRUPTED':return 'Esplorazione interrotta. I risultati già salvati restano disponibili. Nessuna chiamata riparte automaticamente.';
+  case 'EXPLORATION_LEASE_UNAVAILABLE':return 'Il controllo della sessione non è disponibile. Puoi consultare tavole e versioni già salvate. Le nuove attività restano bloccate.';
+  case 'EXPLORATION_WORKER_UNCONFIRMED':return 'Non è possibile confermare che il motore si sia fermato. I risultati salvati restano disponibili; non partiranno nuove chiamate.';
   case 'EXPLORATION_INACTIVE':return 'Questa prova è già terminata. Aggiorna la vista.';
   case 'CPU_WORKER_MISSING':return 'Il motore locale per Windows non è disponibile.';
   case 'QWEN_UNAVAILABLE':return 'Il pacchetto locale Qwen3-VL e llama.cpp per Windows non è disponibile.';
@@ -53,47 +83,85 @@ function galleryOrder(boards,groups=[],frame='desktop'){
 
 export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteDialog,toast}){
  let key,doc,send,reload,frame,mode,pair,queue=Promise.resolve();
- let library,returnMode,disposeLibrary;
+ let library,returnMode,libraryPanel,localScope;
  let inspected,viewport,compareVersions,step,previewSite;
+ let drawnSession,drawnRound;
+ let openingCapture=false,unavailableCapture=false;
+ // A late preview failure must never pull someone away from a view or control they chose.
+ for(const type of ['focusin','pointerdown','keydown','click']){
+  root.addEventListener(type,()=>{openingCapture=false;},true);
+ }
  const running=()=>doc?.explorations?.at(-1)?.status==='running';
+ const uncertain=()=>!!doc?.recovery_notice;
+ const libraryBlocked=()=>running()&&!uncertain();
+ const editable=()=>!running()&&!uncertain();
  const images=new Map();
- function render(session,value,request,refresh,readLibrary){
+ function render(session,value,request,refresh,readLibrary,isCurrent){
+  // Refresh all project-scoped controls. Only the already open editorial
+  // view may be replayed, and only across an unchanged scope and policy.
+  const samePolicy=!!doc&&!!value&&doc.project_id&&doc.project_id===value.project_id&&
+    doc.session_id&&doc.session_id===value.session_id&&session===key&&
+    Number.isSafeInteger(doc.round)&&doc.round===value.round&&doc.state===value.state&&
+    doc.chosen===value.chosen&&doc.library_revision===value.library_revision&&
+    doc.recovery_notice===value.recovery_notice&&running()===(value.explorations?.at(-1)?.status==='running');
   if(doc?.library_revision!==value?.library_revision)images.clear();
-  else if(session===key&&doc?.revision===value?.revision&&JSON.stringify(doc?.versions)===JSON.stringify(value?.versions))return;
-  library=readLibrary;
-  disposeLibrary?.();
+  else if((samePolicy&&doc.revision===value.revision&&JSON.stringify(doc.versions)===JSON.stringify(value.versions))||
+    (!doc&&!value&&session===key))return;
+  library=readLibrary;localScope=isCurrent;
+  const libraryRefresh=mode==='library'&&libraryPanel?{
+   published:samePolicy?libraryPanel.snapshotPublished():null,
+   focus:root.contains(document.activeElement),scrollTop:root.scrollTop
+  }:null;
+  if(libraryRefresh)libraryPanel.dispose(null);else libraryPanel?.dispose();
+  libraryPanel=null;
   root.hidden=!value;
+  const entering=!!value&&(session!==key||!doc);
   if(!value||session!==key||doc?.round!==value.round||(!doc?.boards.length&&mode!=='library')){
-   images.clear();frame='desktop';mode='gallery';pair=[0,1];root.scrollTop=0;
+   openingCapture=false;unavailableCapture=false;
+   images.clear();frame='desktop';mode='gallery';pair=null;root.scrollTop=0;
   }
   if(session!==key||doc?.active_version!==value?.active_version){
+   openingCapture=false;unavailableCapture=false;
    inspected=value?.active_version;viewport=null;compareVersions=false;step=undefined;
+  }
+  if(entering&&value.state==='review'&&value.boards.length&&value.chosen&&value.active_version){
+   const active=value.versions?.find(v=>v.run_id===value.active_version);
+   if(active?.technical){
+    if(active.captures?.[0]){mode='versions';openingCapture={shot:active.captures[0].sha256};}
+    else unavailableCapture=true;
+   }
   }
   key=session;doc=value;send=request;reload=refresh;
   if(!doc){root.replaceChildren();return;}
-  if(mode==='library'&&running())mode='research';
-  draw();
+  if(mode==='library'&&libraryBlocked())mode='research';
+  draw(libraryRefresh);
  }
- function openLibrary(){
-  if(running()){toast(explorationError('EXPLORATION_RUNNING'));return;}
-  disposeLibrary?.();
+ function openLibrary(){mountLibrary();}
+ function mountLibrary(refresh=null){
+  openingCapture=false;
+  if(libraryBlocked()){toast(explorationError('EXPLORATION_RUNNING'));return;}
+  libraryPanel?.dispose();libraryPanel=null;
   if(mode!=='library')returnMode=mode;
   mode='library';root.hidden=false;
   const back=()=>{
-   disposeLibrary?.();
+   libraryPanel?.dispose();libraryPanel=null;
    mode=returnMode;
    if(doc){draw();root.focus();}
    else{root.replaceChildren();root.hidden=true;root.parentElement.focus();}
   };
   const save=send,current=doc;
-  const study=current&&!current.chosen?async command=>{
+  const study=current&&!current.chosen&&editable()?async command=>{
    mode='research';
    try{await save({...command,revision:current.revision});}
    catch(error){mode='library';throw error;}
    root.scrollTop=0;root.focus();
   }:null;
-  disposeLibrary=browseLibrary(root,library,study,back,{el,control,zoom,field,show,toast});
-  root.scrollTop=0;root.focus();
+  const scope=localScope;
+  const localBrief=study&&scope?{snapshot:current,current:()=>scope()&&editable()?doc:null}:null;
+  libraryPanel=browseLibrary(root,library,study,back,{el,control,zoom,field,show,toast,recovery:uncertain(),localBrief});
+  const restored=refresh?.published?libraryPanel.restorePublished(refresh.published):null;
+  root.scrollTop=restored?refresh.scrollTop:0;
+  if(!refresh||refresh.focus&&!restored?.focused)root.focus({preventScroll:true});
  }
  function control(label,fn,cls='quiet',name=label){
   const b=btn(label,fn,cls);
@@ -108,11 +176,19 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   }
   return strip;
  }
- function draw(){
+ function draw(libraryRefresh=null){
   previewSite=undefined;
-  if(mode==='library'){openLibrary();return;}
+  if(mode==='library'){mountLibrary(libraryRefresh);return;}
   const {boards,chosen,revision,round}=doc;
-  const before=root.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
+  // The workspace polls while a keyboard user may be inspecting a card.
+  // Titles are not unique; never move focus to a different candidate or project.
+  const sameSeries=drawnSession===key&&drawnRound===round;
+  const active=sameSeries&&root.contains(document.activeElement)?document.activeElement:null;
+  const focusedBoard=active?.closest('article[data-board-id]')?.dataset.boardId;
+  const before=active?.getAttribute('aria-label'),summary=active?.matches('.folio-detail > summary');
+  const openBoards=sameSeries?new Set([...root.querySelectorAll('article[data-board-id] .folio-detail[open]')]
+   .map(d=>d.closest('article').dataset.boardId)):new Set();
+  drawnSession=key;drawnRound=round;
   const previous=root.scrollTop;
   const save=send;
   const update=command=>save({...command,revision});
@@ -121,7 +197,7 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   title.append(el('div','folio-edition','Serie '+ord(round-1)),el('h1','',research?'Ricerca visiva':review?'Versioni':'Direzioni visive'));
   title.lastChild.id='gallery-title';
   const options=el('div','folio-options');
-  const open=id=>{mode=id;draw();root.scrollTop=0;root.focus();};
+  const open=id=>{if(id==='versions')unavailableCapture=false;mode=id;draw();root.scrollTop=0;root.focus();};
   if(research||review){
    if(boards.length)options.append(control('Torna alle tavole',()=>open('gallery')));
   }else{
@@ -131,6 +207,15 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   options.append(control('Aggiorna',reload,'secondary'));
   head.append(title,options);
   root.replaceChildren(head);
+  if(mode==='gallery'&&unavailableCapture){
+   const status=el('p','folio-hint','La cattura della versione attiva non è verificabile. Le tavole restano consultabili.');
+   status.setAttribute('role','status');root.append(status);
+  }
+  const notice=doc.recovery_notice&&explorationError(doc.recovery_notice);
+  if(notice){
+   const status=el('p','folio-hint',notice);
+   status.setAttribute('role','status');root.append(status);
+  }
   const run=doc.explorations?.at(-1);
   if(run)root.append(...explorationStatus(run));
   if(research)researchView(update);
@@ -158,9 +243,17 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
     root.append(hint);
    }
    const order=galleryOrder(boards,doc.direction_groups,frame);
+   if(comparing&&(!pair||pair.some(i=>!boards[i]))){
+    // Compare different families first. Keep an explicit pair when switching views.
+    const first=order[0];
+    const group=doc.direction_groups?.find(ids=>ids.includes(boards[first.index].id))||[boards[first.index].id];
+    pair=[first.index,(order.find(item=>!group.includes(boards[item.index].id))||order[1]).index];
+   }
    const list=comparing?pair.map(i=>order.find(item=>item.index===i)):order;
    for(const [slot,{index,label:caption}] of list.entries()){
     const article=el('article');
+    article.dataset.boardId=boards[index].id;
+    article.setAttribute('aria-label',caption+' · '+boards[index].title);
     if(comparing){
      const label=slot?'Tavola destra':'Tavola sinistra';
      const picker=el('select');picker.setAttribute('aria-label',label);
@@ -173,6 +266,7 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
      article.append(picker);
     }
     card(article,boards[index],caption,update);
+    if(openBoards.has(boards[index].id))article.querySelector('.folio-detail').open=true;
     grid.append(article);
    }
    const foot=el('footer','folio-foot');
@@ -181,13 +275,16 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
     field('Cosa deve cambiare?','reason','textarea','',{required:true,max:1024})
    ],'Rifiuta la serie',d=>update({action:'reject_all',reason:d.reason.trim()}))));
    root.append(grid);
-   if(!running()){
-    if(comparing)contrast(boards[pair[0]],boards[pair[1]],update);
-    root.append(foot);
-   }
+   if(comparing&&!running())contrast(boards[pair[0]],boards[pair[1]],update);
+   if(editable())root.append(foot);
   }
   root.scrollTop=previous;
-  if(before)[...root.querySelectorAll('[aria-label]')].find(e=>e.getAttribute('aria-label')===before)?.focus({preventScroll:true});
+  if(before||summary){
+   const scope=focusedBoard?[...root.querySelectorAll('article[data-board-id]')].find(a=>a.dataset.boardId===focusedBoard):root;
+   const target=summary?scope?.querySelector('.folio-detail > summary'):
+    [...scope?.querySelectorAll('[aria-label]')??[]].find(e=>e.getAttribute('aria-label')===before);
+   (target??root).focus({preventScroll:true});
+  }
  }
  function contrast(a,b,update){
   const matches=(item,left,right)=>item.first===left.id&&item.second===right.id&&
@@ -207,7 +304,8 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
    if(saved.next_question)details.append(el('h3','','Prossima domanda'),el('p','',saved.next_question));
    panel.append(details);
   }else panel.append(el('span','note','Nessun confronto salvato per queste tavole.'));
-  if(!own&&!doc.chosen)panel.append(control('Chiedi un parere locale',()=>{
+  if(!doc.chosen)panel.append(el('p','note','Il confronto descrive le differenze: non assegna una preferenza e non seleziona nessuna tavola.'));
+  if(editable()&&!own&&!doc.chosen)panel.append(control('Chiedi un parere locale',()=>{
    const time=field('Secondi per il confronto','seconds','number',360,{required:true});
    Object.assign(time.querySelector('input'),{min:1,max:900});
    show('Parere sul confronto',[
@@ -218,7 +316,7 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
     action(()=>update({action:'explore',review:[a.id,b.id],engine:'qwen3_vl',max_calls:1,max_studies:0,max_new_tokens:512,max_seconds:+d.seconds}));
    });
   },'secondary'));
-  if(!doc.chosen)panel.append(control(own?'Modifica confronto':'Valuta la coppia',()=>{
+  if(editable()&&!doc.chosen)panel.append(control(own?'Modifica confronto':'Valuta la coppia',()=>{
    const verdict=field('Come vedi le due tavole?','verdict','select',own?.verdict||'',{
     required:true,items:[['','Scegli una risposta'],...Object.entries(titles)]
    });
@@ -249,18 +347,18 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   heading.append(el('span','folio-number',caption),el('h2','',title));
   const favorite=control(b.favorite?'♥':'♡',()=>action(()=>update({action:'favorite',id,value:!b.favorite})),'folio-heart','Preferita · '+title);
   favorite.title=b.favorite?'Rimuovi dai preferiti':'Aggiungi ai preferiti';
-  favorite.setAttribute('aria-pressed',String(b.favorite));if(!running())heading.append(favorite);
+  favorite.setAttribute('aria-pressed',String(b.favorite));if(editable())heading.append(favorite);
   const surface=el('div','folio-surface');
   const controls=el('div','folio-actions');
   article.append(surface,heading);
   if(frames[view]){
    picture(surface,b,view);
-   if(!running())controls.append(control('Aggiungi nota',()=>show(title+' · '+views[view],[
+   if(editable())controls.append(control('Aggiungi nota',()=>show(title+' · '+views[view],[
     field('Nota per questa vista','text','textarea','',{required:true,max:1024})
    ],'Salva nota',d=>update({action:'note',id,frame:view,text:d.text.trim()})),'quiet','Aggiungi nota · '+title));
   }else{
    surface.append(el('p','',views[view]+' non disponibile'));
-   if(!doc.chosen&&!running()&&view!=='desktop')controls.append(control('Componi '+views[view],()=>{
+   if(!doc.chosen&&editable()&&view!=='desktop')controls.append(control('Componi '+views[view],()=>{
     const time=field('Secondi per la vista','seconds','number',600,{required:true});
     Object.assign(time.querySelector('input'),{min:1,max:900});
     show(title+' · '+views[view],[
@@ -288,12 +386,13 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   const study=doc.studies.find(s=>s.id===b.study_id);
   for(const entry of b.observations||[]){
    const source=study?.sources.find(s=>s.id===entry.id);
-   details.append(el('h3','','Riferimento'),el('p','',source?.title||source?.criterion||entry.id),
-    el('h3','','Dettaglio osservato'),el('p','',entry.detail),el('h3','','Decisione'),el('p','',entry.decision));
+   details.append(el('h3','','Riferimento'),el('p','',source?.title||source?.criterion||entry.id));
+   if(source)details.append(el('small','',referenceRole(source.role)+(source.limits?' · Condizioni al momento dello studio: '+source.limits:'')));
+   details.append(el('h3','','Dettaglio osservato'),el('p','',entry.detail),el('h3','','Decisione'),el('p','',entry.decision));
   }
   const missing=Object.keys(views).filter(k=>!frames[k]);
   if(doc.chosen===id)controls.append(el('strong','','Scelta'));
-  else if(!doc.chosen&&!running()){
+  else if(!doc.chosen&&editable()){
    if(missing.length)details.append(el('p','','Per la scelta mancano le viste '+missing.map(k=>views[k]).join(', ')+'.'));
    else if((doc.direction_groups?.length??doc.boards.length)<2&&!study?.sources.some(s=>s.role==='approved_mockup'))details.append(el('p','','Per scegliere serve una seconda direzione.'));
    else controls.append(control('Scegli',()=>show('Scegli «'+title+'»?',[
@@ -360,11 +459,17 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   judgments.append(el('strong','','Verifica tecnica · '+(version.technical||'In attesa di esito')),
    el('span','','Giudizio professionale · '+(version.professional||'Nessun giudizio')),
    el('span','','Gusto personale · '+(version.personal||'Nessun giudizio')));
-  const developer=doc.explorations?.flatMap(run=>run.receipts).find(r=>r.status==='accepted'&&['developer','reviser'].includes(r.role)&&
-   r.board_id===version.board_id&&r.entry_sha256&&r.entry_sha256===version.sha256);
-  if(developer){
+  // Legacy receipts identify the HTML entry, not changes to a separate stylesheet.
+  const unambiguousEntry=typeof version.board_id==='string'&&version.board_id&&
+   typeof version.sha256==='string'&&/^[a-f0-9]{64}$/.test(version.sha256)&&
+   versions.filter(v=>v.board_id===version.board_id&&v.sha256===version.sha256).length===1;
+  const receipts=unambiguousEntry?(doc.explorations??[]).flatMap(run=>run.receipts??[]).filter(r=>
+   r?.status==='accepted'&&['developer','reviser'].includes(r.role)&&r.board_id===version.board_id&&r.entry_sha256===version.sha256):[];
+  const developer=receipts.length===1?receipts[0]:null;
+  if(typeof developer?.model==='string'&&developer.model.trim()){
    const label=developer.role==='reviser'?'Revisione':'Sviluppo';
-   judgments.append(el('span','',label+' dell’harness · '+developer.model+(developer.effort?' · '+developer.effort:'')));
+   const effort=typeof developer.effort==='string'&&developer.effort.trim()?' · '+developer.effort:'';
+   judgments.append(el('span','',label+' dell’harness · '+developer.model+effort));
   }
   root.append(bar,judgments,grid,decisions);
   const initial=version.captures.find(c=>c.viewport===viewport)||version.captures[0];
@@ -390,7 +495,7 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
    const status=el('p','','La cattura riproduce il piano fino al passo '+step+' sulla copia privata.');
    status.setAttribute('role','status');
    grid.append(status);
-   if(version.technical){
+   if(version.technical&&editable()){
     const observe=control('Osserva passo '+step,()=>action(async()=>{
      observe.disabled=true;
      status.textContent='Riproduzione in corso…';
@@ -428,16 +533,26 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   const request=send;
   const loadImages=async()=>{
    grid.replaceChildren(el('p','','Caricamento delle catture…'));
-   const reply=await request({action:both?'compare':'capture',run_id,viewport:cap.viewport,step:cap.step});
+   const command={action:both?'compare':'capture',run_id,viewport:cap.viewport,step:cap.step};
+   // A passive refresh can redraw this grid before its first read has settled.
+   const opening=!both&&!original&&!step&&openingCapture?.shot===cap.sha256&&openingCapture;
+   const reply=await (opening?(opening.read??=request(command)):request(command));
    if(!grid.isConnected)return;
    const content=document.createDocumentFragment();
-   const add=async(raw,label)=>{
+   const add=async(raw,label,notes=null)=>{
     const img=el('img');img.alt=label;img.src='data:image/png;base64,'+raw.png;
     await img.decode();
     if(img.naturalWidth+'x'+img.naturalHeight!==cap.viewport)throw Error();
     const panel=el('div'),image=control('',()=>zoom(label,img),'review-image','Ingrandisci '+label);
     image.append(img);
-    panel.append(el('h2','',label),image);content.append(panel);
+    panel.append(el('h2','',label),image);
+    if(notes){
+     const issue=el('section','review-diagnosis');
+     const heading='Accessibilità automatica · vista iniziale · '+label+' · '+cap.viewport.replace('x',' × ');
+     const list=el('ul');for(const note of notes)list.append(el('li','',note));
+     issue.append(el('h3','',heading),list);panel.append(issue);
+    }
+    content.append(panel);
    };
    if(original){
     const raw=await request({action:'picture',id:selected.id,frame});
@@ -447,25 +562,32 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
    for(const [i,{v,shot,label}] of sides.entries()){
     const raw=both?(i?reply.after:reply.before):reply;
     if(raw.run_id!==v.run_id||['sha256','viewport','state','route','step','final_route_sha256'].some(k=>raw[k]!==shot[k]))throw Error();
-    await add(raw,label);
+    await add(raw,label,openingAccessibilityNotes(v.technical,shot.step,raw.opening_accessibility));
    }
    if(!grid.isConnected)return;
+   openingCapture=false;unavailableCapture=false;
    grid.replaceChildren(content);
    decisions.append(el('span','',cap.route+' · '+cap.state));
-   if(current&&doc.state==='review'&&version.technical){
+   if(editable()&&current&&doc.state==='review'&&version.technical){
     decisions.append(control('Richiedi revisione',()=>show('Revisione · '+cap.viewport,[
      field('Problema','problem','textarea','',{required:true,max:1024}),
      field('Effetto','effect','textarea','',{required:true,max:1024}),
      field('Da conservare','preserve','textarea','',{required:true,max:1024})
     ],'Salva diagnosi',fields=>update({action:'diagnose',run_id,viewport:cap.viewport,step:cap.step,sha256:cap.sha256,...fields})),'primary'));
-   }else if(!current){
+   }else if(!current&&editable()){
     decisions.append(control('Ripristina versione',()=>show('Ripristina la versione '+no(run_id),[
      el('p','','Cambia la versione attiva nello studio privato. I file del progetto restano invariati.'),
      field('Motivo del ripristino','reason','textarea','',{required:true,max:1024})
     ],'Conferma ripristino',d=>update({action:'restore',run_id,reason:d.reason.trim()})),'secondary'));
    }
   };
-  const load=()=>loadImages().catch(()=>grid.replaceChildren(el('p','','Cattura non verificabile.'),control('Riprova',load)));
+  const load=()=>loadImages().catch(()=>{
+   if(!grid.isConnected)return;
+   if(openingCapture&&mode==='versions'&&doc.active_version===run_id){
+    openingCapture=false;unavailableCapture=true;mode='gallery';draw();return;
+   }
+   grid.replaceChildren(el('p','','Cattura non verificabile.'),control('Riprova',load));
+  });
   load();
  }
  function authorizeMaterial(item,img,save){
@@ -669,7 +791,7 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
  }
  function explorationStatus(run){
   const section=el('section','local-progress');
-  const status={open:'Prova incompleta',cancelled:'Prova fermata',completed:'Prova terminata',running:'In corso'}[run.status];
+  const status={open:'Prova incompleta',cancelled:run.reserved_seconds?(doc.recovery_notice?'Arresto non confermato':'Arresto richiesto'):'Prova fermata',completed:'Prova terminata',running:doc.recovery_notice?'Stato non confermato':'In corso'}[run.status];
   const bar=el('div','local-state'),title=el('strong','',(run.request.engine==='codex_sol'?'Prova Codex':'Regia locale')+' · '+status);
   title.setAttribute('role','status');
   bar.append(title);
@@ -684,17 +806,24 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
    bar.append(stop);
   }
   const limits=run.request;
+  const seconds=value=>Number.isSafeInteger(value)&&value>0?value:0;
+  const held=seconds(run.reserved_seconds), measured=seconds(run.elapsed_seconds);
   section.append(el('span','',run.receipts.length+' di '+limits.max_calls+(limits.max_calls===1?' chiamata · ':' chiamate · ')+
-   (run.elapsed_seconds?run.elapsed_seconds+' s · ':'')+'limite '+limits.max_seconds+' s'));
+   (measured?measured+' s misurati · ':'')+'limite '+limits.max_seconds+' s'));
+  if(held)section.append(el('span','',held+' s accantonati nel budget · non sono tempo trascorso'));
   if(doc.explorations.length>1){
    const receipts=doc.explorations.flatMap(r=>r.receipts);
    const reported=receipts.filter(r=>Number.isSafeInteger(r.tokens));
    const tokens=reported.reduce((sum,r)=>sum+r.tokens,0);
-   const elapsed=doc.explorations.reduce((sum,r)=>sum+r.elapsed_seconds,0);
-   section.append(el('span','','Sessione · '+receipts.length+(receipts.length===1?' chiamata · ':' chiamate · ')+elapsed+' s · '+tokens+' token registrati'+
+   const elapsed=doc.explorations.reduce((sum,r)=>sum+seconds(r.elapsed_seconds),0);
+   const charged=doc.explorations.reduce((sum,r)=>sum+Math.max(seconds(r.elapsed_seconds),seconds(r.reserved_seconds)),0);
+   const time=doc.explorations.some(r=>seconds(r.reserved_seconds))?
+    (elapsed?elapsed+' s misurati':'Tempo misurato non disponibile')+' · '+charged+' s conteggiati nel budget':
+    elapsed+' s';
+   section.append(el('span','','Sessione · '+receipts.length+(receipts.length===1?' chiamata · ':' chiamate · ')+time+' · '+tokens+' token registrati'+
     (reported.length===receipts.length?'':' · conteggio incompleto')));
   }
-  if(run.status==='open')section.append(el('p','',explorationError(run.reason)||'La prova si è interrotta. Verifica le chiamate registrate.'));
+  if(!doc.recovery_notice&&(run.status==='open'||run.reason))section.append(el('p','',explorationError(run.reason)||'La prova si è interrotta. Verifica le chiamate registrate.'));
   if(run.receipts.length){
    const list=el('ol');
    const labels={reserved:'Prenotata',accepted:'Risposta accettata',rejected:'Risposta scartata',interrupted:'Interrotta'};
@@ -702,8 +831,10 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
     const images=Number.isInteger(r.images)?' · '+r.images+(r.images===1?' immagine':' immagini'):'';
     const usage=Number.isInteger(r.tokens)?' · '+r.tokens+' token':'';
     const role={director:'Regia',reviewer:'Confronto',author:'Tavola',extension:'Vista',developer:'Sviluppo',inspector:'Critica visiva',reviser:'Revisione'}[r.role];
-    const decision=r.role==='inspector'?({keep:' · Mantieni',revise:' · Da rivedere'}[r.verdict]||''):'';
-    list.append(el('li','',role+' · '+r.model+(r.effort?' · '+r.effort:'')+' · '+labels[r.status]+decision+images+usage));
+    const verdicts={keep:r.assessment_version===2?' · Nessuna correzione motivata nella vista esaminata':' · Indicazione precedente non verificata',revise:' · Da rivedere',insufficient:' · Prove insufficienti'};
+    const decision=r.role==='inspector'&&Object.hasOwn(verdicts,r.verdict)?verdicts[r.verdict]:'';
+    const missing=r.role==='inspector'&&r.verdict==='insufficient'&&typeof r.missing==='string'?' · '+r.missing:'';
+    list.append(el('li','',role+' · '+r.model+(r.effort?' · '+r.effort:'')+' · '+labels[r.status]+decision+missing+images+usage));
    }
    section.append(list);
   }
@@ -753,12 +884,38 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   },'secondary');
   return start;
  }
+ function sourceProvenance(source){
+  const disclosure=el('details','folio-detail'),status=el('p','note');
+  disclosure.append(el('summary','','Provenienza e diritti'),status);
+  let generation=0;
+  disclosure.ontoggle=async()=>{
+   const token=++generation;
+   status.replaceChildren();
+   if(!disclosure.open)return;
+   status.textContent='Verifica nella biblioteca locale…';
+   try{
+    const {sources}=await library({action:'list'});
+    if(token!==generation||!disclosure.isConnected||!disclosure.open)return;
+    const match=sources.find(s=>s.id===source.id&&s.role===source.role&&s.sha256===source.sha256&&s.permissions?.local);
+    if(!match){status.textContent='La copia dello studio non corrisponde a un riferimento consultabile nella biblioteca attuale.';return;}
+    const terms=[['Origine',match.origin],['Licenza dichiarata',match.material?.license||match.license],
+     ['Visione Codex · stato attuale',match.material?.report_sha256&&(match.material.codex_vision?'Diritti dichiarati · serve il consenso per ogni incarico':'Invio nei nuovi incarichi non consentito')]];
+    const recorded=terms.filter(([,v])=>v);
+    status.replaceChildren();
+    for(const [key,value] of recorded)status.append(el('span','',key+' · '+value));
+    if(!recorded.length)status.textContent='Nessuna provenienza o licenza dichiarata in biblioteca.';
+   }catch{
+    if(token===generation&&disclosure.isConnected&&disclosure.open)status.textContent='Biblioteca non disponibile. Chiudi e riapri per riprovare.';
+   }
+  };
+  return disclosure;
+ }
  function researchView(update){
   const section=el('div','folio-research');
   const intro=el('div');
   intro.append(el('h2','','Obiettivo'),el('p','',doc.brief));
   if(!running()){
-   if(!doc.chosen){
+   if(!doc.chosen&&editable()){
     const start=explorationButton(update);
     if(doc.missing_materials?.length)start.disabled=true;
     intro.append(start);
@@ -768,11 +925,25 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
   const history=(doc.history||[]).filter(h=>h.boards);
   if(history.length){
    intro.append(el('h2','','Serie rifiutate'));
-   for(const h of history)intro.append(el('p','','Serie '+ord(h.round-1)+' · '+h.reason));
+   for(const h of [...history].reverse()){
+    const archived=el('details','folio-detail folio-archive');
+    archived.append(el('summary','','Serie '+ord(h.round-1)+' · '+h.reason));
+    // Read only the saved round. Archived boards are not actionable in this round.
+    const list=el('ul');
+    for(const b of h.boards){
+     const item=el('li');
+     item.append(el('strong','',b.title));
+     if(b.id===h.chosen)item.append(' · Scelta prima del rifiuto');
+     if(b.favorite)item.append(' · Contrassegnata come preferita');
+     for(const n of b.notes||[])item.append(el('p','folio-note',(views[n.frame]||n.frame)+' · '+n.text));
+     list.append(item);
+    }
+    archived.append(list);intro.append(archived);
+   }
   }
   const main=el('div');
-  if(!running())main.append(publicMaterials(update));
-  if(!doc.chosen&&!running()){
+  if(editable())main.append(publicMaterials(update));
+  if(!doc.chosen&&editable()){
    main.append(el('h2','','Cosa vuoi capire?'),el('p','','Scrivi una domanda e cerca un esempio nella raccolta locale del progetto.'));
    const form=el('form');
    const question=field('Domanda','question','text','',{required:true,max:1024,placeholder:'Come rendere chiara la scala di una stampa?'});
@@ -797,11 +968,17 @@ export function createGallery(root,{el,btn,show,field,action,sessionDialog,siteD
    entry.append(el('h3','',study.question));
    if(study.intent)entry.append(el('p','',study.intent.opening),el('p','',study.intent.action));
    if(!study.sources.length)entry.append(el('p','','Nessun riferimento locale corrispondente.'));
-   for(const source of study.sources)entry.append(el('p','',source.criterion),el('small','',source.limits));
-   if(!doc.chosen&&!running()&&!study.text_only&&!doc.boards.some(b=>b.study_id===study.id))entry.append(explorationButton(update,study));
+   for(const source of study.sources){
+    const row=el('div','folio-source');
+    row.append(el('strong','',referenceRole(source.role)),el('p','',source.criterion||source.id));
+    if(source.limits)row.append(el('small','','Condizioni al momento dello studio · '+source.limits));
+    if(/^[a-f0-9]{64}$/.test(source.sha256))row.append(sourceProvenance(source));
+    entry.append(row);
+   }
+   if(!doc.chosen&&editable()&&!study.text_only&&!doc.boards.some(b=>b.study_id===study.id))entry.append(explorationButton(update,study));
    main.append(entry);
   }
   section.append(intro,main);root.append(section);
  }
- return {render,openLibrary,previewSite:(page,before)=>previewSite?.(page,before)};
+ return {render,openLibrary,refreshLibrary:()=>libraryPanel?.refresh(),clearLibraryCriterion:()=>libraryPanel?.clearCriterion(),previewSite:(page,before)=>previewSite?.(page,before)};
 }

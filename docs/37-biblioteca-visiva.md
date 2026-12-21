@@ -19,3 +19,11 @@ La radice `knowledge/` contiene l'archivio iniziale, la galleria [offline](../kn
 ## Accettazione
 
 Il catalogo importato deve ritrovare esempi di compito senza richiedere una query estetica, distinguere positivi e negativi, astenersi su segnali assenti, citare i record scelti e documentare cosa trasferire. Nessun punteggio estetico costruito da tag o dimensioni geometriche.
+
+## Consultare le schermate di opere pubblicate
+
+Nella Biblioteca dello Studio, **Siti e app pubblicati** è distinto dai riferimenti del progetto. Ogni scheda viene mostrata soltanto se si carica la sua immagine locale autorizzata. Aprendo i crediti si trovano opera, stato, provenienza, licenza, eventuali adattamenti e limiti. Nessuna ricerca in questa sezione invia materiali al modello o a un sito esterno.
+
+La ricerca accetta parole del titolo e del vocabolario italiano/inglese approvato. Le parole e i filtri devono riferirsi alla **stessa schermata**: un menu di navigazione non documenta un menu di ristorante, né un’immagine fissa prova il movimento. Puoi unire categoria, settore e un aspetto documentato; se questo manca, il risultato è vuoto. **Azzera filtri** torna al catalogo locale. Le schermate mantengono l’ordine redazionale e vengono caricate al massimo dodici per pagina dopo la ricerca, non a ogni tasto premuto.
+
+Per aggiungere un riferimento, prima verificare opera, diritti, media e distinta di distribuzione. Solo dopo si possono associare ID stabili di classificazione all’impronta della singola schermata; cambiando immagine, riesaminare le associazioni. Le categorie sono gruppi redazionali, non giudizi di qualità. Non assimilare link di scoperta, concept o studi isolati di un componente a un prodotto pubblicato. Le faccette non osservate rimangono senza assegnazioni; usare superficie e attore distinti da settore e compito.

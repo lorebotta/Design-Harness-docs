@@ -295,10 +295,7 @@ impl Source {
     }
 }
 
-/// Search one question in a caller-scoped project library. Require local search
-/// and vision rights even if an external provider will also receive the selection.
-/// Rank annotations by the sum of normalized term overlaps for the requested
-/// fields. This measures relevance of notes, not image similarity or quality.
+/// Search one question with the ordinary permissions and deterministic ranking.
 pub fn select(
     sources: &[Source],
     query: &Query,
@@ -306,6 +303,87 @@ pub fn select(
     external: bool,
     limit: usize,
 ) -> Result<Vec<Selection>> {
+    Ok(selections(rank(sources, query, client, external)?, limit))
+}
+
+/// Optional local research preference. Not a permission, note parser, or wire format.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub enum LocalResearchPreference {
+    DemonstratedAction,
+}
+
+/// Supplied separately by the trusted local caller for the active assignment and
+/// the two reviewed captures. Neither a search query nor a profile attests a capture.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub struct LocalResearchScope<'a> {
+    pub project: &'a str,
+    pub session: &'a str,
+    pub assignment: &'a str,
+    pub task: &'a str,
+    pub action: &'a str,
+    pub state: &'a str,
+}
+
+pub struct LocalEvidencePair<'a> {
+    pub scope: LocalResearchScope<'a>,
+    pub still: (&'a str, &'a str),
+    pub demonstrated: (&'a str, &'a str),
+}
+
+/// Apply a deliberate, local-only tie-break to the first two eligible results.
+/// The caller must attest both references for the same task/state, the
+/// demonstrated transition, and that no brief/policy fixes the reference order.
+/// Both tuples are (existing ID, image SHA-256). This cannot reopen a reference,
+/// amend the brief, or grant permission to write or pass anything to a provider.
+pub fn select_local_with_preference(
+    sources: &[Source],
+    query: &Query,
+    client: &str,
+    limit: usize,
+    scope: LocalResearchScope<'_>,
+    order_is_free: bool,
+    preference: Option<(LocalResearchPreference, &LocalEvidencePair<'_>)>,
+) -> Result<Vec<Selection>> {
+    let mut ranked = rank(sources, query, client, false)?;
+    if let Some((LocalResearchPreference::DemonstratedAction, pair)) = preference
+        && order_is_free
+        && scope == pair.scope
+        && scope.project == client
+        && [scope.session, scope.assignment, scope.state]
+            .iter()
+            .all(|id| valid_id(id))
+        && !scope.task.trim().is_empty()
+        && !scope.action.trim().is_empty()
+        && query.task == scope.task
+        && query.behavior == scope.action
+        && let [first, second, ..] = ranked.as_slice()
+        && first.0.total_cmp(&second.0).is_eq()
+        && [first, second].iter().all(|(_, source, matched)| {
+            source.role == Role::Inspiration
+                && source.material.is_none()
+                && source.task == scope.task
+                && source.behavior == scope.action
+                && matched.iter().any(|field| field == "task")
+                && matched.iter().any(|field| field == "behavior")
+        })
+        && first.1.sha256 != second.1.sha256
+        && (first.1.id.as_str(), first.1.sha256.as_str()) == pair.still
+        && (second.1.id.as_str(), second.1.sha256.as_str()) == pair.demonstrated
+    {
+        ranked.swap(0, 1);
+    }
+    Ok(selections(ranked, limit))
+}
+
+type Ranked<'a> = Vec<(f64, &'a Source, Vec<String>)>;
+
+/// Rank authorized annotations by normalized term overlap, not aesthetic quality.
+fn rank<'a>(
+    sources: &'a [Source],
+    query: &Query,
+    client: &str,
+    external: bool,
+) -> Result<Ranked<'a>> {
     query.validate()?;
     if !valid_id(client) {
         return Err("INVALID_SOURCE_CLIENT".into());
@@ -348,9 +426,172 @@ pub fn select(
             .then_with(|| b.0.total_cmp(&a.0))
             .then_with(|| a.1.id.cmp(&b.1.id))
     });
-    Ok(ranked
+    Ok(ranked)
+}
+
+fn selections(ranked: Ranked<'_>, limit: usize) -> Vec<Selection> {
+    ranked
         .into_iter()
         .take(limit)
         .map(|(_, source, matched)| source.selection(matched))
-        .collect())
+        .collect()
+}
+
+#[cfg(test)]
+mod local_preference_tests {
+    use super::*;
+
+    const SCOPE: LocalResearchScope<'static> = LocalResearchScope {
+        project: "fixture",
+        session: "session-a",
+        assignment: "research-one",
+        task: "Scegli formato",
+        action: "Aggiorna misura",
+        state: "after-choice",
+    };
+
+    fn source(id: &str, digest: &str) -> Source {
+        Source {
+            id: id.into(),
+            client: SCOPE.project.into(),
+            role: Role::Inspiration,
+            image_id: format!("{id}.png"),
+            sha256: digest.repeat(64),
+            origin: "Synthetic only".into(),
+            permissions: Permissions {
+                local: true,
+                external: false,
+                vision: true,
+                index: true,
+            },
+            material: None,
+            original: None,
+            derivation: None,
+            task: SCOPE.task.into(),
+            behavior: SCOPE.action.into(),
+            relation: "Contorno selezionato".into(),
+            content: "Catalogo".into(),
+            criterion: "Mostra la misura scelta".into(),
+            limits: "Non riprodurre".into(),
+        }
+    }
+
+    fn query() -> Query {
+        Query {
+            task: SCOPE.task.into(),
+            behavior: SCOPE.action.into(),
+            relation: "Contorno selezionato".into(),
+            ..Query::default()
+        }
+    }
+
+    fn choose(
+        sources: &[Source],
+        query: &Query,
+        scope: LocalResearchScope<'_>,
+        order_is_free: bool,
+        pair: &LocalEvidencePair<'_>,
+    ) -> Vec<Selection> {
+        select_local_with_preference(
+            sources,
+            query,
+            SCOPE.project,
+            1,
+            scope,
+            order_is_free,
+            Some((LocalResearchPreference::DemonstratedAction, pair)),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn only_a_proved_local_tie_can_change_the_recommended_reference() {
+        let a = source("a", "a");
+        let b = source("b", "b");
+        let pair = LocalEvidencePair {
+            scope: SCOPE,
+            still: (&a.id, &a.sha256),
+            demonstrated: (&b.id, &b.sha256),
+        };
+        let sources = [b.clone(), a.clone()];
+        let query = query();
+        let baseline = select(&sources, &query, SCOPE.project, false, 1).unwrap();
+        assert_eq!(baseline[0].id, a.id);
+        assert_eq!(
+            select_local_with_preference(&sources, &query, SCOPE.project, 1, SCOPE, true, None)
+                .unwrap(),
+            baseline
+        );
+        let preferred = choose(&sources, &query, SCOPE, true, &pair);
+        assert_eq!(preferred[0].id, b.id);
+        assert_eq!(preferred, vec![b.selection(baseline[0].matched.clone())]);
+        assert_eq!(choose(&sources, &query, SCOPE, false, &pair), baseline);
+        assert_eq!(
+            select(&sources, &query, SCOPE.project, false, 1).unwrap(),
+            baseline
+        );
+
+        for wrong_scope in [
+            LocalResearchScope { state: "other-state", ..SCOPE },
+            LocalResearchScope { session: "session-b", ..SCOPE },
+            LocalResearchScope { assignment: "research-two", ..SCOPE },
+            LocalResearchScope { project: "elsewhere", ..SCOPE },
+        ] {
+            assert_eq!(choose(&sources, &query, wrong_scope, true, &pair), baseline);
+        }
+    }
+
+    #[test]
+    fn evidence_does_not_replace_relevance_provenance_roles_or_rights() {
+        let a = source("a", "a");
+        let b = source("b", "b");
+        let pair = LocalEvidencePair {
+            scope: SCOPE,
+            still: (&a.id, &a.sha256),
+            demonstrated: (&b.id, &b.sha256),
+        };
+        let query = query();
+        let mut wrong_task = b.clone();
+        wrong_task.task = "Cerca contatto".into();
+        let mut wrong_action = b.clone();
+        wrong_action.behavior = "Rimuovi selezione".into();
+        let mut weaker = b.clone();
+        weaker.relation = "Riquadro".into();
+        let mut denied = b.clone();
+        denied.permissions.vision = false;
+        let mut other_project = b.clone();
+        other_project.client = "elsewhere".into();
+        let mut changed_image = b.clone();
+        changed_image.sha256 = "c".repeat(64);
+        let mut aliased = b.clone();
+        aliased.sha256 = a.sha256.clone();
+        let mut different_role = b.clone();
+        different_role.role = Role::ApprovedMockup;
+        let mut holdout = b.clone();
+        holdout.role = Role::Holdout;
+        let mut relation_only = b.clone();
+        relation_only.task = wrong_task.task.clone();
+        relation_only.behavior = wrong_action.behavior.clone();
+        for other in [
+            wrong_task, wrong_action, weaker, denied, other_project, changed_image,
+            aliased, different_role, holdout, relation_only,
+        ] {
+            let sources = [other, a.clone()];
+            let baseline = select(&sources, &query, SCOPE.project, false, 1).unwrap();
+            assert_eq!(choose(&sources, &query, SCOPE, true, &pair), baseline);
+            assert_eq!(baseline[0].id, a.id);
+        }
+
+        let sources = [b.clone(), a.clone()];
+        for inactive in [Query { task: String::new(), ..query.clone() }, Query {
+            task: "Trova ingresso".into(), ..query.clone()
+        }] {
+            assert_eq!(
+                choose(&sources, &inactive, SCOPE, true, &pair),
+                select(&sources, &inactive, SCOPE.project, false, 1).unwrap()
+            );
+        }
+        let no_match = Query { task: "Disponibilità".into(), ..Query::default() };
+        assert!(choose(&sources, &no_match, SCOPE, true, &pair).is_empty());
+    }
 }

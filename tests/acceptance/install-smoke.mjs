@@ -1,5 +1,6 @@
 // Offline smoke from a complete, local bundle; no source fallback and no provider.
 import assert from 'node:assert/strict';
+import {runOwnedInstaller} from './run-owned-installer.mjs';
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {spawn,spawnSync} from 'node:child_process';import {pathToFileURL} from 'node:url';import {once} from 'node:events';import {setTimeout as delay} from 'node:timers/promises';
 const dist=process.argv[2];if(!dist||!path.isAbsolute(dist))throw Error('Usage: node install-smoke.mjs /absolute/archive-folder');
 const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'design-harness install verifica è ')),prefix=path.join(tmp,'App è'),project=path.join(tmp,'Documenti');
@@ -9,11 +10,13 @@ const install=path.join(dist,'local-install.mjs'),launcher=path.join(prefix,'nod
 const run=(bin,args,status=0,more={})=>{const r=spawnSync(bin,args,{env:{...env,...more},cwd:tmp,encoding:'utf8',timeout:60000});assert.equal(r.error,undefined);
  assert.equal(r.status,status,JSON.stringify({bin,args,expected:status,got:r.status,out:r.stdout,err:r.stderr}).slice(0,2000));return r.stdout;};
 const inst=(action,code=0)=>run(process.execPath,[install,action,'--prefix',prefix],code);
+const installKit=(bin,args)=>runOwnedInstaller(bin,args,{cwd:tmp,env});
 try{
  await fs.mkdir(project);const p=path.join(project,'locale.txt');await fs.writeFile(p,'Da mantenere');
  if(process.platform==='linux'){
-  const command=path.join(dist,'INSTALLA-LINUX.sh');run('/bin/sh',[command,'--prefix',prefix]);run('/bin/sh',[command,'--prefix',prefix],2);
- }else inst('install');inst('check');
+  const command=path.join(dist,'INSTALLA-LINUX.sh');await installKit('/bin/sh',[command,'--prefix',prefix]);run('/bin/sh',[command,'--prefix',prefix],2);
+ }else {await installKit(process.execPath,[install,'install','--prefix',prefix]);}
+ inst('check');
  assert.equal(JSON.parse(run(launcher,['--version'])).version,'0.1.0-beta.1');
  const d=JSON.parse(run(launcher,['doctor','--json']));assert.equal(d.worker_compiled,true);assert.equal(d.seed_records,90);assert.equal(d.metered_calls,0);
  assert.equal(d.resources.worker_dependencies,true,'The installed runtime must resolve its own bundled worker dependencies');
@@ -58,7 +61,11 @@ try{
   }finally{if(c.exitCode===null&&c.signalCode===null){process.kill(-c.pid,'SIGKILL');await done;}}
   inst('check');assert.equal(await fs.readFile(p,'utf8'),'Da mantenere');
  }
- inst('install');inst('check');assert.ok((await fs.readdir(tmp)).some(x=>x.startsWith('.dh-backup-')));
+ await installKit(process.execPath,[install,'install','--prefix',prefix]);inst('check');assert.ok((await fs.readdir(tmp)).some(x=>x.startsWith('.dh-backup-')));
  inst('remove');assert.equal(await fs.readFile(p,'utf8'),'Da mantenere');await assert.rejects(fs.access(prefix));
  console.log('Offline install, native launcher, packaged resources and doctor, optional menu registration, safe update/removal all PASS on '+tag);
-}finally{await fs.rm(tmp,{recursive:true,force:true});}
+}catch(error){
+ // A failed assertion must not be masked by removing a fixture while an OS child may still write.
+ console.error('Isolated failed smoke fixture retained:',tmp);throw error;
+}
+await fs.rm(tmp,{recursive:true,force:false});

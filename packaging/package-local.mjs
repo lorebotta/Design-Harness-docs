@@ -31,7 +31,7 @@ try{
  await mkdir(app);await mkdir(plat);await mkdir(resources);
  const binName=pkgOS==='win32'?'design-harness.exe':'design-harness';await copy(binary,path.join(plat,'bin',binName));await chmod(path.join(plat,'bin',binName),0o755);
  for(const d of ['knowledge','schemas','skills','prompts','docs','assets'])await copy(path.join(base,d),path.join(resources,d));
- await copy(path.join(base,'packaging','README.md'),path.join(resources,'packaging','README.md'));
+ for(const f of ['README.md','BOARD-RUNTIME-NOTICE.md','published-captures.json'])await copy(path.join(base,'packaging',f),path.join(resources,'packaging',f));
  const desktopRoot=path.join(base,'apps','desktop');
  const desktopFiles=(await readdir(desktopRoot,{withFileTypes:true})).filter(d=>d.isFile()&&d.name.endsWith('.mjs')).map(d=>d.name);
  for(const f of [...desktopFiles,'package.json','package-lock.json','README.md','THIRD_PARTY_NOTICES.md','public'])await copy(path.join(desktopRoot,f),path.join(resources,'apps','desktop',f));
@@ -47,17 +47,45 @@ try{
    if(desktopLock.packages['node_modules/'+mod]?.version!==expected||JSON.parse(await readFile(path.join(from,'package.json'),'utf8')).version!==expected)throw Error('Desktop dependency did not match the reviewed local lock: '+mod);
    await copy(from,path.join(plat,'node_modules',mod));
  }
+ // The renderer runs under a Node permission grant scoped to workers/boards.
+ // Its physical dependency directory MUST be inside that root (no symlinks or hoisting).
+ const boardsRoot=path.join(base,'workers','boards'), boardDest=path.join(resources,'workers','boards');
+ const bindingByTag={'linux-x64':'canvas-linux-x64-gnu','darwin-x64':'canvas-darwin-x64','darwin-arm64':'canvas-darwin-arm64','win32-x64':'canvas-win32-x64-msvc'};
+ const nativeBinding='@napi-rs/'+bindingByTag[tag], boardLock=JSON.parse(await readFile(path.join(boardsRoot,'package-lock.json'),'utf8'));
+ if(pkgOS==='linux'&&!process.report.getReport().header.glibcVersionRuntime)throw Error('Only the reviewed glibc Linux x64 board runtime is supported');
+ const approved=['@napi-rs/canvas','harfbuzzjs','zod'];
+ const declared=Object.keys(boardLock.packages[''].dependencies).sort().join();
+ if(declared!==approved.slice().sort().join())throw Error('Review changed board dependency set before packaging');
+ // Node refuses to type-strip a .ts entry anywhere underneath an installed node_modules.
+ // Compile from reviewed source using the exact local, locked compiler; no scripts/network.
+ const tsc=path.join(boardsRoot,'node_modules','typescript'), tsLock=boardLock.packages['node_modules/typescript'];
+ if(!tsLock||JSON.parse(await readFile(path.join(tsc,'package.json'),'utf8')).version!==tsLock.version)throw Error('Missing locked board TypeScript compiler');
+ const compile=spawnSync(process.execPath,[path.join(tsc,'bin/tsc'),'-p',path.join(boardsRoot,'tsconfig.json'),'--noEmit','false','--rewriteRelativeImportExtensions','--outDir',path.join(boardDest,'dist')],{cwd:boardsRoot,stdio:'inherit'});
+ if(compile.error||compile.status!==0)throw Error('Board compositor did not compile');
+ for(const f of ['README.md','package.json','package-lock.json'])await copy(path.join(boardsRoot,f),path.join(boardDest,f));
+ for(const mod of [...approved,nativeBinding]){
+   const depdir=crossWin && mod===nativeBinding && process.env.DESIGN_HARNESS_BOARDS_TARGET_DEPS ? await realpath(process.env.DESIGN_HARNESS_BOARDS_TARGET_DEPS) : path.join(boardsRoot,'node_modules');
+   const src=path.join(depdir,mod), pkg=JSON.parse(await readFile(path.join(src,'package.json'),'utf8'));
+   const locked=boardLock.packages['node_modules/'+mod];
+   if(!locked||pkg.name!==mod||pkg.version!==locked.version)throw Error('Board dependency does not match the reviewed lock: '+mod);
+   if(mod===nativeBinding && (!pkg.os?.includes(pkgOS)||!pkg.cpu?.includes(pkgArch)))throw Error('Incorrect native canvas target: '+mod);
+   await copy(src,path.join(boardDest,'node_modules',mod));
+ }
+ // Offline handoff helper only; never bundle a live consumer-provider test runner.
+ await copy(path.join(base,'tools','study.mjs'),path.join(resources,'tools','study.mjs'));
+ // Agent scripts and grammar only. Never copy models, virtualenvs or provider clients.
+ for(const f of ['README.md','infer.py','models.json','qwen3-vl.json','board.gbnf','comparison.gbnf','direction.gbnf'])await copy(path.join(base,'workers','local',f),path.join(resources,'workers','local',f));
  const deps={...worker.dependencies,...desktopPkg.dependencies};
  const platformName='@design-harness-local/'+tag;
- await json(path.join(plat,'package.json'),{name:platformName,version:ver,private:true,os:[pkgOS],cpu:[pkgArch],engines:{node:'>=24 <27'},description:'Local, unpublished Design Harness runtime for '+tag,dependencies:deps,bundleDependencies:Object.keys(deps)});
+ await json(path.join(plat,'package.json'),{name:platformName,version:ver,private:true,os:[pkgOS],cpu:[pkgArch],engines:{node:'>=26 <27'},files:['bin','resources/**','resources/workers/boards/node_modules/**','LICENSE-CODE'],description:'Local, unpublished Design Harness runtime for '+tag,dependencies:deps,bundleDependencies:Object.keys(deps)});
  const inventory=spawnSync(process.env.PYTHON||'python3',[path.join(base,'packaging','sbom.py'),'--platform-root',plat,'--binary',binary,'--host',tag,...(crossWin?['--target-triple','x86_64-pc-windows-gnu']:[])],{cwd:base,stdio:'inherit',shell:false});
  if(inventory.error||inventory.status!==0)throw Error('Missing verified SBOM or license material. No package will be accepted.');
  await copy(path.join(base,'packaging','launcher.mjs'),path.join(app,'launcher.mjs'));await chmod(path.join(app,'launcher.mjs'),0o755);
  const desktop=path.join(app,'desktop.mjs');await writeFile(desktop,"#!/usr/bin/env node\nprocess.argv.splice(2,0,'desktop');\nawait import('./launcher.mjs');\n");await chmod(desktop,0o755);
- await json(path.join(app,'package.json'),{name:'@design-harness-local/launcher',version:ver,private:true,type:'module',description:'Private local beta archive',engines:{node:'>=24 <27'},bin:{'design-harness':'launcher.mjs','design-harness-desktop':'desktop.mjs'},optionalDependencies:{[platformName]:ver},license:'UNLICENSED'});
+ await json(path.join(app,'package.json'),{name:'@design-harness-local/launcher',version:ver,private:true,type:'module',description:'Private local beta archive',engines:{node:'>=26 <27'},bin:{'design-harness':'launcher.mjs','design-harness-desktop':'desktop.mjs'},optionalDependencies:{[platformName]:ver},license:'UNLICENSED'});
  const pf=pack(plat),mf=pack(app);const names=[pf,mf];
  await copy(path.join(base,'packaging','local-install.mjs'),path.join(out,'local-install.mjs'));names.push('local-install.mjs');
- await copy(path.join(base,'packaging','README.md'),path.join(out,'README.md'));names.push('README.md');
+ for(const f of ['README.md','BOARD-RUNTIME-NOTICE.md']){await copy(path.join(base,'packaging',f),path.join(out,f));names.push(f);}
  await copy(path.join(base,'packaging','LEGGIMI.md'),path.join(out,'LEGGIMI.md'));names.push('LEGGIMI.md');
  for(const f of ['SBOM.cdx.json','THIRD-PARTY-NOTICES.txt']){await copy(path.join(resources,f),path.join(out,f));names.push(f);}
  if(pkgOS==='linux'){await copy(path.join(base,'packaging','INSTALLA-LINUX.sh'),path.join(out,'INSTALLA-LINUX.sh'));await chmod(path.join(out,'INSTALLA-LINUX.sh'),0o755);names.push('INSTALLA-LINUX.sh');}

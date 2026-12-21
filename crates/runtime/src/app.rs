@@ -56,6 +56,7 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
         "pr1.message" => &["project_id", "session_id", "text"],
         "studio" => &["project_id", "session_id", "command"],
         "library" => &["project_id", "command"],
+        "client_memory.manage" => &["project_id", "command"],
         "candidate.reject_all" => &["project_id", "session_id", "reason"],
         "candidate.select" | "preview.get" => &["project_id", "session_id", "candidate_id"],
         "history.restore" => &["project_id", "session_id", "revision_id"],
@@ -135,6 +136,7 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             &i["command"],
         ),
         "library" => library::dispatch(&project(id(i, "project_id")?)?, &i["command"]),
+        "client_memory.manage" => client_memory::manage(id(i, "project_id")?, &i["command"]),
         "message.send" | "pr1.message" => {
             let p = project(id(i, "project_id")?)?;
             let sid = id(i, "session_id")?;
@@ -458,6 +460,26 @@ fn comparison_attention(run_id: &str, report: &Value) -> Option<&'static str> {
     .then_some("comparison_without_agreement")
 }
 
+fn workspace_providers(strict_no_network: bool) -> Value {
+    json!(
+        ["ollama", "codex", "claude"]
+            .iter()
+            .map(|name| {
+                if strict_no_network && *name == "ollama" {
+                    return json!({"id":name,"label":name,"available":false,"detail":"PROBE_SKIPPED_STRICT_NO_NETWORK"});
+                }
+                let prov = match *name {
+                    "ollama" => design_harness_providers::Provider::Ollama,
+                    "codex" => design_harness_providers::Provider::Codex,
+                    _ => design_harness_providers::Provider::Claude,
+                };
+                let q = design_harness_providers::probe(prov);
+                json!({"id":name,"label":name,"available":q.available,"detail":q.status})
+            })
+            .collect::<Vec<_>>()
+    )
+}
+
 fn workspace(i: &Value) -> R<Value> {
     let projects = registry(|r| Ok((r.clone(), false)))?;
     let mut w = json!({"projects":projects,"project_id":null,"sessions":[],"session_id":null,"messages":[],"run":null,"candidates":[],"references":[],"events":[],"evidence":[],"history":[],"settings":{"profile":"studio","offline":true,"allow_remote":false,"provider":"ollama","model":""},"providers":[],"preview_id":null});
@@ -470,34 +492,25 @@ fn workspace(i: &Value) -> R<Value> {
     let p = project(k)?;
     w["project_id"] = json!(k);
     w["settings"] = p.settings()?;
-    w["providers"] = json!(
-        ["ollama", "codex", "claude"]
-            .iter()
-            .map(|name| {
-                let prov = match *name {
-                    "ollama" => design_harness_providers::Provider::Ollama,
-                    "codex" => design_harness_providers::Provider::Codex,
-                    _ => design_harness_providers::Provider::Claude,
-                };
-                let q = design_harness_providers::probe(prov);
-                json!({"id":name,"label":name,"available":q.available,"detail":q.status})
-            })
-            .collect::<Vec<_>>()
-    );
-    let s = p.store()?;
+    let mut s = p.store()?;
     let sessions = s.sessions()?;
     w["sessions"] = json!(sessions);
     let Some(sid) = i["session_id"]
         .as_str()
         .or_else(|| sessions.last().map(|s| s.id.as_str()))
     else {
+        drop(s);
+        w["providers"] = workspace_providers(false);
         return Ok(w);
     };
     if !sessions.iter().any(|s| s.id == sid) {
         return fail("UNKNOWN_SESSION");
     }
     w["session_id"] = json!(sid);
-    w["studio"] = studio::workspace(&s, sid)?;
+    // Resolve the session policy before doing provider discovery. Project-wide
+    // offline research preferences are not a strict no-network request.
+    let (studio, strict_no_network) = studio::reopen_workspace(&p, &mut s, sid)?;
+    w["studio"] = studio;
     w["messages"] = json!(
         s.messages(sid)?
             .into_iter()
@@ -597,6 +610,9 @@ fn workspace(i: &Value) -> R<Value> {
             }
         }
     }
+    // Do not hold the project store lock during provider discovery.
+    drop(s);
+    w["providers"] = workspace_providers(strict_no_network);
     Ok(w)
 }
 pub(super) fn start(

@@ -139,6 +139,14 @@ main#stage:has(#directions:not([hidden])) > :not(#directions){display:none}
 .library-search .field input::placeholder{color:#656b75}
 .library-search .field select{font-size:13px;border-left:1px solid var(--line);border-radius:0;color:#3b424d;height:24px;min-height:24px;padding-block:0;max-width:146px}
 #directions .library-search .primary{margin:0 4px 0 10px;min-height:32px;padding:5px 16px;font-size:13px;background:#23272f;border-radius:5px}
+.library-local-note{margin-block:0 1.65rem;padding:0 clamp(.85rem,2vw,1.3rem);border:1px solid var(--line);border-radius:.4rem}
+.library-local-note>summary{display:list-item;min-height:44px;padding-block:.75rem;line-height:1.55;font-weight:650;cursor:pointer}
+.library-local-note>summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.library-local-note>.field{max-inline-size:28rem}
+.library-local-note-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:.6rem .9rem}
+.library-local-note-actions button[aria-disabled=true]{opacity:.65;cursor:progress}
+.library-local-note-result{max-inline-size:68ch;overflow-wrap:anywhere}
+.library-local-note-result:not(:empty){border-block-start:1px solid var(--line);padding-block:.65rem .9rem}
 .library-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:32px clamp(16px,1.8vw,32px);padding-bottom:28px}
 .library-list>.note{grid-column:1/-1;border-top:1px solid var(--line);padding:32px 0}
 .library-list article{min-width:0}
@@ -241,3 +249,8 @@ main#stage:has(#directions:not([hidden])) > :not(#directions){display:none}
 .variant-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
 .variant-fields .field,.variant-fields input{min-width:0;width:100%}
 @media(max-width:390px){.variant-fields{grid-template-columns:minmax(0,1fr)}.variant-preview{max-height:17vh}}
+
+.folio-source{border-inline-start:2px solid var(--line);padding-inline-start:12px;margin-block:12px}
+.folio-source small,.folio-source .note span{display:block}
+.folio-archive ul{margin:.5em 0;padding-inline-start:1.5em}
+.folio-archive li+li{margin-block-start:.5em}
