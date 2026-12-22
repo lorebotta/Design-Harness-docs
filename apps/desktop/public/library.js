@@ -1,15 +1,27 @@
 import {publishedSection} from './published/view.js';
 import {captures} from './published/catalog.js';
 
-const noteId='godot-empty-editor';
-const noteSource=captures.find(entry=>entry.id===noteId);
-// This is a closed local note, not a Source, an asset or an instruction for an agent.
+// These local notes are authored comparisons, not Sources, assets or instructions for an agent.
 const noteVersion=1;
-const noteCapture='6efca3c91797d05e1bdfd4ddcc6a4076921b9e025624c6231dae9a05fde6ac9d';
-const checkEmpty='Si riconosce dove iniziare e si capisce perché non ci sono ancora proprietà da modificare?';
-const noteContent=()=>JSON.stringify([noteVersion,noteId,noteSource?.sha256,noteSource?.title,noteSource?.state,noteSource?.observation,noteSource?.limits,checkEmpty]);
-const noteDigest='8dd3458dde2c92c5ca9886a589e2d77bf216fffaa0b954463a90040b31be9191';
-export const localCriterionStamp=Object.freeze({version:noteVersion,sha256:noteDigest});
+function localNote(label,id,capture,criterion,sha256){
+ const matches=captures.filter(entry=>entry.id===id);
+ return Object.freeze({label,id,capture,criterion,source:matches.length===1?matches[0]:null,
+  stamp:Object.freeze({version:noteVersion,sha256})});
+}
+const localNotes=new Map([
+ ['empty-editor',localNote('Orientarsi in un editor vuoto','godot-empty-editor',
+  '6efca3c91797d05e1bdfd4ddcc6a4076921b9e025624c6231dae9a05fde6ac9d',
+  'Si riconosce dove iniziare e si capisce perché non ci sono ancora proprietà da modificare?',
+  '8dd3458dde2c92c5ca9886a589e2d77bf216fffaa0b954463a90040b31be9191')],
+ ['slot-vs-booking',localNote('Distinguere disponibilità e conferma','odoo-tennis-resource-slot',
+  '4cb9761fa1d3504e731afdb7f7bacb0bbc980915ab1073d0a3ccde36ab377197',
+  'La schermata mostra giorno, orario e fuso. Quando il fuso può cambiare la scelta, è leggibile vicino all’orario? Dopo aver scelto l’orario, si capisce qual è il prossimo passo senza scambiarlo per una prenotazione confermata?',
+  '72e1e2c5c4ca1d0b82b04e362ff0833fe62831064daebdf74c8ebbd849e0a17c')]
+]);
+export const localCriterionStamp=localNotes.get('empty-editor').stamp;
+function noteContent({id,source,criterion}){
+ return JSON.stringify([noteVersion,id,source.sha256,source.title,source.state,source.observation,source.limits,criterion]);
+}
 const validId=value=>typeof value==='string'&&value.length<=128&&/^[a-zA-Z0-9_-]+$/.test(value);
 function comparisonScope(doc){
  if(!doc||!validId(doc.project_id)||!validId(doc.session_id)||!Number.isSafeInteger(doc.revision)||doc.revision<0||
@@ -30,21 +42,22 @@ export function localCriterionReview(current,hash=reviewDigest,snapshot=current(
    if(approved!==true)return {state:'denied'};
    if(!bound||comparisonScope(current())!==bound)return {state:'stale'};
    if(task==='other')return {state:'gap'};
-   if(task!=='empty-editor'||stamp?.version!==noteVersion||stamp?.sha256!==noteDigest||
-      !noteSource||noteSource.sha256!==noteCapture)return {state:'unavailable'};
+   const note=localNotes.get(task);
+   if(!note||stamp?.version!==note.stamp.version||stamp?.sha256!==note.stamp.sha256||
+      !note.source||note.source.sha256!==note.capture)return {state:'unavailable'};
    let digest;
-   try{digest=await hash(noteContent());}catch{return attempt===serial?{state:'unavailable'}:{state:'stale'};}
+   try{digest=await hash(noteContent(note));}catch{return attempt===serial?{state:'unavailable'}:{state:'stale'};}
    const doc=current();
    if(attempt!==serial||comparisonScope(doc)!==bound)return {state:'stale'};
-   if(digest!==noteDigest)return {state:'unavailable'};
+   if(digest!==note.stamp.sha256)return {state:'unavailable'};
    // Do not read the user's brief before explicit approval AND the final scope check.
    const brief=doc.brief;
    if(typeof brief!=='string'||!brief.trim())return {state:'gap'};
    const text=Array.from(brief.trim());
    return {state:'ready',brief:text.length>440?text.slice(0,440).join('')+'…':text.join(''),
     role:'Analogia, non esempio dello stesso progetto',
-    title:noteSource.title,sourceState:noteSource.state,observation:noteSource.observation,
-    criterion:checkEmpty,limit:noteSource.limits};
+    title:note.source.title,sourceState:note.source.state,observation:note.source.observation,
+    criterion:note.criterion,limit:note.source.limits};
   }
  };
 }
@@ -54,7 +67,7 @@ export function localCriterionPanel({current,snapshot},{el,control,field}){
  section.append(el('summary','','Una nota da confrontare col brief'));
  section.append(el('p','note','Una verifica di lettura per questa sessione. Non avvia uno studio e non invia né salva il brief o la nota.'));
  const task=field('Quale aspetto stai verificando?','library-local-note-task','select','',{items:[
-  ['','Scegli un compito'],['empty-editor','Orientarsi in un editor vuoto'],['other','Un altro compito']
+  ['','Scegli un compito'],...[...localNotes].map(([id,note])=>[id,note.label]),['other','Un altro compito']
  ]});
  const select=task.querySelector('select');
  const output=el('div','library-local-note-result'),status=el('p','note');
@@ -71,11 +84,11 @@ export function localCriterionPanel({current,snapshot},{el,control,field}){
  }
  clear();
  async function inspect(){
-  if(!select.value||check.disabled||pending)return;
+  if(!section.open||!section.isConnected||!select.value||check.disabled||pending)return;
   clear();
   const attempt=serial;pending=true;check.setAttribute('aria-disabled','true');hide.hidden=false;
   status.textContent='Verifica della nota locale…';
-  const answer=await review.run({task:select.value,approved:true,stamp:localCriterionStamp});
+  const answer=await review.run({task:select.value,approved:true,stamp:localNotes.get(select.value)?.stamp});
   if(attempt!==serial||!section.isConnected||!section.open)return;
   pending=false;check.removeAttribute('aria-disabled');
   if(answer.state==='ready'){
@@ -101,6 +114,17 @@ export function localCriterionPanel({current,snapshot},{el,control,field}){
 export const dimensions=[['task','Compito'],['content','Contenuto'],['behavior','Comportamento'],['relation','Relazione']];
 const roles={inspiration:'Ispirazione',approved_mockup:'Mockup approvato',asset:'Materiale di progetto'};
 export const referenceRole=role=>Object.hasOwn(roles,role)?roles[role]:'Ruolo non indicato';
+// This describes only data from the current local List. The engine is still the
+// authority on the selected source at the next explicit study request.
+function localAnalysis(source){
+ const p=source.permissions,m=source.material;
+ if(!p||p.local!==true||!Object.hasOwn(roles,source.role))return {key:'unknown',label:'Permessi non verificabili.'};
+ if(p.index===false)return {key:'consult',label:'Sola consultazione locale. Indicizzazione non consentita.'};
+ if(p.vision===false)return {key:'consult',label:'Sola consultazione locale. Analisi visiva non consentita.'};
+ if(m?.website===false)return {key:'consult',label:'Sola consultazione locale. Sito non autorizzato per questo materiale.'};
+ if(p.index!==true||p.vision!==true||(m!=null&&m.website!==true))return {key:'unknown',label:'Permessi non verificabili.'};
+ return {key:'recorded',label:'Permessi per analisi locale registrati.'};
+}
 function icon(d){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  const path=document.createElementNS(svg.namespaceURI,'path');
@@ -133,6 +157,56 @@ export function methodPicker(el,read){
  return {box,ids:()=>Array.from(box.querySelectorAll('input:checked'),input=>input.value)};
 }
 
+// Only used for a detail dialog’s local list read. A closed detail or changed
+// project/session cannot receive an old success or an error from another scope.
+export async function readLibraryForDetail(read,key,currentKey,currentEpoch,stillOpen){
+ const at=currentEpoch(),stillCurrent=()=>currentKey()===key&&currentEpoch()===at&&stillOpen();
+ if(!stillCurrent())return null;
+ try{const answer=await read();return stillCurrent()?answer:null;}
+ catch(e){if(stillCurrent())throw e;return null;}
+}
+
+function currentWebMaterial(source,rows){
+ const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+ if(!Array.isArray(rows)||!validId(source.client)||!validId(source.id)||source.role!=='asset'||
+    !hash(source.sha256)||!hash(source.material.report_sha256))return null;
+ const unique=id=>{
+  const hits=rows.filter(s=>s?.id===id&&s.client===source.client);
+  return hits.length===1?hits[0]:null;
+ };
+ const sameScope=(s,sha)=>s?.role===source.role&&s.sha256===sha&&
+  s.permissions?.local===true&&s.permissions.external===false&&s.material?.report_sha256===source.material.report_sha256;
+ const match=unique(source.id);
+ if(!sameScope(match,source.sha256))return null;
+ const link=source.derivation;
+ if(link==null)return match.derivation==null?match.material:null;
+ // A crop must still point to the exact original observed in this project,
+ // and that original must still be a unique, locally consultable photo.
+ const {parent_id,parent_sha256}=link;
+ if(!validId(parent_id)||parent_id===source.id||!hash(parent_sha256)||
+    match.derivation?.parent_id!==parent_id||match.derivation?.parent_sha256!==parent_sha256)return null;
+ const parent=unique(parent_id);
+ if(!sameScope(parent,parent_sha256)||parent.derivation!=null||
+    parent.material.kind!=='photo'||parent.material.modify!==true||
+    match.material.kind!=='photo'||match.material.modify!==true||
+    parent.material.codex_vision!==match.material.codex_vision)return null;
+ return match.material;
+}
+
+export async function refreshWebVision(source,label,read,stillOpen){
+ if(!source.material?.report_sha256||!stillOpen())return;
+ label.textContent='Verifica nella biblioteca locale…';
+ const unknown='Non verificabile. Chiudi e riapri i dettagli per ricontrollare.';
+ try{
+  const result=await read({action:'list'},stillOpen);
+  if(!stillOpen()||result===null)return;
+  // Never infer permission or denial from a saved value or failed lookup.
+  const m=currentWebMaterial(source,result?.sources);
+  label.textContent=!m?unknown:m.codex_vision===true?'Diritti dichiarati · serve il consenso per ogni incarico':
+   (!Object.hasOwn(m,'codex_vision')||m.codex_vision===false)?'Invio nei nuovi incarichi non consentito':unknown;
+ }catch{if(stillOpen())label.textContent=unknown;}
+}
+
 export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,toast,recovery=false,localBrief=null}){
  const nav=document.querySelector('#library-open');nav.setAttribute('aria-current','page');
  const head=el('header','library-head'),h1=el('h1','','Biblioteca');
@@ -149,14 +223,32 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  const terms=field('Cerca nelle note','library-query','text','',{max:1024,placeholder:'Cerca nelle note'});
  terms.prepend(icon('M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5'));
  const submit=el('button','primary','Cerca');submit.type='submit';
- const reset=control('',()=>{search.reset();display(sources);reset.hidden=true;input.focus();},'library-reset','Mostra tutto');
- reset.title='Mostra tutto';reset.append(icon('M6 6l12 12M18 6 6 18'));reset.hidden=true;
+ const reset=control('',()=>{input.value='';filter.value='task';clearSearch();input.focus();},'library-reset','Azzera la ricerca');
+ reset.title='Azzera la ricerca';reset.append(icon('M6 6l12 12M18 6 6 18'));reset.hidden=true;
  search.append(terms,reset,dimension,submit);
  const tools=el('div','library-tools'),list=el('div','library-list');
  if(!recovery)tools.append(search);
+ const refinements=el('details','library-project-filters');
+ refinements.append(el('summary','','Filtra i riferimenti di progetto'));
+ const roleField=field('Ruolo','library-role-filter','select','',{items:[['','Tutti i ruoli'],...Object.entries(roles)]});
+ const analysisField=field('Permessi per analisi locale','library-analysis-filter','select','',{items:[
+  ['','Tutti gli stati'],['recorded','Registrati'],['consult','Sola consultazione'],['unknown','Non verificabili']
+ ]});
+ const roleMenu=roleField.querySelector('select'),analysisMenu=analysisField.querySelector('select');
+ const resetRefinements=control('Azzera filtri dei riferimenti',()=>{
+  roleMenu.value=analysisMenu.value='';paint();roleMenu.focus();
+ },'secondary');
+ refinements.append(roleField,analysisField,resetRefinements,
+  el('p','note','Questi filtri valgono solo per i riferimenti di progetto. I permessi locali non autorizzano invii esterni.'));
+ roleMenu.addEventListener('change',paint);analysisMenu.addEventListener('change',paint);
  const selected=new Map();
- let sources=[],sequence=0,queue=Promise.resolve();
+ let sources=[],currentRows=[],ready=false,appliedSearch=false,disposed=false,sequence=0,queue=Promise.resolve();
  const pending=new WeakMap();
+ // A context re-read never inherits a thumbnail. Keep a small recent set
+ // of validated image nodes so ordinary refinements do not reload them.
+ const thumbnailLimit=12;
+ let thumbnails=new Map();
+ function clearThumbnails(){thumbnails.clear();thumbnails=new Map();}
  const observer=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
    if(!isIntersecting||!target.isConnected)continue;
@@ -170,7 +262,7 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  else tools.append(el('span','note','Per selezionare riferimenti, apri una sessione in fase di ricerca.'));
  const criterion=localBrief?localCriterionPanel(localBrief,{el,control,field}):null;
  const published=publishedSection();
- root.replaceChildren(head,published.section,...(criterion?[criterion.section]:[]),projectHead,tools,list);
+ root.replaceChildren(head,published.section,...(criterion?[criterion.section]:[]),projectHead,tools,refinements,list);
  const input=terms.querySelector('input'),filter=dimension.querySelector('select');
  function updateSelection(){
   start.hidden=selected.size===0;start.disabled=start.hidden;
@@ -178,6 +270,7 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
  }
  function startStudy(){
   const picked=[...selected.values()];
+  if(disposed||!study||!picked.length)return;
   const methods=methodPicker(el,read);
   const primary=picked[0];
   const key=input.value.trim()?filter.value:dimensions.find(([k])=>primary[k]?.trim())[0];
@@ -189,6 +282,7 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
    field('Cerca per','dimension','select',key,{items:dimensions}),
    field('Parole chiave','query','text',terms,{required:true,max:1024}),methods.box
   ],'Avvia studio',d=>{
+   if(disposed||picked.some(ref=>selected.get(ref.id)!==ref))throw Error('I riferimenti sono cambiati. Riapri la selezione.');
    if(!d.question.trim()||!d.query.trim())throw Error('Completa domanda e parole chiave.');
    return study({action:'research',question:d.question.trim(),query:{[d.dimension]:d.query.trim()},
     methods:methods.ids(),source_ids:picked.map(s=>s.id)});
@@ -246,21 +340,35 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
   image.setAttribute('aria-haspopup','dialog');
   image.disabled=true;
   const loadPicture=()=>{
+   const page=thumbnails;
+   const current=()=>!disposed&&page===thumbnails;
    queue=queue.then(async()=>{
+    if(!current()||!row.isConnected)return;
+    let img=page.get(s);
+    if(!img){
+     const picture=await read({action:'picture',id:s.id});
+     if(!current())return;
+     if(picture.sha256!==s.sha256)throw Error();
+     img=el('img');img.alt=label;img.src='data:image/png;base64,'+picture.png;
+     await img.decode();
+     if(!current())return;
+    }
+    page.delete(s);page.set(s,img);
+    if(page.size>thumbnailLimit)page.delete(page.keys().next().value);
     if(!row.isConnected)return;
-    const picture=await read({action:'picture',id:s.id});
-    if(!row.isConnected)return;
-    if(picture.sha256!==s.sha256)throw Error();
-    const img=el('img');img.alt=label;img.src='data:image/png;base64,'+picture.png;
-    await img.decode();image.replaceChildren(img);image.disabled=false;
-   }).catch(()=>image.replaceWith(control('Riprova il caricamento',e=>{e.currentTarget.replaceWith(image);loadPicture();},'secondary')));
+    image.replaceChildren(img);image.disabled=false;
+   }).catch(()=>{
+    if(current()&&row.isConnected)image.replaceWith(control('Riprova il caricamento',e=>{e.currentTarget.replaceWith(image);loadPicture();},'secondary'));
+   });
   };
   caption.append(el('h2','',label));
   if(author)caption.append(el('p','',author));
-  const eligible=s.permissions.vision&&s.permissions.index&&(!s.material||s.material.website);
+  const analysis=localAnalysis(s),eligible=analysis.key==='recorded';
+  caption.append(el('p','note',referenceRole(s.role)),el('p','note',analysis.label));
   const select=control('',toggle,'library-select','Seleziona '+label);
   const detailSelect=control('',toggle,'secondary');
   function toggle(){
+    if(disposed||!row.isConnected||!study||!eligible)return;
     if(selected.has(s.id))selected.delete(s.id);
     else if([...selected.values()].some(item=>item.sha256===s.sha256))return toast('Questa immagine è già nella selezione.');
     else if(selected.size<4)selected.set(s.id,s);
@@ -284,7 +392,7 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
    notes.append(el('div','library-role',roles[s.role]),el('h2','',label));
    if(author)notes.append(el('p','note',author));
    if(study&&eligible)notes.append(detailSelect);
-   else if(!eligible)notes.append(el('p','note','Solo consultazione locale.'));
+   notes.append(el('p','note',analysis.label));
    if(s.title)notes.append(el('p','',s.criterion));
    const labels=el('dl');
    const m=s.material,d=s.derivation;
@@ -294,13 +402,15 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
    const rights=m?['Sito','Modifica','Redistribuzione'].map((l,i)=>l+([m.website,m.modify,m.distribute][i]?' sì':' no')).join(' · '):'';
    for(const [term,value] of [[m?.report_sha256?'Condizioni registrate all’importazione':'Limiti',s.limits],['Provenienza',s.origin],['Licenza',m?.license||s.license],
     [m?.kind==='logo'?'Logo':'Foto',m?.identification],['Fonte',m?.metadata_url],['Permessi',rights],
-    ['Visione Codex · stato attuale',m?.report_sha256&&(m.codex_vision?'Diritti dichiarati · serve il consenso per ogni incarico':'Invio nei nuovi incarichi non consentito')],
     ['Derivato',d&&d.parent_id+' · '+d.width+' × '+d.height+' px · luce '+d.brightness+'%'],
     ...dimensions.map(([k,name])=>[name,s[k]])]){
     if(value)labels.append(el('dt','',term),el('dd','',value));
    }
+   const vision=m?.report_sha256?el('dd'):null;
+   if(vision){vision.setAttribute('role','status');labels.append(el('dt','','Visione Codex · verifica all’apertura'),vision);}
    notes.append(labels);dialog.append(close,enlarge,notes);root.append(dialog);
    dialog.onclose=()=>dialog.remove();dialog.showModal();
+   if(vision)void refreshWebVision(s,vision,read,()=>dialog.open&&dialog.isConnected&&row.isConnected);
   }
   const material=s.material;
   if(material?.report_sha256&&material.codex_vision!==true)caption.append(el('p','note','Visione Codex non consentita'));
@@ -330,39 +440,57 @@ export function browseLibrary(root,read,study,back,{el,control,zoom,field,show,t
   pending.set(image,loadPicture);observer.observe(image);
   return row;
  }
- function display(rows){
-  sequence++;observer.disconnect();
+ function paint(){
+  if(disposed||!ready)return;
+  observer.disconnect();
+  const rows=currentRows.filter(s=>(!roleMenu.value||s.role===roleMenu.value)&&
+   (!analysisMenu.value||localAnalysis(s).key===analysisMenu.value));
   count.textContent=rows.length===1?'1 riferimento del progetto':rows.length+' riferimenti del progetto';
   list.replaceChildren(...rows.map(item));
-  if(!rows.length)list.append(el('p','note',sources.length?'Nessuna nota corrispondente. Prova con un altro campo.':'Non ci sono immagini consultabili. Chiedi all’agente di importare i riferimenti autorizzati per questo progetto.'));
+  if(!rows.length){
+   const onlyLocal=appliedSearch&&['consult','unknown'].includes(analysisMenu.value);
+   const empty=onlyLocal?'La ricerca nelle note usa solo riferimenti con permessi per analisi locale. Azzera la ricerca per vedere i riferimenti in sola consultazione o con permessi non verificabili.':
+    sources.length?'Nessun riferimento corrisponde. Rimuovi un filtro o azzera la ricerca.':
+    'Non ci sono immagini consultabili. Chiedi all’agente di importare i riferimenti autorizzati per questo progetto.';
+   list.append(el('p','note',empty));
+  }
+ }
+ function clearSearch(){
+  sequence++;clearThumbnails();currentRows=sources;appliedSearch=false;ready=true;reset.hidden=true;paint();
  }
  async function load(){
   criterion?.clear();
   const token=++sequence;
-  observer.disconnect();
-  search.reset();reset.hidden=true;selected.clear();updateSelection();sources=[];submit.disabled=true;
+  observer.disconnect();clearThumbnails();
+  input.value='';filter.value='task';reset.hidden=true;selected.clear();updateSelection();
+  sources=[];currentRows=[];ready=false;appliedSearch=false;submit.disabled=true;
   count.textContent='Caricamento dei riferimenti di progetto…';list.replaceChildren();
   try{
    const result=await read({action:'list'});
    if(token!==sequence||!head.isConnected)return;
-   sources=result.sources.filter(s=>Object.hasOwn(roles,s.role)&&s.permissions.local);
-   submit.disabled=false;display(sources);
+   sources=result.sources.filter(s=>Object.hasOwn(roles,s?.role)&&s?.permissions?.local===true);
+   currentRows=sources;submit.disabled=false;ready=true;paint();
   }catch{if(token===sequence)count.textContent='Riferimenti di progetto non disponibili. Usa Aggiorna per riprovare.';}
  }
  search.onsubmit=async e=>{
   e.preventDefault();
-  reset.hidden=!input.value.trim();
-  if(!input.value.trim())return display(sources);
+  if(disposed||submit.disabled)return;
+  const term=input.value.trim();
+  if(!term)return clearSearch();
+  reset.hidden=false;appliedSearch=true;ready=false;
   const token=++sequence;
   count.textContent='Ricerca…';
+  // Pending responses never repopulate another project or override a clear.
+  observer.disconnect();clearThumbnails();list.replaceChildren();
   try{
-   const {matches}=await read({action:'search',query:{[filter.value]:input.value.trim()}});
+   const {matches}=await read({action:'search',query:{[filter.value]:term}});
    if(token!==sequence||!head.isConnected)return;
-   const byId=new Map(sources.filter(s=>s.permissions.index&&s.permissions.vision).map(s=>[s.id,s]));
-   display(matches.filter(m=>byId.get(m.id)?.sha256===m.sha256).map(m=>byId.get(m.id)));
+   const byId=new Map(sources.filter(s=>localAnalysis(s).key==='recorded').map(s=>[s.id,s]));
+   currentRows=matches.filter(m=>byId.get(m.id)?.sha256===m.sha256).map(m=>byId.get(m.id));
+   ready=true;paint();
   }catch{if(token===sequence)count.textContent='Ricerca non disponibile. Riprova.';}
  };
  load();
  return {refresh:load,clearCriterion:()=>criterion?.clear(),snapshotPublished:published.snapshot,restorePublished:published.restore,
-  dispose:(fallback=root)=>{published.dispose(fallback);criterion?.clear();sequence++;observer.disconnect();nav.removeAttribute('aria-current');}};
+  dispose:(fallback=root)=>{disposed=true;clearThumbnails();published.dispose(fallback);criterion?.clear();sequence++;observer.disconnect();nav.removeAttribute('aria-current');}};
 }

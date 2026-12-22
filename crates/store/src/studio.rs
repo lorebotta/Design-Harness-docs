@@ -120,6 +120,14 @@ impl Store {
     /// equal captures despite palette, encoding or metadata differences; it is
     /// not a perceptual match, color-management or quality score.
     pub fn studio_capture_pixel_digest(bytes: &[u8], expected: (u32, u32)) -> Result<String> {
+        Self::studio_pixel_digest_inner(bytes, expected, false)
+    }
+    /// Blinded stills have no known compositing backdrop. Reject any translucent
+    /// normalized sample rather than interpreting it as an observable difference.
+    pub fn studio_opaque_capture_pixel_digest(bytes: &[u8], expected: (u32, u32)) -> Result<String> {
+        Self::studio_pixel_digest_inner(bytes, expected, true)
+    }
+    fn studio_pixel_digest_inner(bytes: &[u8], expected: (u32, u32), opaque: bool) -> Result<String> {
         let invalid = Error::Guard("INVALID_STUDIO_PIXEL_CAPTURE");
         guard(bytes.len() <= 32 * 1024 * 1024, "VISUAL_TOO_LARGE")?;
         let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -131,6 +139,9 @@ impl Store {
         decoder.set_ignore_iccp_chunk(true);
         let mut reader = decoder.read_info().map_err(|_| invalid)?;
         let info = reader.info();
+        if opaque && info.bit_depth != png::BitDepth::Eight {
+            return Err(Error::Guard("BLIND_CAPTURE_REQUIRES_ORIGINAL_EIGHT_BIT"));
+        }
         let (width, height) = (info.width, info.height);
         guard(
             (width, height) == expected
@@ -180,6 +191,9 @@ impl Store {
                 4 => [p[0], p[1], p[2], p[3]],
                 _ => unreachable!("bounded by normalized color type"),
             };
+            if opaque && rgba[3] != 255 {
+                return Err(Error::Guard("TRANSLUCENT_BLIND_CAPTURE"));
+            }
             canonical.extend_from_slice(&rgba);
         }
         Ok(core::digest(&canonical))

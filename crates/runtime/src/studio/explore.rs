@@ -82,6 +82,18 @@ impl Run {
         self.status == "running"
     }
 
+    #[cfg(test)]
+    pub(super) fn settled_for_export_review(&self) -> bool {
+        // Unlike dispatch this cannot reconcile a lost controller or release
+        // a reservation. Unrecognized or unsettled states deny the projection.
+        matches!(self.status.as_str(), "completed" | "open" | "cancelled")
+            && self.reserved_seconds.is_none()
+            && !matches!(
+                self.reason.as_deref(),
+                Some("EXPLORATION_WORKER_UNCONFIRMED" | "EXPLORATION_LEASE_UNAVAILABLE")
+            )
+    }
+
     pub(super) fn has_session_lease(&self) -> bool {
         self.lease_version.is_some()
     }

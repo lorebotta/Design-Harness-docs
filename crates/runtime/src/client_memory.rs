@@ -59,7 +59,10 @@ pub(super) fn manage(project_id: &str, input: &Value) -> R<Value> {
     })
 }
 
-fn parse(input: impl Read) -> R<Request> {
+// Only parsed, explicitly confirmed deletions may reach code that opens a vault.
+struct CheckedInput(Request);
+
+fn parse(input: impl Read) -> R<CheckedInput> {
     let mut raw = Vec::new();
     input
         .take((MAX_REQUEST_BYTES + 1) as u64)
@@ -68,10 +71,14 @@ fn parse(input: impl Read) -> R<Request> {
         return fail("MEMORY_INPUT_TOO_LARGE");
     }
     // serde's type/field errors can reproduce input in diagnostics.
-    serde_json::from_slice(&raw).map_err(|_| "INVALID_MEMORY_COMMAND".into())
+    let request: Request = serde_json::from_slice(&raw).map_err(|_| "INVALID_MEMORY_COMMAND")?;
+    if matches!(&request, Request::Delete { confirm: false, .. }) {
+        return fail("CONFIRM_REQUIRED");
+    }
+    Ok(CheckedInput(request))
 }
 
-fn execute(store: &mut Store, request: Request) -> R<Value> {
+fn execute(store: &mut Store, CheckedInput(request): CheckedInput) -> R<Value> {
     match request {
         Request::List {} => Ok(json!({"profiles":store.memory_profiles()?})),
         Request::Get { id } => Ok(json!({"profile":store.memory_profile(&id)?})),
@@ -88,13 +95,8 @@ fn execute(store: &mut Store, request: Request) -> R<Value> {
         Request::Delete {
             id,
             expected_revision,
-            confirm,
-        } => {
-            if !confirm {
-                return fail("CONFIRM_REQUIRED");
-            }
-            Ok(json!({"receipt":store.delete_memory_profile(&id,expected_revision)?}))
-        }
+            ..
+        } => Ok(json!({"receipt":store.delete_memory_profile(&id,expected_revision)?})),
     }
 }
 

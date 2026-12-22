@@ -1,5 +1,9 @@
 # Verifica locale di un criterio della Biblioteca (A02, fase 1)
-Nella Biblioteca di una sessione Studio modificabile si può scegliere il compito «Orientarsi in un editor vuoto» e confrontarlo in locale con una singola osservazione redazionale già ammessa: Godot Engine 4.4.beta1, dalla distinzione fra avvio, area di lavoro e proprietà non ancora esistenti. La fonte e i limiti sono nella scheda della schermata e nell'[avviso dei materiali](../apps/desktop/public/published/NOTICE.md). Resta un'analogia sullo stato iniziale: non prova la navigazione da tastiera, il flusso completo o una qualità estetica superiore.
+Nella Biblioteca di una sessione Studio modificabile si possono confrontare in locale due osservazioni redazionali già ammesse:
+- «Orientarsi in un editor vuoto» parte da Godot Engine 4.4.beta1 e dalla distinzione fra avvio, area di lavoro e proprietà non ancora esistenti.
+- «Distinguere disponibilità e conferma» parte dallo stato in cui il manuale Odoo Appointments 19.0 mostra giorno, orario e fuso per un campo da tennis. Il criterio da provare nel proprio progetto riguarda il prossimo passo, non la conferma di una prenotazione del prodotto osservato.
+
+La fonte e i limiti sono nella scheda della schermata e nell'[avviso dei materiali](../apps/desktop/public/published/NOTICE.md). Sono analogie limitate allo stato illustrato, non prove di flusso completo, tastiera, resa mobile o superiorità estetica.
 
 - L'azione esplicita apre un estratto del brief e la nota, solo come scheda locale di lettura. Non si apre senza scelta, non legge il brief in una prova non applicabile, non promette nuovi risultati. «Un altro compito» dichiara una lacuna. L'app non determina automaticamente l'intento del brief.
 - Il confronto vive solo nella vista corrente, con progetto, sessione, revisione e turno vincolati. Ad ogni azione si verifica la nota (versione e SHA-256 del testo e provenienza), poi si ricontrollano lo scope e l'eventuale cancellazione prima di leggere il brief. Nascondere, aggiornare, cambiare compito, progetto o sessione rimuove il confronto; non si recupera una proiezione autorizzata per un'altra vista.

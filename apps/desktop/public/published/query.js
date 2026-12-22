@@ -13,6 +13,13 @@ const terms = {
   'sector.culture.interactive-stories':['Racconti interattivi','Interactive stories'],
   'sector.creative':['Produzione creativa','Creative production'],
   'sector.creative.tools':['Strumenti creativi','Creative tools'],
+  "sector.sport":["Sport", "Sport"],
+  "sector.sport.courts":["Campo da tennis", "Tennis court"],
+  "task.choose-slot":["Scegliere un orario", "Choose a time slot"],
+  "component.calendar":["Calendario", "Calendar"],
+  "component.time-zone":["Fuso orario", "Time zone", "Timezone"],
+  "actor.customer":["Cliente", "Customer"],
+  "flow.slot-selection":["Scelta del giorno", "Date selection"],
   'surface.tv':['TV','TV'],
   'surface.web':['Web','Website'],
   'surface.desktop':['Applicazione desktop','Desktop application'],
@@ -41,7 +48,8 @@ const classified = [
   ['godot-empty-editor','6efca3c91797d05e1bdfd4ddcc6a4076921b9e025624c6231dae9a05fde6ac9d',['sector.creative.tools','surface.desktop','layout.workspace','flow.empty']],
   ['kolesidis-portfolio-about','ccb0105f38b58cbaa9943ee4812b63d8cc9d568e7f5d9bca4f87bf56b04cda5a',['sector.creative','surface.web','layout.overlapping-panels']],
   ['lumen-raw-2-1-0-object-mask','d8e444919a2cddeb7eb8426f23a174c86da2336862ea59dca9666806e58be5ac',['sector.creative.tools','surface.desktop','layout.workspace','component.object-mask']],
-  ['ocenfin-series-next-episode','ba69c466075d6cf3cef911e747f4f18758a2a11b741cba669260555b18c4ad9b',['sector.audiovisual.television','surface.tv','component.episode-strip']]
+  ['ocenfin-series-next-episode','ba69c466075d6cf3cef911e747f4f18758a2a11b741cba669260555b18c4ad9b',['sector.audiovisual.television','surface.tv','component.episode-strip']],
+  ["odoo-tennis-resource-slot", "4cb9761fa1d3504e731afdb7f7bacb0bbc980915ab1073d0a3ccde36ab377197", ["sector.sport.courts", "surface.web", "task.choose-slot", "component.calendar", "component.time-zone", "actor.customer", "flow.slot-selection"]]
 ];
 export const publishedTaxonomy = Object.freeze({version:1,
   terms:Object.freeze(Object.fromEntries(Object.entries(terms).map(([id,labels])=>[id,Object.freeze(labels)]))),

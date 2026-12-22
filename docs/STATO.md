@@ -16,9 +16,13 @@ Per contribuire, documentare sistema, versione, stato, gesto atteso e osservato 
 
 ## Studio: sorgente proposto per la revisione
 
-La selezione delle proposte resta manuale per impostazione predefinita. Il
-comando esplicito di delega può lavorare su una copia locale; se mancano
-prove sufficienti non sceglie una proposta. La memoria del progetto e
+La specifica prevede due modalità. **Manuale** è predefinita; il parere
+locale è su richiesta e non sceglie. **Delega** richiede conferma per
+l'incarico: solo una scelta tecnica univoca avvia la verifica della
+bozza in una copia privata isolata. In caso di parità o dubbio la
+scelta torna all'utente. Delega si avvia solo dalla [CLI](studio.md#delega-locale-per-un-confronto-tecnico),
+non dalla finestra, dal bridge o da un provider. La finestra può
+rileggere l'esito e chiedere un parere, ma non avvia Delega. La memoria del progetto e
 l'esportazione della versione attiva sono documentate nelle guide
 [memoria locale](memoria-locale.md) ed [esportazione](studio-bundle-export.md).
 

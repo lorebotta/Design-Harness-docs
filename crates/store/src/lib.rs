@@ -17,6 +17,7 @@ mod fonts;
 mod identity;
 mod index;
 mod purge;
+mod rejection;
 mod studio;
 pub use changes::{ChangeResult, JournalKind, JournalState, JournalStatus, Snapshot};
 pub use client_memory::{MemoryProfile, MemoryProfileSummary, MemoryReceipt};
@@ -412,20 +413,26 @@ impl Store {
             .collect::<std::result::Result<Vec<_>, _>>()?)
     }
     pub fn append_message(&mut self, session: &str, role: &str, text: &str) -> Result<()> {
+        Self::append_message_on(&self.conn, session, role, text)
+    }
+    fn append_message_on(conn: &Connection, session: &str, role: &str, text: &str) -> Result<()> {
         guard(
             matches!(role, "user" | "assistant" | "system")
                 && !text.trim().is_empty()
                 && text.len() <= 262144,
             "INVALID_MESSAGE",
         )?;
-        self.conn.execute(
+        conn.execute(
             "INSERT INTO messages(session_id,role,text,created) VALUES(?1,?2,?3,?4)",
             params![session, role, text, now()],
         )?;
         Ok(())
     }
     pub fn messages(&self, session: &str) -> Result<Vec<Message>> {
-        let mut s = self.conn.prepare(
+        Self::messages_on(&self.conn, session)
+    }
+    fn messages_on(conn: &Connection, session: &str) -> Result<Vec<Message>> {
+        let mut s = conn.prepare(
             "SELECT seq,role,text,created FROM messages WHERE session_id=?1 ORDER BY seq",
         )?;
         Ok(s.query_map([session], |r| {

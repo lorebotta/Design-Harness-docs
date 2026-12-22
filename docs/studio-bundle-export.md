@@ -1,9 +1,13 @@
 # Esportazione di una copia autonoma dello Studio
 
-Questa estensione del motore locale è accessibile dalla CLI, non dalla
-galleria. Il percorso di esportazione è stato provato separatamente su Linux.
-Non tocca il progetto aperto, non pubblica il sito e non significa che il
-design sia approvato da una persona.
+La CLI Linux può salvare una **copia statica autonoma** della versione attiva,
+verificata tecnicamente. Il progetto aperto resta intatto e il sito non viene
+pubblicato. La galleria non offre un comando per salvare questa copia.
+
+Su **Windows e macOS** l’export non è implementato: anche una richiesta valida
+arrivata allo scrittore viene rifiutata con `STUDIO_EXPORT_PLATFORM_NOT_QUALIFIED`.
+Cambiare percorso o usare PowerShell non abilita lo scrittore. Questo limite
+riguarda la **creazione** della copia, non la lettura dei file già consegnati.
 
 ## Contratto locale
 
@@ -35,9 +39,36 @@ permessi non dimostrati e nuove dipendenze in rete. Il comando non
 esporta uno snapshot con dipendenze mancanti o non attestate. Non offre
 un endpoint di lettura per pacchetti arbitrari.
 
-La copia si può aprire alla sua pagina iniziale senza il vault originale.
-Una nuova verifica tecnica è indipendente dai punteggi originali: usare il
-verificatore offline con un piano di prova locale e il browser isolato
-disponibile. Il comando non importa sessioni, non applica modifiche al
-progetto e non installa nulla. Windows/macOS e il percorso grafico non
-sono qualificati per questo comando.
+## Riaprire la copia non significa ripristinare lo Studio
+
+Conserva i file insieme e apri `index.html` da una tua copia attendibile:
+è il sito, non un progetto Studio importato. HTML e CSS possono contenere
+informazioni private, anche se la ricevuta non aggiunge informazioni sulla
+sessione. Prima di condividere una copia, controlla contenuti e diritti.
+Non sostituire né eliminare il progetto o il profilo originale: il bundle
+non contiene chat, cronologia o impostazioni per riprendere la sessione.
+
+Per **verificare di nuovo il sito su Linux**, usa l’installazione con il
+worker e il browser isolato già disponibili. Imposta `DESIGN_HARNESS_BIN`
+al binario installato, `COPIA` alla cartella contenente `index.html`, `PIANO`
+a un piano di prova locale specifico per quel sito, esterno alla copia, e
+`PROFILO_NUOVO` a un nuovo percorso privato distinto da quello originale e
+dalla copia. Usa percorsi assoluti. Il comando non scarica dipendenze:
+
+```sh
+(
+  : "${DESIGN_HARNESS_BIN:?indica il binario installato}" "${COPIA:?indica la copia del sito}"
+  : "${PIANO:?indica il piano di prova}" "${PROFILO_NUOVO:?indica un profilo privato nuovo}"
+  if [ -e "$PROFILO_NUOVO" ] || [ -L "$PROFILO_NUOVO" ]; then
+    printf '%s\n' 'Il profilo di prova deve essere un percorso nuovo.' >&2
+    exit 1
+  fi
+  DESIGN_HARNESS_HOME="$PROFILO_NUOVO" "$DESIGN_HARNESS_BIN" verify \
+    --project "$COPIA" --flow "$PIANO" --offline --no-network --review-only --json
+)
+```
+
+La verifica salva un **nuovo** risultato nel profilo di prova, non applica
+modifiche al progetto e non installa né importa la sessione originale.
+`PASS` riguarda il piano verificato, non l’estetica né il diritto di pubblicare;
+se manca il worker o il browser, non dare la copia per verificata.

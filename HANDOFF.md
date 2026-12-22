@@ -36,7 +36,7 @@ Ultima corsa Windows con 151 test Rust riusciti, 24 ignorati dalla suite standar
 | Ambito | Prove da completare |
 |---|---|
 | A01–A03 | App indipendente con ripresa dopo riavvio, ruoli dei riferimenti, differenze tra settori e continuità tra schermate |
-| A04–A06 | Tre modalità di autonomia, gestione di parità e rifiuto, precisione visiva e interattiva |
+| A04–A06 | Verifica di Manuale (predefinita) e Delega (esplicita per incarico), gestione di parità e rifiuto, precisione visiva e interattiva |
 | A07–A09 | Budget simultanei, memoria per cliente correggibile e cancellabile, provenienza e autorizzazioni dei materiali fino all’uso finale |
 | A10–A12 | Compatibilità e revoca per ciascun canale, isolamento offline e ibrido, consegna multifile indipendente e ripristino |
 | A13–A15 | Piattaforme e dispositivi reali, confronto indipendente con agente base e migliore skill pertinente, installazione e recupero su macchina pulita |

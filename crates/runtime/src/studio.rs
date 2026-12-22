@@ -270,6 +270,13 @@ enum Command {
         revision: u32,
         steps: Value,
     },
+    PlanLocal {
+        revision: u32,
+        round: u32,
+        board_id: String,
+        steps: Value,
+        confirm: bool,
+    },
     Implement {
         revision: u32,
         board_id: String,
@@ -443,8 +450,10 @@ fn public(s: &Store, mut doc: Value) -> R<Value> {
     if let Some(steps) = doc["options"]["test_plan"]["steps"].as_array() {
         doc["step_count"] = json!(steps.len());
     }
+    let local_plan_start = build::local_plan_start(&doc);
     if let Some(fields) = doc.as_object_mut() {
         fields.remove("options");
+        fields.insert("local_plan_start".into(), json!(local_plan_start));
         fields.remove("delegation_reserved_seconds");
         let attempt = fields
             .remove("delegation_attempt")
@@ -554,12 +563,40 @@ pub(super) fn allow_preview(s: &Store, sid: &str, run: &str) -> R<()> {
     Ok(())
 }
 
+pub(super) const BUNDLE_EXPORT_SUPPORTED: bool = cfg!(target_os = "linux");
+const EXPORT_CONFIRM_REQUIRED: &str = "STUDIO_EXPORT_CONFIRM_REQUIRED";
+const EXPORT_PLATFORM_NOT_QUALIFIED: &str = "STUDIO_EXPORT_PLATFORM_NOT_QUALIFIED";
+
+fn decode_command(cmd: &Value) -> R<Command> {
+    Ok(serde_json::from_value(cmd.clone())?)
+}
+
+pub(super) fn preflight_bundle_export(
+    cmd: &Value,
+    bundle_export_supported: bool,
+    check_ids: impl FnOnce() -> R<()>,
+) -> R<()> {
+    // Classify with the same decoder as dispatch, not a separate check of the JSON shape.
+    if !bundle_export_supported && let Command::ExportBundle { confirm, .. } = decode_command(cmd)?
+    {
+        check_ids()?;
+        require(confirm, EXPORT_CONFIRM_REQUIRED)?;
+        return fail(EXPORT_PLATFORM_NOT_QUALIFIED);
+    }
+    Ok(())
+}
+
 pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
     let mut s = p.store()?;
     let mut doc = stored(&s, sid)?.ok_or("STUDIO_NOT_OPEN")?;
+    if cmd.get("action").and_then(Value::as_str) == Some("plan_local") {
+        // Unlike ordinary dispatch, do not reconcile old activity while saving
+        // this plan. A non-settled context is a refusal, not an instruction to recover.
+        return build::handle(p, s, doc, decode_command(cmd)?);
+    }
     let notice = explore::recover(p, &mut s, &mut doc)?;
     build::refresh(&s, &mut doc)?;
-    let action = serde_json::from_value(cmd.clone())?;
+    let action = decode_command(cmd)?;
     if let Some(reason) = notice {
         match action {
             Command::Get => {

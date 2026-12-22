@@ -133,6 +133,52 @@ fn source_snapshot(s: &Store, v: &Version) -> R<Snapshot> {
     Ok(snapshot)
 }
 
+// Only the dormant native authority borrows this exact package source.
+// Keep the Linux command and its existing snapshot helper unchanged.
+#[cfg(test)]
+pub(super) fn read_export_source(
+    s: &Store,
+    doc: &Studio,
+    run_id: &str,
+    chosen: &str,
+) -> R<(Snapshot, String)> {
+    let mut matched = doc.versions.iter().filter(|v| v.run_id == run_id);
+    let v = matched.next().ok_or("UNKNOWN_VERSION")?;
+    require(matched.next().is_none(), "VERSION_SCOPE")?;
+    let run = s.run(run_id)?;
+    require(
+        run.session_id == doc.session_id
+            && run.config["studio_snapshot"]["board_id"] == v.board_id
+            && run.config["studio_snapshot"]["entry"] == v.sha256
+            && v.board_id == chosen,
+        "VERSION_SCOPE",
+    )?;
+    require(
+        run.mode == Mode::Verify
+            && run.state == RunState::Completed
+            && run.verdict == Some(Verdict::Pass),
+        "STUDIO_EXPORT_REQUIRES_TECHNICAL_PASS",
+    )?;
+    require(
+        run.config.get("scope_binding").is_none() && doc.options.get("scope_binding").is_none(),
+        "STUDIO_EXPORT_SCOPE_NOT_PORTABLE",
+    )?;
+    require(s.evidence_purge(run_id)?.is_none(), "RUN_EVIDENCE_PURGED")?;
+    let hash = text(&run.config["studio_snapshot"], "digest")?;
+    require(
+        s.best_snapshot_is(run_id, hash)?,
+        "STUDIO_EXPORT_PASS_SNAPSHOT_MISMATCH",
+    )?;
+    let snapshot = source_snapshot(s, v)?;
+    // The Studio verifier wrote this exact canonical Snapshot struct. Bind the
+    // value returned to the native package, not only the earlier artifact read.
+    require(
+        digest(&serde_json::to_vec(&snapshot)?) == hash,
+        "STUDIO_EXPORT_PASS_SNAPSHOT_MISMATCH",
+    )?;
+    Ok((snapshot, hash.to_owned()))
+}
+
 pub(super) fn previous(s: &Store, doc: &Studio) -> R<Value> {
     let Some(id) = &doc.active_version else {
         return Ok(Value::Null);
@@ -173,6 +219,90 @@ pub(super) fn validate_plan(steps: &Value) -> R<()> {
         }),
         "FLOW_AND_EXPECTATION_REQUIRED",
     )
+}
+
+/// The UI may offer a new plan only for the current manual selection. An
+/// existing plan option is occupied even if it is null or malformed; step_count
+/// alone is not proof of absence. This advertises eligibility, not permission.
+pub(super) fn local_plan_start(doc: &Value) -> bool {
+    let board = doc["chosen"]
+        .as_str()
+        .filter(|v| design_harness_core::valid_id(v));
+    doc["state"] == "selected"
+        && doc["selected_by"] == "user"
+        && doc["active_version"].is_null()
+        && doc["round"]
+            .as_u64()
+            .is_some_and(|v| v > 0 && v <= u64::from(u32::MAX))
+        && doc["revision"]
+            .as_u64()
+            .is_some_and(|v| v > 0 && v < u64::from(u32::MAX))
+        && doc["versions"].as_array().is_some_and(Vec::is_empty)
+        && doc["options"]
+            .as_object()
+            .is_some_and(|v| !v.contains_key("test_plan"))
+        && doc["explorations"].as_array().is_some_and(|v| {
+            v.iter().all(|r| {
+                matches!(r["status"].as_str(), Some("completed" | "cancelled" | "open"))
+                    && r.get("reserved_seconds").is_none()
+                    && !matches!(
+                        r["reason"].as_str(),
+                        Some("EXPLORATION_WORKER_UNCONFIRMED" | "EXPLORATION_LEASE_UNAVAILABLE")
+                    )
+            })
+        })
+        && board.is_some_and(|board| {
+            doc["boards"]
+                .as_array()
+                .is_some_and(|v| v.iter().filter(|b| b["id"] == board).count() == 1)
+        })
+}
+
+fn validate_local_plan(steps: &Value) -> R<()> {
+    validate_plan(steps)?;
+    let rows = steps.as_array().ok_or("INVALID_TEST_PLAN")?;
+    let line = |value: &Value| {
+        value.as_str().is_some_and(|s| {
+            !s.is_empty() && s.trim() == s && !s.chars().any(char::is_control)
+        })
+    };
+    require(
+        rows.len() == 2
+            && rows[0]["action"] == "click"
+            && matches!(rows[0]["role"].as_str(), Some("button" | "link"))
+            && matches!(
+                rows[1]["action"].as_str(),
+                Some("expectVisible" | "expectExactText" | "expectFocus")
+            )
+            && matches!(
+                rows[1]["role"].as_str(),
+                Some("button" | "link" | "heading" | "status" | "dialog" | "region" | "textbox" | "tab")
+            )
+            && rows.iter().all(|v| line(&v["name"]))
+            && (rows[1]["action"] != "expectExactText" || line(&rows[1]["value"])),
+        "LOCAL_PLAN_UNSUPPORTED_STEPS",
+    )
+}
+
+fn check_local_plan(
+    doc: &Studio,
+    revision: u32,
+    round: u32,
+    board_id: &str,
+    steps: &Value,
+    confirm: bool,
+) -> R<()> {
+    require(confirm, "LOCAL_PLAN_CONFIRM_REQUIRED")?;
+    doc.check(revision)?;
+    require(
+        doc.round == round && doc.chosen.as_deref() == Some(board_id),
+        "LOCAL_PLAN_SCOPE_CHANGED",
+    )?;
+    require(
+        local_plan_start(&serde_json::to_value(doc)?),
+        "LOCAL_PLAN_NOT_AVAILABLE",
+    )?;
+    validate_local_plan(steps)
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -648,6 +778,25 @@ pub(super) fn handle(p: &Project, mut s: Store, mut doc: Studio, action: Command
             validate_plan(&steps)?;
             doc.options["test_plan"] = json!({"steps":steps});
         }
+        Command::PlanLocal {
+            revision,
+            round,
+            board_id,
+            steps,
+            confirm,
+        } => {
+            check_local_plan(&doc, revision, round, &board_id, &steps, confirm)?;
+            require(
+                !s.runs(&doc.session_id)?
+                    .iter()
+                    .any(|r| r.state == RunState::Running),
+                "RUN_ALREADY_ACTIVE",
+            )?;
+            let board = doc.board(&board_id)?;
+            gallery::validate_study(&s, doc.study(&board.study_id)?)?;
+            // Commit only this new plan through the owning Store's document CAS.
+            doc.options["test_plan"] = json!({"steps": steps});
+        }
         Command::Implement {
             revision,
             board_id,
@@ -740,7 +889,7 @@ pub(super) fn handle(p: &Project, mut s: Store, mut doc: Studio, action: Command
             confirm,
         } => {
             doc.check(revision)?;
-            require(confirm, "STUDIO_EXPORT_CONFIRM_REQUIRED")?;
+            require(confirm, EXPORT_CONFIRM_REQUIRED)?;
             require(
                 doc.active_version.as_deref() == Some(&run_id),
                 "VERSION_NOT_ACTIVE",
@@ -954,3 +1103,6 @@ mod visual_quality_tests;
 
 #[cfg(test)]
 mod multifile_tests;
+
+#[cfg(test)]
+mod local_plan_tests;

@@ -2,29 +2,37 @@
 
 Lo studio conserva lavoro e versioni nel profilo locale. Il progetto sorgente resta intatto durante ricerca, scelta, verifica e ripristino della copia di lavoro. Per una prova usare una cartella dedicata e un profilo separato. Non importare materiale riservato in una prova destinata a uscire dal dispositivo.
 
+**Per consegnare un sito senza il progetto originale:** la [guida alla copia autonoma](studio-bundle-export.md) distingue l’apertura del sito dal ripristino della sessione. In questa versione l’esportazione è disponibile solo nella CLI Linux, non nella galleria né nella CLI Windows/macOS.
+
 ## Preparare la copia di sviluppo
 
-Dalla radice di questo repository, con Rust, Node 26 e PowerShell 7. Per la prima preparazione servono i pacchetti delle dipendenze in cache o l'accesso ai relativi registri. La distribuzione della vecchia beta non contiene i nuovi worker.
+Per **provare dai sorgenti** la revisione scelta su Windows x64 (non il vecchio ZIP portatile), usa una nuova copia locale della revisione e un progetto fittizio. Non usare il checkout o il profilo che contengono il tuo lavoro, directory collegate (junction) o una copia in uso da altri processi. Servono PowerShell 7, Node 26 x64 con npm, Rustup con il toolchain MSVC x64 esatto indicato in [`rust-toolchain.toml`](../rust-toolchain.toml), strumenti di compilazione C++ x64 e Windows SDK per il linker, e un browser **grafico** Chrome o Edge già installato. Questa procedura non installa i prerequisiti, non avvia modelli e non certifica la compatibilità Windows.
+
+Da PowerShell, nella radice di quella copia (per cambiare directory usa `Set-Location -LiteralPath 'C:\Prove\Studio Caffè'` sostituendo l’esempio con il tuo percorso):
 
 ```powershell
-$env:DESIGN_HARNESS_RESOURCES = (Get-Location).Path
-$env:DESIGN_HARNESS_HOME = Join-Path $env:LOCALAPPDATA 'DesignHarness/studio-dev'
-$env:CARGO_TARGET_DIR = Join-Path $env:LOCALAPPDATA 'DesignHarness/harness-build'
-$env:DESIGN_HARNESS_BIN = Join-Path $env:CARGO_TARGET_DIR 'debug/design-harness.exe'
+npm.cmd --prefix apps/desktop run studio:prova-windows
+```
+
+Il comando chiede a Cargo e a npm di usare le cache esistenti. Solo se vuoi consentire il recupero delle **dipendenze dai registri** per una prima compilazione, usa invece `npm.cmd --prefix apps/desktop run studio:prova-windows -- --consenti-registri`. Il download dei browser o dei modelli non fa parte di questo passaggio. Le opzioni offline dei gestori non sono un isolamento di rete del sistema. Non modificare le protezioni di Windows.
+
+La prima riga della prova indica una nuova cartella sotto `%LOCALAPPDATA%`. Eseguibile, intermedi di compilazione e profilo le appartengono; le dipendenze JS e il worker compilato sono nella nuova copia sorgente. La procedura rifiuta una copia con dipendenze o worker compilati già presenti; non li cancella. Un errore interrompe la sequenza: non aprire un vecchio EXE per aggirarlo. Conserva il messaggio della fase fallita e le cartelle. Solo dopo il successo di **tutte** le fasi si apre la finestra.
+
+Se la prima finestra si chiude normalmente e il profilo esiste, la procedura scrive una ricevuta di versione 2 in `prova-riuscita.json`. Per riaprire **la stessa prova senza ricompilare**, torna nella medesima radice sorgente e indica la cartella assoluta stampata al primo avvio. Il comando controlla che copia sorgente, cartella di prova e profilo siano ancora quelli registrati e che l'eseguibile abbia gli stessi byte. Non scarica dipendenze, non crea un progetto e non riprende automaticamente una lavorazione.
+
+```powershell
+$prova = Read-Host 'Percorso della cartella della prova riuscita (senza virgolette)'
+npm.cmd --prefix apps/desktop run studio:prova-windows -- --riapri-prova "$prova"
+# Per inviare JSON dalle pipeline PowerShell degli esempi successivi:
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = $OutputEncoding
-cargo build --locked
-npm --prefix apps/desktop ci --ignore-scripts --no-audit --no-fund
-npm --prefix workers/boards ci --ignore-scripts --no-audit --no-fund
-npm --prefix workers/browser ci --ignore-scripts --no-audit --no-fund
-npm --prefix workers/browser run build
 ```
 
-Per le prove del frontend occorre la versione di Chromium richiesta da Playwright nel [lockfile](../workers/browser/package-lock.json). Il comando `npm --prefix workers/browser run setup:browser` la scarica se manca. Su Windows la prova locale usa `DESIGN_HARNESS_CHROMIUM` con il percorso assoluto di `chrome-headless-shell.exe` della revisione 1255. Per la finestra usare un browser grafico come descritto nella [guida desktop](../apps/desktop/README.md).
+La ricevuta di versione 1 non contiene l'impronta e non permette una riapertura verificata. Conservala insieme al profilo; lo strumento non cancella o aggiorna le vecchie prove, non sostituisce il programma e non apre una copia diversa. Se il controllo non passa, usa una nuova copia sorgente verificata per una nuova prova; non prendere un EXE da un'altra compilazione. Il controllo riguarda l'eseguibile e l'identità delle cartelle, non verifica i contenuti del profilo, il codice JavaScript, il worker o il commit. Usa la stessa copia sorgente non modificata. L'impronta non è una firma o una prova di compatibilità Windows.
 
-```powershell
-& $env:DESIGN_HARNESS_BIN desktop
-```
+Il comando di riapertura imposta le variabili solo per la finestra che avvia. Gli esempi CLI più avanti presuppongono che l'operatore abbia già configurato esplicitamente `DESIGN_HARNESS_BIN`, `DESIGN_HARNESS_RESOURCES` e `DESIGN_HARNESS_HOME` per un binario verificato e un profilo di prova separato.
+
+Il browser grafico della [finestra](../apps/desktop/README.md) non è quello delle verifiche. Per le prove frontend occorre il Chromium richiesto da Playwright nel [lockfile](../workers/browser/package-lock.json): `npm.cmd --prefix workers/browser run setup:browser` ne richiede esplicitamente il download se manca. Su Windows la prova locale usa `DESIGN_HARNESS_CHROMIUM` con il percorso assoluto di `chrome-headless-shell.exe` della revisione 1255.
 
 ## Dalla richiesta alla prima tavola
 
@@ -147,11 +155,11 @@ La [suite multiprocesso](../tests/studio.mjs) contiene le richieste complete. Le
 |---|---|
 | Confronto | `picture`, `favorite`, `note`, `reject_all`. Il rifiuto archivia le proposte e riapre la ricerca con la motivazione. Il piano di verifica non si trasferisce alla nuova serie: prima di svilupparla registra un nuovo piano. Le prove e i piani già associati alle vecchie versioni restano nello storico. |
 | Finalista | `extend` aggiunge le viste `mobile`, `interior` e `interaction` alla vista `desktop`. `choose` richiede una finalista completa e almeno due direzioni, salvo mockup approvato. |
-| Sviluppo | `handoff` prepara solo la scelta attiva. `plan` registra le azioni e le aspettative. `implement` accetta un singolo HTML con risorse locali autorizzate e avvia la verifica su una copia privata. |
+| Sviluppo | `handoff` prepara solo la scelta attiva. `plan` registra le azioni e le aspettative. `implement` accetta HTML e, facoltativamente, un foglio di stile separato (`styles`), con risorse locali autorizzate e avvia la verifica su una copia privata. |
 | Correzione | `capture` recupera i pixel. `diagnose` lega problema, effetto e relazione da preservare all'impronta di una cattura. La nuova implementazione indica il genitore. `compare` affianca lo stesso stato e formato. |
 | Recupero | `restore` riattiva una copia privata. `recheck` ripete una verifica incompleta sulla stessa versione conservando gli identificativi precedenti. |
 
-Un controllo tecnico superato riguarda il percorso provato. Qualità professionale e preferenza dell'utente restano da accertare. La CLI automatica dei fornitori su Windows resta disattivata. Il lavoro in corso non abilita la consegna multifile, l'installazione di skill o la pubblicazione.
+Un controllo tecnico superato riguarda il percorso provato. Qualità professionale e preferenza dell'utente restano da accertare. La CLI automatica dei fornitori su Windows resta disattivata. L’export CLI Linux consegna solo i file statici ammessi dal contratto della copia autonoma. Non è un’esportazione generica di qualunque progetto e non installa skill né pubblica il sito.
 
 ## Fascicolo locale di continuità
 
@@ -166,7 +174,9 @@ Per isolare il passo già raggiunto di una versione attiva, nello stesso comando
 
 ## Delega locale per un confronto tecnico
 
-La scelta nella galleria resta manuale. Un preferito, un giudizio di differenza, il silenzio o un'analisi del modello non sono un'autorizzazione. È possibile confermare esplicitamente **Delega** per la serie corrente e per due bozze statiche locali già disponibili. Questa opzione stretta non è attualmente un controllo della finestra: usa la CLI `studio`, non il bridge o un provider. Non modifica le impostazioni del progetto. Le altre modalità menzionate nel passaggio di consegne non vengono desunte dal profilo, dal provider o dall'autonomia del modello.
+Le modalità di scelta sono due. **Manuale** è quella predefinita: l'utente conferma la direzione da sviluppare. Il parere locale si chiede esplicitamente; non è una modalità a parte e non sceglie né avvia lo sviluppo. Un preferito, un giudizio di differenza, il silenzio e il parere del modello non sono autorizzazioni.
+
+**Delega** richiede una conferma per il singolo incarico, legata alla revisione e alla serie correnti e a due bozze statiche locali già disponibili. Solo prove tecniche sufficienti e una scelta univoca permettono di selezionare la direzione e avviare il lavoro sulla sua copia privata isolata. La procedura avvia la verifica di quella bozza esistente, non una generazione. In caso di parità, dubbio o prove insufficienti, non sceglie e rimanda alla decisione dell'utente. Oggi Delega si avvia solo dalla CLI `studio`, non dalla finestra, dal bridge o da un provider. La finestra può rileggere l'esito e offrire il parere su richiesta, ma non avvia questo percorso. La procedura non qualifica l'uso in finestra. Non cambia le impostazioni del progetto e non autorizza invii, costi, modifiche al progetto originale, applicazione o pubblicazione.
 
 1. Conserva due tavole della serie con tutte le quattro viste, aperture realmente diverse ma alle stesse dimensioni, differenza annotata dall'operatore in `contrast`, e un piano `plan` concordato. Prepara due bozze statiche locali con `index.html` ed eventualmente `styles.css`, senza script attivi; questo percorso non cerca file fuori ambito e non avvia agenti. Contratti di scope/tempo personalizzati, confronti professionali richiesti e continuità non gestita qui chiedono ritorno alla scelta manuale: il controllo non deve ignorare quei requisiti. Con `--no-network` la Delega non si arma: l’isolamento di rete a livello di sistema non è attestato dalla sola anteprima locale.
 2. Invia `arm_delegation` con la revisione Studio, `confirm:true` e `drafts`, due oggetti `{board_id,html_sha256,styles_sha256}` (`styles_sha256` omissibile se non c'è CSS). Il consenso è per la revisione/serie e queste precise bozze; una modifica al piano, un rifiuto, `revoke_delegation` con la revisione corrente o una scelta manuale lo inficiano. Non crea un run né sceglie una finalista.

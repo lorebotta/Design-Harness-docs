@@ -31,7 +31,7 @@ async function board(id,title,tone,complete){
  return {id,title,frames,concept:'Il margine mostra le proporzioni della stampa.',preserve:'La scala',behavior:'Scegliere il formato',notes:[],favorite:false};
 }
 const boards=[await board('one','Margini','#376057',true),await board('two','Ritmo','#a45738',false),await board('three','Scala','#45566e',true)];
-const studio={revision:1,brief:'Confrontare poster di diversi formati.',state:'gallery',boards,studies:[],chosen:null,round:1,history:[]};
+const studio={project_id:'p',session_id:'s',revision:1,brief:'Confrontare poster di diversi formati.',state:'gallery',boards,studies:[],chosen:null,round:1,history:[]};
 const contrast=(a,b)=>({first:boards[a].id,second:boards[b].id,first_sha256:boards[a].frames.desktop.sha256,second_sha256:boards[b].frames.desktop.sha256});
 studio.direction_groups=[['one','two','three']];
 studio.contrasts=[
@@ -81,7 +81,7 @@ const bridge=await startBridge({invoke:async({v,id,op,input})=>{
  }
  if(op==='message.send'){
   online.push(input);
-  workspace.studio={revision:1,brief:input.text,state:'research',boards:[],studies:[],round:1,required_materials:input.required_materials,missing_materials:[...input.required_materials],surveys:[]};
+  workspace.studio={project_id:input.project_id,session_id:input.session_id,view:'gallery',revision:1,brief:input.text,state:'research',boards:[],studies:[],round:1,required_materials:input.required_materials,missing_materials:[...input.required_materials],surveys:[]};
   return ok(workspace.studio);
  }
  if(op==='library'){
@@ -216,6 +216,12 @@ try{
  await page.getByText(/La tavola desktop e i materiali/).waitFor();
  await button('Annulla').click();
  assert.equal(local.length,0);
+ assert.equal(await button('Valuta la coppia').count(),0,'mobile inspection is not the bound desktop opinion');
+ await page.getByText('Parere dell’agente',{exact:true}).click();
+ await page.getByText('Il parere riguarda soltanto le due tavole desktop.').waitFor();
+ await button('Apri le tavole desktop').click();
+ await page.getByAltText('Margini · Desktop',{exact:true}).waitFor();
+ await page.getByAltText('Ritmo · Desktop',{exact:true}).waitFor();
  await button('Valuta la coppia').click();
  const verdict=page.getByLabel('Come vedi le due tavole?');
  assert.equal(await verdict.inputValue(),'');

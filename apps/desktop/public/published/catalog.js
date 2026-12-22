@@ -4,7 +4,8 @@ export const categories=Object.freeze({
   editorial:'Cultura e riviste',
   creativeTool:'Ambienti creativi',
   portfolio:'Portfolio',
-  audiovisual:'Film e TV'
+  audiovisual:'Film e TV',
+  appointments:'Disponibilità e appuntamenti'
 });
 
 const cc0='https://creativecommons.org/publicdomain/zero/1.0/';
@@ -152,6 +153,28 @@ export const captures=Object.freeze([
     height:900,
     bytes:663718,
     sha256:"ba69c466075d6cf3cef911e747f4f18758a2a11b741cba669260555b18c4ad9b"
+  },
+  {
+    "id": "odoo-tennis-resource-slot",
+    "category": "appointments",
+    "file": "odoo-tennis-resource-slot.png",
+    "title": "Odoo Appointments",
+    "state": "Scelta di data e orario · esempio di campo da tennis nel manuale 19.0",
+    "author": "Odoo S.A. e collaboratori della documentazione",
+    "credit": "Odoo S.A. e collaboratori della documentazione, manuale Appointments 19.0; contributo della schermata jero-odoo. Esempio del produttore, nessuna affiliazione.",
+    "alt": "Nel calendario di aprile 2025 è evidenziato il giorno 7. A destra compare un unico orario, 4:00 PM; sotto è visibile il fuso America/New_York.",
+    "observation": "Prima dei dettagli, il calendario affianca l’orario offerto al giorno selezionato. Il percorso in alto distingue la scelta corrente dal passaggio finale: una disponibilità non è una prenotazione confermata.",
+    "limits": "Il campo da tennis è lo scenario del manuale, non un club identificato. La cattura non mostra incasso, conferma effettiva, posti rimasti, turni dello staff, uso da tastiera o resa mobile. Non prova qualità estetica superiore.",
+    "published": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/content/applications/productivity/appointments.rst",
+    "source": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/content/applications/productivity/appointments/pre-booking-example.png",
+    "policy": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/LICENSE",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "treatment": "PNG originale della documentazione, byte per byte; nessun ritaglio, ridisegno o ridimensionamento del file. La cattura conserva la licenza della documentazione.",
+    "width": 768,
+    "height": 544,
+    "bytes": 24629,
+    "sha256": "4cb9761fa1d3504e731afdb7f7bacb0bbc980915ab1073d0a3ccde36ab377197"
   }
 ].map(Object.freeze));
 

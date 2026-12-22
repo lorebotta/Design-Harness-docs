@@ -130,11 +130,13 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
             put(&p.meta()?.join("settings.json"), &s)?;
             Ok(json!({}))
         }
-        "studio" => studio::dispatch(
-            &project(id(i, "project_id")?)?,
-            id(i, "session_id")?,
-            &i["command"],
-        ),
+        "studio" => dispatch_studio(i, studio::BUNDLE_EXPORT_SUPPORTED, |command| {
+            studio::dispatch(
+                &project(id(i, "project_id")?)?,
+                id(i, "session_id")?,
+                command,
+            )
+        }),
         "library" => library::dispatch(&project(id(i, "project_id")?)?, &i["command"]),
         "client_memory.manage" => client_memory::manage(id(i, "project_id")?, &i["command"]),
         "message.send" | "pr1.message" => {
@@ -252,8 +254,8 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
                 if reason.len() > 2048 {
                     return fail("REASON_TOO_LONG");
                 }
-                // Reject the proposals actually on screen. This is a new request,
-                // never a retry of the previous model's permissions or credentials.
+                // V1 identifies the latest eligible run; the request contains no offer revision.
+                // This new request never inherits provider permissions or credentials.
                 let prev = runs.last().ok_or("NO_DIRECTIONS_TO_REJECT")?;
                 let st = get(&p.job(&prev.id)?.join("progress.json")).unwrap_or(Value::Null);
                 if !can_reject(prev.mode, prev.state, &st) {
@@ -272,8 +274,17 @@ fn dispatch(op: &str, i: &Value) -> R<Value> {
                     prev.config["brief"].as_str().unwrap_or("")
                 );
                 let mode = prev.mode;
-                drop(s);
-                return start(&p, sid, &msg, mode, true, Some(&conf));
+                // Keep the Store used for the eligibility and artifact checks. Reopening it
+                // would let another writer replace the latest run before this start.
+                return start_with_custody(
+                    &p,
+                    sid,
+                    &msg,
+                    mode,
+                    true,
+                    Some(&conf),
+                    Some((s, &prev.id)),
+                );
             }
             let cid = if op == "history.restore" {
                 id(i, "revision_id")?
@@ -623,10 +634,25 @@ pub(super) fn start(
     background: bool,
     extra: Option<&Value>,
 ) -> R<Value> {
+    start_with_custody(p, sid, brief, mode, background, extra, None)
+}
+
+fn start_with_custody(
+    p: &Project,
+    sid: &str,
+    brief: &str,
+    mode: Mode,
+    background: bool,
+    extra: Option<&Value>,
+    rejection: Option<(Store, &str)>,
+) -> R<Value> {
     if brief.trim().is_empty() || brief.len() > 16000 {
         return fail("INVALID_BRIEF");
     }
-    let mut s = p.store()?;
+    let (mut s, rejected) = match rejection {
+        Some((store, run)) => (store, Some(run)),
+        None => (p.store()?, None),
+    };
     if matches!(mode, Mode::Create | Mode::Redesign) && s.studio(sid)?.is_some() {
         return fail("STUDIO_COMMAND_REQUIRED");
     }
@@ -640,18 +666,26 @@ pub(super) fn start(
         }
     }
     let profile = config["profile"].as_str().unwrap_or("studio").parse()?;
-    s.append_message(sid, "user", brief)?;
-    let last = s.messages(sid)?;
-    let context: Vec<_> = last
-        .iter()
-        .rev()
-        .take(6)
-        .map(|m| json!({"role":m.role,"text":m.text.chars().take(800).collect::<String>()}))
-        .collect();
-    config["review_salt"] = json!(uuid::Uuid::new_v4().simple().to_string());
-    config["brief"] = json!(brief);
-    config["dialogue"] = json!(context.into_iter().rev().collect::<Vec<_>>());
-    let run = s.create_run(sid, mode, profile, &digest(brief.as_bytes()), &config)?;
+    let review_salt = uuid::Uuid::new_v4().simple().to_string();
+    let complete_config = |last: Vec<design_harness_store::Message>| {
+        let context: Vec<_> = last
+            .iter()
+            .rev()
+            .take(6)
+            .map(|m| json!({"role":m.role,"text":m.text.chars().take(800).collect::<String>()}))
+            .collect();
+        config["review_salt"] = json!(review_salt);
+        config["brief"] = json!(brief);
+        config["dialogue"] = json!(context.into_iter().rev().collect::<Vec<_>>());
+        config
+    };
+    let run = if let Some(prev) = rejected {
+        s.create_rejection_run(sid, prev, brief, mode, profile, complete_config)?
+    } else {
+        s.append_message(sid, "user", brief)?;
+        let config = complete_config(s.messages(sid)?);
+        s.create_run(sid, mode, profile, &digest(brief.as_bytes()), &config)?
+    };
     drop(s);
     if background {
         let cmd = std::env::current_exe()?;
@@ -793,6 +827,120 @@ pub(super) fn purge(p: &Project, rid: &str) -> R<Value> {
         Err(e) => return Err(e.into()),
     };
     Ok(v)
+}
+
+// Do not look up a project or run Studio recovery for an export this OS cannot perform.
+fn dispatch_studio(
+    input: &Value,
+    bundle_export_supported: bool,
+    next: impl FnOnce(&Value) -> R<Value>,
+) -> R<Value> {
+    let command = &input["command"];
+    studio::preflight_bundle_export(command, bundle_export_supported, || {
+        id(input, "project_id")?;
+        id(input, "session_id")?;
+        Ok(())
+    })?;
+    next(command)
+}
+
+#[cfg(test)]
+mod studio_bundle_preflight_tests {
+    use super::*;
+
+    fn export() -> Value {
+        json!({"project_id":"a12-project", "session_id":"a12-session", "command":{
+            "action":"export_bundle", "revision":7, "run_id":"a12-run",
+            "path":"unused-synthetic-destination", "confirm":true
+        }})
+    }
+
+    fn must_not_open(_: &Value) -> R<Value> {
+        panic!("the unsupported command reached project lookup")
+    }
+
+    #[test]
+    fn supported_export_and_other_commands_use_the_existing_dispatch() {
+        let input = export();
+        let get = json!({"command":{"action":"get"}});
+        let restore = json!({"command":{"action":"restore","revision":7,"run_id":"a12-run","reason":"Own fixture"}});
+        let malformed =
+            json!({"command":{"action":"implement","revision":7,"board_id":"a12-board"}});
+        for (request, export_supported) in [
+            (&input, true),
+            (&get, true),
+            (&get, false),
+            (&restore, false),
+            (&malformed, true),
+        ] {
+            let reply = dispatch_studio(request, export_supported, |command| {
+                assert_eq!(command, &request["command"]);
+                Ok(json!({"dispatched":true}))
+            })
+            .unwrap();
+            assert_eq!(reply, json!({"dispatched":true}));
+        }
+    }
+
+    #[test]
+    fn unsupported_export_stops_before_project_lookup() {
+        assert_eq!(
+            dispatch_studio(&export(), false, must_not_open)
+                .unwrap_err()
+                .to_string(),
+            "STUDIO_EXPORT_PLATFORM_NOT_QUALIFIED"
+        );
+    }
+
+    #[test]
+    fn malformed_studio_command_on_unsupported_platform_does_not_open_project() {
+        let malformed =
+            json!({"command":{"action":"implement","revision":7,"board_id":"a12-board"}});
+        let err = dispatch_studio(&malformed, false, must_not_open)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("missing field `html`"), "{err}");
+    }
+
+    #[test]
+    fn unsupported_export_checks_ids_schema_and_confirmation_without_project_lookup() {
+        let mut input = export();
+        input["project_id"] = json!(false);
+        assert_eq!(
+            dispatch_studio(&input, false, must_not_open)
+                .unwrap_err()
+                .to_string(),
+            "INVALID_project_id"
+        );
+
+        let mut input = export();
+        input["command"]["confirm"] = json!(false);
+        assert_eq!(
+            dispatch_studio(&input, false, must_not_open)
+                .unwrap_err()
+                .to_string(),
+            "STUDIO_EXPORT_CONFIRM_REQUIRED"
+        );
+
+        for (field, invalid, expected) in [
+            ("confirm", json!("true"), "invalid type"),
+            ("path", json!(7), "invalid type"),
+            ("extra", json!(true), "unknown field"),
+        ] {
+            let mut input = export();
+            input["command"][field] = invalid;
+            let err = dispatch_studio(&input, false, must_not_open)
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains(expected), "{err}");
+        }
+        let mut input = export();
+        input["command"].as_object_mut().unwrap().remove("confirm");
+        let err = dispatch_studio(&input, false, must_not_open)
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("missing field `confirm`"), "{err}");
+    }
 }
 
 #[cfg(test)]

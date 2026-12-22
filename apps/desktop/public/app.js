@@ -1,6 +1,9 @@
+import {projectProviderFields} from './provider-settings.js';
+import {readLibraryForDetail} from './library.js';
 import {createClientMemory} from './client-memory.js';
 import {writeClipboard} from './clipboard.js';
-import {createGallery,explorationError} from './gallery.js';
+import {localPlanReadback} from './studio-plan.js';
+import {createGallery,explorationError,StudioProposalCallLimit} from './gallery.js';
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 function el(tag,cls='',str=''){const e=document.createElement(tag);if(cls)e.className=cls;if(str)e.textContent=String(str);return e}
 function btn(label,fn,cls='secondary'){const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b}
@@ -13,7 +16,11 @@ let model={},p=null,s=null,tab='preview',device='desktop',previewMode='static',t
 const observers=new Set(),pendingWithdrawals=new Set();
 const sizes={phone:[390,844],tablet:[768,1024],desktop:[1440,900]};
 const paneBySession=new Map(), tabBySession=new Map();
-const gallery=createGallery($('#directions'),{el,btn,show,field,action,sessionDialog,siteDialog,toast});
+const gallery=createGallery($('#directions'),{el,btn,show,field,action,sessionDialog,siteDialog,toast,draftPair:async input=>{
+ const id=crypto.randomUUID(),r=await post('/rpc',{v:1,id,op:'studio.local_drafts',input});
+ if(r.v!==1||r.id!==id||r.ok!==true||Object.hasOwn(r,'error')||!r.output)throw Error();
+ return r.output;
+}});
 $('#library-open').onclick=()=>{
  closeRail();
  if($('#library-open').hasAttribute('aria-current'))$('#directions').focus();
@@ -27,7 +34,10 @@ function choosePane(which,explicit=true){
  for(const b of $$('.mobile-switch button'))b.setAttribute('aria-pressed',String((b.dataset.pane==='work')===work));
  if(explicit)paneBySession.set(chatKey(),work?'work':'chat');
 }
-const drafts=new Map(),previews=new Map(),chatKey=()=>JSON.stringify([p,s]);
+const drafts=new Map(),briefEdits=new Map(),awaitingStudio=new Map(),previews=new Map(),chatKey=()=>JSON.stringify([p,s]);
+// An explicit navigation supersedes only automatic opening from an earlier create.
+let workspaceNavigation=Symbol();
+const pendingLocalPlans=new Map();
 function toast(text){const e=$('#toast');e.textContent=text;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,3200)}
 function fatal(text){const detail=$('#fatal-text'),status=$('#engine-status');if(detail.textContent!==text)detail.textContent=text;$('#fatal').hidden=false;$('#engine-dot').className='dot bad';if(status.textContent!=='Non collegato')status.textContent='Non collegato';status.removeAttribute('title')}
 function clearFatal(){$('#fatal').hidden=true;$('#engine-dot').className='dot ok';if($('#engine-status').textContent!=='Studio connesso')$('#engine-status').textContent='Studio connesso';$('#engine-status').title='Lo studio è collegato al servizio su questo dispositivo. Il provider della sessione è nelle impostazioni.'}
@@ -50,21 +60,81 @@ const siteErrors={
  INVALID_MATERIAL:'Verifica identificativo, descrizione del soggetto e permesso d’uso.',
  REQUIRED_MATERIALS_LOCKED:'Dopo il primo studio o la prima tavola non puoi aggiungere materiali obbligatori.'
 };
-async function post(path,data){
- const r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
- let result;try{result=await r.json()}catch{throw Error('Il servizio locale non ha risposto correttamente.')}
+async function post(path,data,planReadback=false){
+ const revoking=data.op==='studio.delegation.revoke';
+ const planning=data.op==='studio.plan.create';
+ const unknownRevoke='Revoca non confermata. Aggiorna la galleria per controllare, senza ripetere la richiesta.';
+ const unknownPlan='Salvataggio non confermato. Aggiorna lo studio senza reinviare.';
+ let r;try{r=await fetch(path,{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(data),cache:'no-store'});}
+ catch(e){if(revoking)throw Error(unknownRevoke);if(planning)throw Error(unknownPlan);throw e;}
+ let result;try{result=await r.json();}catch{throw Error(revoking?unknownRevoke:planning?unknownPlan:'Il servizio locale non ha risposto correttamente.');}
+ if(revoking){
+  const stale=r.status===503&&result?.ok===false&&result?.error?.code==='WINDOW_GRANT_STALE';
+  if(stale)throw Error('Autorizzazione cambiata. Aggiorna la galleria prima di confermare.');
+  if(!r.ok||r.status!==200||result?.v!==1||result.id!==data.id||result.ok!==true||Object.hasOwn(result,'error')||
+     result.output?.revoked!==true||Object.keys(result.output).length!==1)
+   throw Error(unknownRevoke);
+ }
+ if(planning){
+  if(r.status===409&&result?.ok===false&&result?.error?.code==='LOCAL_PLAN_CHANGED')
+   throw Error('La direzione, lo studio o il piano è cambiato. Aggiorna prima di riprovare.');
+  if(!r.ok||r.status!==200||result?.v!==1||result.id!==data.id||result.ok!==true||Object.hasOwn(result,'error')||
+     result.output?.step_count!==data.input?.steps?.length||Object.keys(result.output??{}).length!==1)
+   throw Error(unknownPlan);
+ }
+ if(planReadback&&(path!=='/rpc'||data.op!=='workspace.get'||!r.ok||r.status!==200||
+    result?.v!==1||result.id!==data.id||result.ok!==true||Object.hasOwn(result,'error')||
+    !result.output||typeof result.output!=='object'||Array.isArray(result.output)))
+  throw Error('Lettura del piano non verificabile. Non reinviare.');
+ const memoryAction=data.op==='client_memory.manage'?data.input?.command?.action:null;
+ const memoryDelete=memoryAction==='delete',memoryList=memoryAction==='list';
+ if(memoryDelete||memoryList){
+  // Match a destructive ACK and its independent list readback to their own requests.
+  if(path!=='/rpc'||!r.ok||r.status!==200||data.v!==1||typeof data.id!=='string'||result?.v!==1||result.id!==data.id||
+     (result.ok!==true&&result.ok!==false)||Object.hasOwn(result,result.ok?'error':'output'))
+   throw Error(memoryDelete?'Esito dell’eliminazione non verificabile.':'Lettura dell’elenco non verificabile.');
+  if(memoryDelete&&!result.ok){
+   const code=result.error?.code;
+   const deletionRefused=['PROJECT_BUSY','UNKNOWN_PROJECT','INVALID_MEMORY_COMMAND','INVALID_MEMORY_PROFILE_ID',
+    'INVALID_MEMORY_REVISION','CONFIRM_REQUIRED','STALE_MEMORY_REVISION','MEMORY_PROFILE_UNAVAILABLE'].includes(code);
+   throw Object.assign(Error('Esito dell’eliminazione non confermato.'),{code:deletionRefused?code:undefined,deletionRefused});
+  }
+ }
+ const memoryCreate=data.op==='client_memory.manage'&&data.input?.command?.action==='create';
+ // Only an attested reply for this request can allow another creation in its editor.
+ if(memoryCreate&&(!r.ok||r.status!==200||data.v!==1||typeof data.id!=='string'||result?.v!==1||result.id!==data.id||
+   (result.ok!==true&&result.ok!==false)||Object.hasOwn(result,result.ok?'error':'output')))
+  throw Error('Esito della creazione non verificabile.');
  if(!r.ok||result.ok!==true){
   const {code,detail,message}=result.error||{};
-  if(data.op==='client_memory.manage')throw Object.assign(Error('Operazione sulla memoria locale non riuscita.'),{code});
+  const command=data.op==='studio'?data.input?.command:null;
+  // Only a correlated error envelope from the engine (HTTP 200) can prove
+  // this ordinary request was refused before creating a run.
+  if(path==='/rpc'&&r.ok&&r.status===200&&data.v===1&&typeof data.id==='string'&&
+     result.v===1&&result.id===data.id&&result.ok===false&&!Object.hasOwn(result,'output')&&code==='CALL_LIMIT'&&
+     command?.action==='explore'&&[undefined,'compact','qwen3_vl'].includes(command.engine)&&
+     Number.isSafeInteger(command.max_studies)&&command.max_studies>=1&&command.max_studies<=5&&
+     command.max_calls===command.max_studies+1&&Object.keys(command).every(k=>
+      ['action','revision','engine','max_studies','max_calls','max_seconds','max_new_tokens'].includes(k))){
+   throw new StudioProposalCallLimit();
+  }
+  if(data.op==='client_memory.manage'){
+   const creationRefused=memoryCreate&&['INVALID_MEMORY_PREFERENCES','MEMORY_PROFILE_LIMIT','PROJECT_BUSY','UNKNOWN_PROJECT'].includes(code);
+   throw Object.assign(Error('Operazione sulla memoria locale non riuscita.'),{code,creationRefused});
+  }
   if(data.input?.command?.action==='explore'||['EXPLORATION_INACTIVE','EXPLORATION_RUNNING','EXPLORATION_LEASE_UNAVAILABLE','EXPLORATION_WORKER_UNCONFIRMED'].includes(code)){
    const detail=explorationError(code);
    if(detail)throw Error(detail);
   }
   if(Object.hasOwn(siteErrors,code))throw Object.assign(Error(siteErrors[code]),{code});
   // The text field counts UTF-16 units; Rust validates the submitted UTF-8 bytes.
-  if(data.op==='message.send'&&code==='INVALID_text'&&typeof data.input?.text==='string'&&
-     new TextEncoder().encode(data.input.text).byteLength>16384){
-   throw Object.assign(Error('Il brief è troppo lungo. Accorcialo e riprova.'),{code});
+  if(data.op==='message.send'){
+   if(code==='INVALID_text'&&typeof data.input?.text==='string'&&new TextEncoder().encode(data.input.text).byteLength>16384)
+    throw Object.assign(Error('Il brief è troppo lungo. Accorcialo e riprova.'),{code});
+   if(code==='INVALID_text'||code==='INVALID_BRIEF')
+    throw Object.assign(Error('Controlla il brief e riprova.'),{code});
+   if(code==='STUDIO_ALREADY_OPEN')
+    throw Object.assign(Error('Lo studio è già aperto per questa sessione. Aggiorna la vista.'),{code});
   }
   const error=detail||message||'Operazione non riuscita.';
   if(code==='PROJECT_BUSY')throw Object.assign(Error('Il progetto è occupato. Riprova tra poco.'),{code});
@@ -90,17 +160,34 @@ async function rpc(op,input={}){
  }
 }
 const context=()=>({...p&&{project_id:p},...s&&{session_id:s}});
-async function refresh(force=false){
- const old=epoch, req={...context()};const v=await rpc('workspace.get',req);
- if(old!==epoch)return;
- if(!v || !Array.isArray(v.projects)||!Array.isArray(v.sessions))throw Error('Il motore non ha restituito lo spazio di lavoro previsto.');
- clearFatal();
+const composerEditable=()=>!!p&&!!s&&model.project_id===p&&model.session_id===s&&!model.studio;
+const composerReady=()=>composerEditable()&&!awaitingStudio.has(chatKey());
+async function refresh(force=false,expectedScope=null,planCheck=null){
+ const old=epoch,req={...context()},readKey=chatKey(),observedAck=awaitingStudio.get(readKey);
+ let v;
+ if(planCheck){
+  try{v=(await post('/rpc',{v:1,id:crypto.randomUUID(),op:'workspace.get',input:req},true)).output;}
+  catch{if(old!==epoch||!planCheck.current())return;throw Error('Lettura del piano non verificabile. Non reinviare.');}
+ }else v=await rpc('workspace.get',req);
+ if(old!==epoch||planCheck&&!planCheck.current())return;
+ if(!v || !Array.isArray(v.projects)||!Array.isArray(v.sessions)||
+    expectedScope&&(v.project_id!==expectedScope.project_id||v.session_id!==expectedScope.session_id))
+  throw Error('Il motore non ha restituito lo spazio di lavoro previsto.');
+ const key=JSON.stringify([v.project_id??null,v.session_id??null]);
+ if(planCheck){
+  if(key!==readKey||!localPlanReadback(v.studio,key,planCheck.intent))
+   throw Error('Lo stato del piano non è verificabile per questa direzione. Non reinviare.');
+  pendingLocalPlans.delete(key);
+ }
+ if(observedAck&&key===readKey&&awaitingStudio.get(key)===observedAck&&
+    v.studio?.project_id===v.project_id&&v.studio?.session_id===v.session_id)awaitingStudio.delete(key);
+ if(!awaitingStudio.has(key))clearFatal();
  const snapshot=JSON.stringify(v);if(!force&&snapshot===fingerprint)return;
  const previous=chatKey();const previousText=$('#brief').value;
  if(model.run?.id!==v.run?.id||model.preview_id!==v.preview_id)selectedPreview=null;
  p=v.project_id??null;s=v.session_id??null;model=v;fingerprint=snapshot;
  if(chatKey()!==previous){drafts.set(previous,previousText);$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();}
- render();
+ render();guardRejectDialog();
  if(modal?.purgeScopeIsCurrent&&!modal.submitting&&!modal.purgeScopeIsCurrent()){
   dismiss();toast(purgeChangedMessage());
  }
@@ -108,24 +195,60 @@ async function refresh(force=false){
 async function load(force=false){try{if(!tokenReady){const t=location.hash.slice(1);if(t){history.replaceState(null,'','/');await post('/session',{ticket:t});}tokenReady=true;}await refresh(force);}catch(e){fatal(e.message)}}
 async function mutate(op,data,okText){
  if(busy)throw Error('Attendi il completamento dell’operazione in corso.');
+ const createsWorkspace=op==='project.create'||op==='session.create',navigation=workspaceNavigation;
+ // A confirmed choice or restore can finish in its own Studio without moving the person back.
+ const studioChoiceOrRestore=op==='studio'&&['choose','restore'].includes(data.command?.action);
+ const preservesNavigation=createsWorkspace||op==='candidate.reject_all'||studioChoiceOrRestore||op==='studio.delegation.revoke'||op==='studio.plan.create';
+ const mayUpdateView=()=>!preservesNavigation||workspaceNavigation===navigation;
  busy=true;epoch++;gallery.clearLibraryCriterion();syncButtons();let output;
- try{output=await rpc(op,data);if(op==='project.create'){drafts.set(chatKey(),$('#brief').value);s=null;}if(output.project_id!==undefined)p=output.project_id;if(output.session_id!==undefined)s=output.session_id;
-  if(op==='project.create'||op==='session.create'){selectedPreview=null;comparePair=[];$('#brief').value='';}
+ try{
+  output=await rpc(op,data);
+  // The requested operation can complete, but its response must not select
+  // an old context if the person has already moved elsewhere.
+  if(!mayUpdateView())return output;
+  if(op==='project.create'){drafts.set(chatKey(),$('#brief').value);s=null;}
+  if(output.project_id!==undefined)p=output.project_id;
+  if(output.session_id!==undefined)s=output.session_id;
+  if(createsWorkspace){selectedPreview=null;comparePair=[];$('#brief').value='';}
   if(['candidate.select','candidate.reject_all','history.restore'].includes(op))selectedPreview=null;
-  await refresh(true);if(okText)toast(okText);return output;
+  await refresh(true);
+  if(mayUpdateView()){if(okText)toast(okText);if(createsWorkspace)closeRail();}
+  return output;
  }catch(error){if(['version.apply','version.undo','journal.resume'].includes(op))try{await refresh(true);}catch{}throw error;}
  finally{busy=false;syncButtons();}
 }
 async function action(fn){try{await fn()}catch(e){toast(e.message)}}
+async function submitLocalPlan(key,scope,intent){
+ if(busy)throw Error('Attendi il completamento dell’operazione in corso.');
+ if(pendingLocalPlans.has(key))throw Error('Verifica prima lo stato del piano. Non reinviare.');
+ pendingLocalPlans.set(key,{board_id:intent.board_id,round:intent.round,revision:intent.revision});
+ const navigation=workspaceNavigation;
+ try{
+  const result=await mutate('studio.plan.create',{...scope,...intent},'Piano salvato. Nessuna prova avviata.');
+  // Do not lift the barrier of a reopened view from an older navigation.
+  if(workspaceNavigation===navigation)pendingLocalPlans.delete(key);
+  return result;
+ }finally{if(chatKey()===key&&workspaceNavigation===navigation)render();}
+}
+async function inspectLocalPlan(key,scope,intent,navigation){
+ const current=()=>chatKey()===key&&navigation===workspaceNavigation&&pendingLocalPlans.get(key)===intent;
+ if(!intent||busy||!current())return;
+ // An explicit read, not a poll or dialog re-open, can authorize a new gesture.
+ busy=true;epoch++;syncButtons();
+ try{await refresh(true,scope,{intent,current});}
+ catch(error){if(current())throw error;}
+ finally{busy=false;syncButtons();}
+}
 function syncButtons(){
  $('#library-open').hidden=!p;$('#library-open').disabled=busy;
  $('#client-memory-open').hidden=!p;$('#client-memory-open').disabled=busy;
  $('#new-session').disabled=!p||busy;$('#settings-open').disabled=!p||busy;$('#new-project').disabled=busy;
- $('#send').disabled=!p||!s||!!model.studio||busy||!$('#brief').value.trim();$('#brief').disabled=!p||!s||!!model.studio;
- $('#site-brief').disabled=busy||$('#brief').disabled;
- $('#dialog-submit').disabled=busy||!!modal?.submitting;
+ const canCompose=composerReady();
+ $('#send').disabled=!canCompose||busy||!$('#brief').value.trim();$('#brief').disabled=!composerEditable();
+ $('#site-brief').disabled=busy||!canCompose;
+ $('#dialog-submit').disabled=busy||!!modal?.submitting||!!modal?.rejectScope?.invalidated||!!modal?.rejectScope?.sent;
 }
-async function switchContext(pr,se){if(pr===p&&se===s)return;gallery.clearLibraryCriterion();if(pr!==p){clientMemory.setProject(null);clearTimeout(toastTimer);$('#toast').hidden=true;$('#toast').textContent='';}drafts.set(chatKey(),$('#brief').value);p=pr;s=se;$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();epoch++;fingerprint=null;closeRail();await load(true)}
+async function switchContext(pr,se){if(pr===p&&se===s)return;workspaceNavigation=Symbol();gallery.clearLocalDrafts();gallery.clearLibraryCriterion();if(pr!==p){clientMemory.setProject(null);clearTimeout(toastTimer);$('#toast').hidden=true;$('#toast').textContent='';}drafts.set(chatKey(),$('#brief').value);p=pr;s=se;$('#brief').value=drafts.get(chatKey())??'';selectedPreview=null;comparePair=[];previews.clear();epoch++;fingerprint=null;guardRejectDialog();closeRail();await load(true)}
 function currentItem(items,id){return array(items).find(i=>i.id===id)}
 function renderNav(id,items,current,project){
  const nav=$(id),list=array(items),stamp=JSON.stringify([current,list.map(it=>[it.id,it.name||it.title||it.id])]);
@@ -148,6 +271,18 @@ function render(){
  const scope=context();
  gallery.render(key,model.studio,command=>{
   if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la galleria.');
+  if(command.action==='local_plan_create'){
+   const {board_id,round,revision,steps,confirm}=command;
+   if(model.studio?.local_plan_start!==true||board_id!==model.studio.chosen||round!==model.studio.round||revision!==model.studio.revision||confirm!==true)
+    throw Error('La direzione o la serie è cambiata. Aggiorna prima di riprovare.');
+   return submitLocalPlan(key,scope,{board_id,round,revision,steps,confirm:true});
+  }
+  if(command.action==='revoke_window_grant'){
+   if(!scope.project_id||!scope.session_id||command.confirm!==true||command.receipt!==model.studio?.window_revoke_receipt)
+    throw Error('Autorizzazione cambiata. Aggiorna la galleria prima di confermare.');
+   // This is a separate, revocation-only operation; never forward a renderer command to the CLI.
+   return mutate('studio.delegation.revoke',{receipt:command.receipt,confirm:true});
+  }
   if(command.action==='explore'){
    return rpc('studio',{...scope,command}).catch(error=>{
     if(chatKey()===key)throw error;
@@ -162,9 +297,12 @@ function render(){
   }
   if(imageRead(command))return rpc('studio',{...scope,command});
   return mutate('studio',{...scope,command});
- },()=>load(true),async command=>{
-  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la biblioteca.');
+ },()=>load(true),async (command,detailOpen)=>{
   const input={project_id:scope.project_id,command};
+  if(command.action==='list'&&typeof detailOpen==='function'){
+   return readLibraryForDetail(()=>rpc('library',input),key,chatKey,()=>epoch,detailOpen);
+  }
+  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la biblioteca.');
   if(command.action!=='revoke_codex_vision'){
    if(model.studio?.recovery_notice&&!['list','picture'].includes(command.action))
     throw Error('Per ora puoi consultare i riferimenti e revocare la visione per gli invii futuri.');
@@ -191,7 +329,10 @@ function render(){
    }
    throw error;
   }finally{pendingWithdrawals.delete(pending);}
- },()=>!busy&&chatKey()===key&&model.studio?.project_id===scope.project_id&&model.studio?.session_id===scope.session_id);
+ },()=>!busy&&chatKey()===key&&model.studio?.project_id===scope.project_id&&model.studio?.session_id===scope.session_id,
+  (model.studio?.local_plan_start===true||pendingLocalPlans.has(key))?((generation,lock)=>({generation,lock,
+   unresolved:()=>pendingLocalPlans.has(key),current:()=>workspaceNavigation===generation,
+   inspect:()=>inspectLocalPlan(key,scope,lock,generation)}))(workspaceNavigation,pendingLocalPlans.get(key)):null);
  if(model.studio){
   for(const o of observers)o.disconnect();
   observers.clear();view().replaceChildren();view().dataset.render='';
@@ -340,7 +481,8 @@ function renderCompare(){
  const title=el('div','compare-context');title.append(el('h3','',candidates.length>1?'Confronta le direzioni':'Direzione disponibile'),note(needsDirection?
   'Il confronto non ha stabilito una preferenza comune. Salva una direzione per il prossimo messaggio: questo non avvia una verifica né cambia i file.':
   'La preferenza non modifica i file.'));
- intro.append(title);if(model.run?.can_reject===true)intro.append(focusKey(btn('Nessuna di queste proposte',rejectDialog,'secondary'),'compare-reject'));view().append(intro);
+ const reject=rejectSeries();
+ intro.append(title);if(reject)intro.append(focusKey(btn('Nessuna di queste proposte',()=>rejectDialog(reject),'secondary'),'compare-reject'));view().append(intro);
  const ids=candidates.map(c=>c.id);
  if(comparePair.length!==2||!comparePair.every(id=>ids.includes(id)))
   comparePair=[...new Set([chosen,...ids].filter(id=>ids.includes(id)))].slice(0,2);
@@ -631,17 +773,21 @@ $('#rail-open').onclick=()=>{$('#rail').classList.add('open');$('#stage').inert=
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog[open]'))closeRail();});
 matchMedia('(max-width:850px)').addEventListener('change',ev=>{if(!ev.matches)closeRail();if(document.activeElement===$('#work-section')||$('#tabs').contains(document.activeElement))navTarget()?.focus({preventScroll:true});});
 const dialog=$('#dialog');
-function dismiss(){
+function dismiss({restoreTrigger=true}={}){
  if(!dialog.open)return;
- const trigger=modal?.trigger;
- modal=null;dialog.close();dialog.returnValue='';syncButtons();
+ const trigger=restoreTrigger?modal?.trigger:null;
+ const discardRejectNote=!!modal?.rejectScope;
+ modal=null;dialog.close();dialog.returnValue='';
+ if(discardRejectNote)$('#dialog-body').replaceChildren();
+ syncButtons();
  const returnTo=trigger?.isConnected&&!trigger.disabled&&trigger.getClientRects().length?trigger:
   (!$('#directions').hidden?$('#directions'):navTarget()?.getClientRects().length&&$('#stage').classList.contains('show-work')?navTarget():$('#brief'));
  returnTo?.focus?.();
 }
 function modalProgress(submitting){
  $('#dialog-cancel').textContent=submitting?'Chiudi finestra':'Annulla';
- $('#dialog-progress').textContent=submitting?'Richiesta in corso. Chiudere la finestra non annulla la richiesta.':'';
+ $('#dialog-progress').textContent=submitting?'Richiesta in corso. Chiudere la finestra non annulla la richiesta.':
+  modal?.rejectScope?.sent?'Controlla lo stato delle proposte prima di decidere di nuovo.':'';
  syncButtons();
 }
 function field(title,name,type='text',value='',opts={}){const lab=el('label','field'),caption=el('span','',title),uid='field-'+name;caption.id=uid+'-label';lab.htmlFor=uid;lab.append(caption);let c;
@@ -650,33 +796,102 @@ function field(title,name,type='text',value='',opts={}){const lab=el('label','fi
  else {c=el('input');c.type=type;if(type==='checkbox')c.checked=!!value;else c.value=value;}
  c.name=name;c.id=uid;c.setAttribute('aria-labelledby',caption.id);if(opts.required)c.required=true;if(type==='text'||type==='textarea')c.maxLength=opts.max||500;if(opts.placeholder)c.placeholder=opts.placeholder;lab.append(c);if(opts.help){const hint=el('small','',opts.help);hint.id=uid+'-help';c.setAttribute('aria-describedby',hint.id);lab.append(hint);}return lab;}
 function show(title,nodes,submit,onSubmit){
- modal={trigger:document.activeElement,onSubmit,submitting:false};
+ const opened=modal={trigger:document.activeElement,onSubmit,submitting:false};
  $('#dialog-title').textContent=title;$('#dialog-body').replaceChildren(...nodes);
  $('#dialog-submit').textContent=submit;$('#dialog-error').textContent='';modalProgress(false);
  if(!dialog.open)dialog.showModal();
  (dialog.querySelector('input,textarea,select')||$('#dialog-cancel')).focus();
+ return ()=>modal===opened&&dialog.open;
 }
 $('#dialog-x').onclick=$('#dialog-cancel').onclick=dismiss;dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
 $('#dialog-form').onsubmit=async e=>{
  e.preventDefault();
  const current=modal;
- if(busy||!current||current.submitting)return;
+ if(busy||!current||current.submitting||!guardRejectDialog())return;
  const data=Object.fromEntries(new FormData(e.target));$('#dialog-error').textContent='';
  current.submitting=true;modalProgress(true);
  try{await current.onSubmit(data);if(modal===current)dismiss();}
  catch(x){if(modal===current)$('#dialog-error').textContent=x.message;}
  finally{if(modal===current){current.submitting=false;modalProgress(false);}}
 };
-function projectDialog(){show('Apri un progetto',[field('Nome','name','text','',{required:true,max:120,placeholder:'Es. Agenda dello studio'}),field('Cartella esistente (facoltativa)','path','text','',{help:'Lascia vuoto per creare uno spazio gestito dall’app. Indica solo una cartella che vuoi autorizzare.',max:2048})],'Apri progetto',async d=>{const name=d.name.trim();if(!name)throw Error('Indica un nome.');await mutate('project.create',{name,...d.path.trim()&&{path:d.path.trim()}},'Progetto aperto.');closeRail()});}
-function sessionDialog(){show('Nuova sessione',[field('Titolo della conversazione','title','text','',{required:true,max:160,placeholder:'Es. Migliorare la pagina appuntamenti'})],'Crea sessione',async d=>{const title=d.title.trim();if(!title)throw Error('Indica un titolo.');await mutate('session.create',{project_id:p,title},'Sessione creata.');closeRail()});}
-function rejectDialog(){show('Ricomincia dalle alternative',[note('Nessuna proposta verrà selezionata. Puoi indicare cosa non funziona senza scegliere uno stile.'),field('Nota per l’agente (facoltativa)','reason','textarea','',{max:2000})],'Rifiuta le proposte',d=>mutate('candidate.reject_all',{...context(),reason:d.reason.trim()},'Alternative rifiutate.'))}
+function projectDialog(){show('Apri un progetto',[field('Nome','name','text','',{required:true,max:120,placeholder:'Es. Agenda dello studio'}),field('Cartella esistente (facoltativa)','path','text','',{help:'Lascia vuoto per creare uno spazio gestito dall’app. Indica solo una cartella che vuoi autorizzare.',max:2048})],'Apri progetto',async d=>{const name=d.name.trim();if(!name)throw Error('Indica un nome.');await mutate('project.create',{name,...d.path.trim()&&{path:d.path.trim()}},'Progetto aperto.')});}
+function sessionDialog(){show('Nuova sessione',[field('Titolo della conversazione','title','text','',{required:true,max:160,placeholder:'Es. Migliorare la pagina appuntamenti'})],'Crea sessione',async d=>{const title=d.title.trim();if(!title)throw Error('Indica un titolo.');await mutate('session.create',{project_id:p,title},'Sessione creata.')});}
+function rejectSeries(){
+ const run=model.run;
+ const validId=id=>typeof id==='string'&&id.length>0&&id.length<=128&&!/[^a-zA-Z0-9_-]/.test(id);
+ if(!p||!s||model.project_id!==p||model.session_id!==s||model.studio||
+    run?.can_reject!==true||!validId(run.id))return null;
+ const candidates=model.candidates;
+ if(!Array.isArray(candidates)||!candidates.length||
+    candidates.some(c=>!validId(c?.id)||
+      typeof c.digest!=='string'||c.digest.length!==64||/[^0-9a-f]/.test(c.digest))||
+    new Set(candidates.map(c=>c.id)).size!==candidates.length)return null;
+ const pins=candidates.map(c=>[c.id,c.digest]).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ return {scope:context(),key:chatKey(),navigation:workspaceNavigation,series:JSON.stringify([run.id,pins]),
+  titles:candidates.map((c,i)=>typeof c.title==='string'&&c.title.trim()?c.title:'Proposta '+(i+1))};
+}
+const rejectSeriesChanged='Le proposte sono cambiate. Il rifiuto non è stato inviato. Ricontrolla le alternative.';
+function sameRejectContext(rejection){
+ return chatKey()===rejection.key&&workspaceNavigation===rejection.navigation;
+}
+function guardRejectDialog(){
+ const current=modal,rejection=current?.rejectScope;
+ if(!rejection)return true;
+ if(!sameRejectContext(rejection)){dismiss({restoreTrigger:false});return false;}
+ if(current.submitting)return true;
+ if(!rejection.invalidated&&rejectSeries()?.series!==rejection.series){
+  rejection.invalidated=true;
+  if(!rejection.sent)$('#dialog-error').textContent=rejectSeriesChanged;
+  const submitFocused=document.activeElement===$('#dialog-submit');
+  syncButtons();
+  if(submitFocused)($('#dialog-body').querySelector('textarea')||$('#dialog-cancel')).focus({preventScroll:true});
+ }
+ return !rejection.invalidated&&!rejection.sent;
+}
+function rejectDialog(snapshot){
+ if(!sameRejectContext(snapshot)){
+  toast('La sessione è cambiata. Il rifiuto non è stato inviato. Riapri le alternative correnti.');return;
+ }
+ if(rejectSeries()?.series!==snapshot.series){toast(rejectSeriesChanged);return;}
+ const list=el('ul');
+ for(const title of snapshot.titles)list.append(el('li','',title));
+ const rejection={...snapshot,invalidated:false,sent:false},many=snapshot.titles.length>1;
+ const explanation=many?'Rifiuti l’intera serie ('+snapshot.titles.length+' proposte), anche quelle non affiancate nel confronto.':
+  'Rifiuti l’unica proposta di questa serie.';
+ show(many?'Rifiuta tutte le proposte':'Rifiuta la proposta',[note(explanation+' Si avvia una nuova ricerca senza selezionare una proposta.'),list,
+  field('Nota per l’agente (facoltativa)','reason','textarea','',{max:2000})],many?'Rifiuta tutte':'Rifiuta la proposta',d=>{
+  const reason=d.reason.trim();
+  rejection.sent=true;
+  return mutate('candidate.reject_all',{...rejection.scope,reason},'Alternative rifiutate.');
+ });
+ modal.rejectScope=rejection;
+}
 function restoreDialog(r){show('Ripristina l’anteprima',[note('Vuoi rivedere «'+(r.title||r.id)+'»? Cambia soltanto la versione mostrata: i file del progetto non vengono sostituiti.')],'Ripristina',()=>mutate('history.restore',{...context(),revision_id:r.id},'Anteprima ripristinata.'))}
-function settingsDialog(){const cfg=model.settings||{},available=array(model.providers);const known=[['ollama','Ollama · modello locale'],['codex','Codex'],['claude','Claude Code']];const options=available.length?available.map(x=>[x.id,(x.label||x.id)+(x.detail==='PROBE_SKIPPED_STRICT_NO_NETWORK'?' · non verificato in modalità senza rete':x.available===false?' · non disponibile':'')]):known;
- if(cfg.provider&&!options.some(x=>x[0]===cfg.provider))options.unshift([cfg.provider,cfg.provider]);
- show('Impostazioni del progetto',[field('Motore','provider','select',cfg.provider||options[0][0],{items:options}),field('Modello (facoltativo)','model','text',cfg.model||'',{max:128,placeholder:'Es. nome del modello locale installato',help:'Per Ollama usa il nome di un modello già presente. Nessun download automatico.'}),field('Profilo','profile','select',cfg.profile||'studio',{items:[['fast','Rapido'],['studio','Studio'],['flagship','Approfondito']]}),field('Consenti la ricerca online di riferimenti pubblici','online_research','checkbox',cfg.offline===false&&cfg.online_research===true,{help:'Facoltativa: permette al motore una ricerca di metadati pubblici senza account. Non autorizza l’invio di brief o immagini al modello remoto.'}),field('Consenti di inviare brief e immagini al provider remoto selezionato','allow_remote','checkbox',cfg.allow_remote===true,{help:'La proposta resta locale se non scegli un provider remoto. La sua quota può essere consumata; nessun passaggio automatico a crediti API.'})],'Salva impostazioni',d=>mutate('settings.update',{project_id:p,provider:d.provider,model:d.model.trim(),profile:d.profile,offline:d.online_research!=='on',online_research:d.online_research==='on',allow_remote:d.allow_remote==='on'},'Impostazioni salvate.'))}
+function settingsDialog(){
+ const projectId=p;
+ if(!projectId||model.project_id!==projectId){toast('Attendi il caricamento del progetto prima di aprire le impostazioni.');return;}
+ const cfg=model.settings||{},[motor,modelField]=projectProviderFields(field,cfg,model.providers);
+ const profile=field('Profilo','profile','select',cfg.profile||'studio',{items:[['fast','Rapido'],['studio','Studio'],['flagship','Approfondito']]});
+ const research=field('Consenti la ricerca online di riferimenti pubblici','online_research','checkbox',cfg.offline===false&&cfg.online_research===true,{help:'Facoltativa: permette al motore una ricerca di metadati pubblici senza account. Non autorizza l’invio di brief o immagini al modello remoto.'});
+ const remote=field('Consenti di inviare brief e immagini al provider remoto selezionato','allow_remote','checkbox',cfg.allow_remote===true,{help:'La proposta resta locale se non scegli un provider remoto. La sua quota può essere consumata; nessun passaggio automatico a crediti API.'});
+ const initial={provider:motor.querySelector('select').value,model:modelField.querySelector('input').value.trim(),
+  profile:profile.querySelector('select').value,research:research.querySelector('input').checked,remote:remote.querySelector('input').checked};
+ show('Impostazioni del progetto',[motor,modelField,profile,research,remote],'Salva impostazioni',d=>{
+  if(p!==projectId||model.project_id!==projectId)throw Error('Il progetto è cambiato. Chiudi e riapri le sue impostazioni.');
+  const chosenModel=d.model.trim(),allow=d.allow_remote==='on',online=d.online_research==='on',changes={};
+  // The runtime merges present fields. Do not replay an old form's unrelated values.
+  if(d.profile!==initial.profile)changes.profile=d.profile;
+  if(online!==initial.research){changes.online_research=online;changes.offline=!online;}
+  if(d.provider!==initial.provider||chosenModel!==initial.model||allow&&!initial.remote){
+   // Keep the accepted destination and its displayed permission together, as in the full form.
+   changes.provider=d.provider;changes.model=chosenModel;changes.allow_remote=allow;
+  }else if(!allow&&initial.remote){changes.allow_remote=false;}
+  if(Object.keys(changes).length)return mutate('settings.update',{project_id:projectId,...changes},'Impostazioni salvate.');
+ });
+}
 $('#new-project').onclick=projectDialog;$('#new-session').onclick=sessionDialog;$('#settings-open').onclick=settingsDialog;$('#retry').onclick=()=>load(true);
-$('#brief').oninput=()=>{drafts.set(chatKey(),$('#brief').value);syncButtons()};
-$('#brief').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$('#send').disabled)$('#chat-form').requestSubmit();}};
+$('#brief').oninput=()=>{const key=chatKey();drafts.set(key,$('#brief').value);briefEdits.set(key,Symbol());syncButtons()};
+$('#brief').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!e.repeat&&!$('#send').disabled)$('#chat-form').requestSubmit();}};
 const researchEnabled=()=>model.settings?.online_research===true&&model.settings?.offline===false;
 // This only fills in the editable address. A brief never grants web access.
 function briefPage(){
@@ -692,7 +907,7 @@ function siteDialog(submit,existing=[],locked=false,initial=false){
   $('#field-online_research').focus();
   return;
  }
- const form=el('div','site-form'),key=chatKey();
+ const form=el('div','site-form'),key=chatKey(),navigation=workspaceNavigation;
  const address=field('Pagina pubblica','public_page','url',initial?briefPage():'',{required:!initial,placeholder:'https://…'});
  const consent=field('Autorizzo la lettura di questa pagina','confirm','checkbox');
  const scope=field('Estendi la ricerca sullo stesso sito','explore_site','checkbox',false,
@@ -731,7 +946,8 @@ function siteDialog(submit,existing=[],locked=false,initial=false){
  }
  input.oninput=change;
  show('Sito e materiali',[form],'Invia brief',async d=>{
-  if(chatKey()!==key)throw Error('La sessione è cambiata. Riapri la finestra.');
+  const owner=modal;
+  if(chatKey()!==key||initial&&navigation!==workspaceNavigation)throw Error('La sessione è cambiata. Riapri la finestra.');
   const page=d.public_page?.trim();
   if(page||!initial){
    if(!researchEnabled())throw Error(siteErrors.RESEARCH_OFFLINE);
@@ -740,26 +956,69 @@ function siteDialog(submit,existing=[],locked=false,initial=false){
   }
   const required_materials=['logo','photo'].filter(kind=>d[kind]);
   const before=model.studio?.surveys?.length||0;
-  await submit(page,{...required_materials.length&&{required_materials},...page&&d.explore_site&&{explore_site:true}});
-  if(page&&d.previews&&chatKey()===key&&researchEnabled())gallery.previewSite(page,before);
+  const confirmed=await submit(page,{...required_materials.length&&{required_materials},...page&&d.explore_site&&{explore_site:true}});
+  if(page&&d.previews&&chatKey()===key&&researchEnabled()&&
+     (!initial||confirmed===true&&modal===owner&&navigation===workspaceNavigation))gallery.previewSite(page,before);
  });
  change();
 }
 async function sendBrief(options={}){
- if(busy||!p||!s||model.studio)return;
- const c=$('#brief'),text=c.value.trim(),key=chatKey();
+ if(busy||!composerReady())return;
+ const c=$('#brief'),raw=c.value,text=raw.trim(),key=chatKey();
  if(!text)return;
+ const scope=context(),navigation=workspaceNavigation,edit=briefEdits.get(key);
+ const ownsView=()=>workspaceNavigation===navigation&&chatKey()===key;
  const fromComposer=$('#chat-form').contains(document.activeElement);
- const pending=mutate('message.send',{...context(),text,...options}),submittedAt=epoch;
- await pending;
- if(key===chatKey()&&c.value.trim()===text){c.value='';drafts.delete(key);syncButtons()}
- if(fromComposer)requestAnimationFrame(()=>setTimeout(()=>{
-  // Chromium releases the hidden composer's focus after the frame, not during it.
-  if(epoch!==submittedAt||key!==chatKey()||$('#dialog').open||document.activeElement!==document.body)return;
-  const research=$('#directions');
-  if(model.studio&&!research.hidden)research.focus({preventScroll:true});
- },0));
- $('#chat-feed').scrollTop=$('#chat-feed').scrollHeight;
+ busy=true;const submittedAt=++epoch;
+ gallery.clearLibraryCriterion();syncButtons();
+ try{
+  let answer;
+  try{
+   answer=await rpc('message.send',{...scope,text,...options});
+   if(answer?.project_id!==scope.project_id||answer.session_id!==scope.session_id||
+      answer.brief!==text||answer.state!=='research'||answer.revision!==1||answer.round!==1||answer.view!=='gallery')
+    throw Error('UNCONFIRMED_BRIEF');
+  }catch(error){
+   if(!ownsView())return;
+   if(['PROJECT_BUSY','INVALID_text','INVALID_BRIEF','STUDIO_ALREADY_OPEN'].includes(error?.code)||
+      Object.hasOwn(siteErrors,error?.code))throw error;
+   // A transport error or an incomplete reply is not a recorded refusal.
+   throw Error('Invio non confermato. Controlla lo stato dello studio prima di riprovare.');
+  }
+  // The acknowledged session is already open even if the workspace read fails.
+  // Never send a second brief from an older projection of that session.
+  awaitingStudio.set(key,Symbol());
+  // An acknowledgment commits the submitted text, not the current textarea
+  // or another session's draft. Preserve any edits made during the request.
+  const currentDraft=key===chatKey()?c.value:drafts.get(key);
+  const sameDraft=briefEdits.get(key)===edit&&currentDraft===raw;
+  if(sameDraft){
+   drafts.delete(key);briefEdits.delete(key);
+   if(key===chatKey())c.value='';
+  }
+  if(!ownsView())return false;
+  try{await refresh(true,scope)}
+  catch{
+   if(ownsView())fatal('Brief inviato. Impossibile aggiornare lo studio. Riprova ad aggiornare, senza inviare di nuovo.');
+   return false;
+  }
+  if(!ownsView())return false;
+  if(awaitingStudio.has(key)){
+   fatal('Brief inviato. Lo studio non è ancora visibile. Aggiorna la vista, senza inviare di nuovo.');
+   return false;
+  }
+  if(fromComposer&&sameDraft)requestAnimationFrame(()=>setTimeout(()=>{
+   // Chromium releases the hidden composer's focus after the frame.
+   if(epoch!==submittedAt||!ownsView()||briefEdits.has(key)||$('#dialog').open||document.activeElement!==document.body)return;
+   const research=$('#directions');
+   if(model.studio&&!research.hidden)research.focus({preventScroll:true});
+  },0));
+  $('#chat-feed').scrollTop=$('#chat-feed').scrollHeight;
+  // Only the original opening can lead to the optional, already-consented preview.
+  const opened=model.studio;
+  return opened?.brief===text&&opened.state===answer.state&&opened.revision===answer.revision&&
+   opened.round===answer.round&&opened.view===answer.view;
+ }finally{busy=false;syncButtons();}
 }
 $('#site-brief').onclick=()=>{
  if(!$('#brief').value.trim()){$('#brief').focus();toast('Scrivi prima il brief.');return;}
@@ -767,6 +1026,7 @@ $('#site-brief').onclick=()=>{
 };
 $('#chat-form').onsubmit=e=>{
  e.preventDefault();
+ if(busy||!composerReady())return;
  if(briefPage())$('#site-brief').click();
  else action(()=>sendBrief());
 };

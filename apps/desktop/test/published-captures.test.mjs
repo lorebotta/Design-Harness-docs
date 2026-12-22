@@ -11,14 +11,14 @@ import {publishedSection} from '../public/published/view.js';
 import {startBridge,matchesCapture} from '../server.mjs';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 test('curated records carry scoped rights, source and useful descriptions; corrupt or ambiguous records fail closed',()=>{
- const checked=captureFiles(captures);assert.equal(checked.size,9);
- const approved=new Map([['pdr-masthead-2012','CC BY-SA 3.0 Unported'],['godot-empty-editor','CC BY 3.0'],['kolesidis-portfolio-about','CC BY-SA 4.0'],['lumen-raw-2-1-0-object-mask','CC BY-SA 4.0'],['ocenfin-series-next-episode','CC BY-SA 3.0 Unported']]);
+ const checked=captureFiles(captures);assert.equal(checked.size,10);
+ const approved=new Map([['pdr-masthead-2012','CC BY-SA 3.0 Unported'],['godot-empty-editor','CC BY 3.0'],['kolesidis-portfolio-about','CC BY-SA 4.0'],['lumen-raw-2-1-0-object-mask','CC BY-SA 4.0'],['ocenfin-series-next-episode','CC BY-SA 3.0 Unported'],['odoo-tennis-resource-slot','CC BY-SA 4.0']]);
  for(const e of checked.values()){assert.notEqual(e.alt,e.title);assert.ok(e.alt.length>35);assert.ok(e.observation.length>55);assert.equal(e.license,approved.get(e.id)??'CC0 1.0');assert.equal(Boolean(e.treatment),approved.has(e.id));assert.notEqual(e.source,e.published);assert.ok(e.credit.includes(e.author)||e.credit.includes('18F'));}
  for(const patch of [{treatment:''},{treatment:51},{id:undefined},{file:'../unsafe.png'},{id:''},{file:'https://remote.test/a.png'},{category:'toString'},{bytes:99.1},{sha256:''},{alt:''},{credit:''},{policy:'https://a@b.invalid/c'},{source:'http://bad.invalid/'},{licenseUrl:'javascript:void(0)'}]){
   assert.throws(()=>captureFiles([{...captures[0],...patch}]));}
  assert.throws(()=>captureFiles([...captures,captures[0]]));
 });
-test('nine finite offline routes serve exact approved bytes & sizes; private sources and engine unavailable from this feature',async t=>{
+test('ten finite offline routes serve exact approved bytes & sizes; private sources and engine unavailable from this feature',async t=>{
  let calls=0;const b=await startBridge({invoke:()=>{calls++;throw Error('unexpected RPC');}});t.after(()=>b.close());
  for(const e of captures){const r=await fetch(b.origin+'/published/'+e.file);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/png');assert.equal(r.headers.get('cross-origin-resource-policy'),'same-origin');
  const bytes=Buffer.from(await r.arrayBuffer());assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(bytes.length,e.bytes);assert.equal(hash(bytes),e.sha256);assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[e.width,e.height]);assert.equal(matchesCapture(bytes,e),true);
@@ -43,8 +43,8 @@ test('view unit: only local images on explicit opening, filters, keyboard-native
  const {section:view}=publishedSection({image:()=>{const img=new Elem('img');img.decode=async()=>{requests.push(img.src);const e=captures.find(e=>'/published/'+e.file===img.src);assert.ok(e);if(broken&&e.id==='evolution-of-trust')throw Error('unreadable');img.naturalWidth=e.width;img.naturalHeight=e.height;};return img;}});
  const find=(tag,container=view)=>[...container.tree()].filter(e=>e.tag===tag);assert.equal(requests.length,0);assert.equal(view.tag,'details');assert.equal(find('a').length,0);
  const tick=()=>new Promise(ok=>setImmediate(ok));view.open=true;view.dispatch('toggle');await tick();
- assert.equal(find('figure').length,9);assert.equal(requests.length,9);assert.equal(find('a').length,0);assert.deepEqual(find('span').map(el=>el.textContent),captures.map(e=>' di '+e.title));
- assert.equal(find('div').filter(e=>e.className==='pc-frame').length,9);
+ assert.equal(find('figure').length,10);assert.equal(requests.length,10);assert.equal(find('a').length,0);assert.deepEqual(find('span').map(el=>el.textContent),captures.map(e=>' di '+e.title));
+ assert.equal(find('div').filter(e=>e.className==='pc-frame').length,10);
  const credits=find('details').find(el=>el.className==='pc-credit');credits.open=true;credits.dispatch('toggle');assert.equal(find('a',credits).length,4);assert.ok(find('a',credits).every(a=>a.rel==='noopener noreferrer'&&a.href.startsWith('https:')));
  const filter=find('select')[0];
  for(const [category,license,changes] of [['editorial','CC BY-SA 3.0','Ritaglio'],['portfolio','CC BY-SA 4.0','PNG originale, non modificato'],['audiovisual','CC BY-SA 3.0 Unported','Ricodifica del WebP originale']]){
@@ -60,7 +60,7 @@ test('view unit: only local images on explicit opening, filters, keyboard-native
  filter.value='';sector.value='sector.civic';detail.value='layout.table';detail.dispatch('change');await tick();assert.deepEqual(find('h3').map(el=>el.textContent),['Pulse']);
  const submit=()=>form.handlers.get('submit')({preventDefault(){}});
  const before=requests.length;search.value='Fitness';submit();await tick();assert.equal(find('figure').length,0);assert.equal(requests.length,before);assert.ok(find('p').some(p=>p.textContent.includes('Nessuna schermata corrisponde')));
- find('button').find(el=>el.textContent==='Azzera filtri').dispatch('click');await tick();assert.equal(globalThis.document.activeElement,search);assert.equal(find('figure').length,9);
+ find('button').find(el=>el.textContent==='Azzera filtri').dispatch('click');await tick();assert.equal(globalThis.document.activeElement,search);assert.equal(find('figure').length,10);
  filter.value='narrative';broken=true;filter.dispatch('change');await tick();assert.equal(find('figure').length,1);assert.equal(find('button').find(b=>b.className==='pc-retry').hidden,false);assert.ok(find('p').some(p=>p.textContent.includes('Non caricate: 1.')));
  broken=false;const retry=find('button').find(b=>b.className==='pc-retry');retry.focus();retry.dispatch('click');retry.dispatch('click');
  assert.equal(retry.attrs['aria-disabled'],'true');assert.equal(retry.hidden,false);
@@ -74,7 +74,7 @@ test('real bridge on a corrupted private copy refuses bytes and emits no picture
  const temp=await mkdtemp(join(tmpdir(),'dh-capture-'));t.after(()=>rm(temp,{recursive:true,force:true}));
  const app=fileURLToPath(new URL('../',import.meta.url));
  await mkdir(join(temp,'public/published'),{recursive:true});
- for(const name of ['server.mjs','preview.mjs','package.json','public/published/catalog.js'])await copyFile(join(app,name),join(temp,name));
+ for(const name of ['server.mjs','preview.mjs','package.json','public/published/catalog.js','public/studio-plan.js','draft-pair.mjs'])await copyFile(join(app,name),join(temp,name));
  await symlink(join(app,'node_modules'),join(temp,'node_modules'),'dir');
  const original=captures[0],bytes=await readFile(join(app,'public/published',original.file));bytes[30]^=1;
  await writeFile(join(temp,'public/published',original.file),bytes);

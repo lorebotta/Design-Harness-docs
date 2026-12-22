@@ -491,6 +491,24 @@ impl Store {
             )
             .optional()?)
     }
+    /// Under this existing Store's guard, does exactly one chosen assessment
+    /// candidate reference the full requested snapshot? Does not issue a PASS
+    /// or read a path; callers still verify state, bytes and scope separately.
+    pub fn best_snapshot_is(&self, run: &str, digest: &str) -> Result<bool> {
+        checked_id(run)?;
+        checked_hash(digest)?;
+        let (chosen, matches): (i64, i64) = self.conn.query_row(
+            concat!(
+                "SELECT COUNT(*),COUNT(CASE WHEN a.digest=?2 AND a.media=?3 THEN 1 END) ",
+                "FROM candidates c LEFT JOIN artifacts a ON a.run_id=c.run_id AND a.id=c.snapshot ",
+                "WHERE c.run_id=?1 AND c.is_best=1"
+            ),
+            params![run, digest, "application/vnd.design-harness.snapshot+json"],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        Ok(chosen == 1 && matches == 1)
+    }
+
     /// Only a deterministic, final, proved assessment may mark the release candidate PASS.
     pub fn finalize_assessment(&mut self, assessment: &core::Assessment) -> Result<core::Decision> {
         let a = assessment;

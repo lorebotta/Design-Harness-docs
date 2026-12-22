@@ -48,25 +48,33 @@ export function publishedSection({image=()=>document.createElement('img')}={}){
  const form=node('form','','pc-search');form.setAttribute('role','search');form.setAttribute('aria-label','Cerca nelle schermate pubblicate');
  const queryLabel=node('label','Titolo, compito o elemento','pc-label'),query=node('input');query.type='search';query.maxLength=160;query.placeholder='Es. dati pubblici';queryLabel.append(query);
  const sectorLabel=node('label','Settore','pc-label'),sector=node('select');sectorLabel.append(sector);
+ const taskLabel=node('label','Compito dell’utente','pc-label'),task=node('select');taskLabel.append(task);
+ const surfaceLabel=node('label','Dove si usa','pc-label'),surface=node('select');surfaceLabel.append(surface);
  const detailLabel=node('label','Aspetto da osservare','pc-label'),detail=node('select');detailLabel.append(detail);
  const option=(parent,value,label)=>{const el=node('option',label);el.value=value;parent.append(el);};
- option(sector,'','Tutti i settori');option(detail,'','Qualsiasi aspetto');
- const dimLabels={task:'Compito',surface:'Superficie',flow:'Stato o flusso',component:'Componente',layout:'Composizione',type:'Tipografia',motion:'Movimento documentato',actor:'Persone coinvolte'};
+ option(sector,'','Tutti i settori');option(task,'','Tutti i compiti');option(surface,'','Tutti gli ambienti');option(detail,'','Qualsiasi aspetto');
+ const separate={sector,task,surface};
+ const documented=new Set(publishedTaxonomy.captures.flatMap(row=>row.terms));
+ // A documented child is also searchable by its sector; unused vocabulary is not coverage.
+ for(const id of [...documented])if(id.startsWith('sector.')&&id.split('.').length===3)documented.add(id.slice(0,id.lastIndexOf('.')));
+ const dimLabels={flow:'Stato o flusso',component:'Componente',layout:'Composizione',type:'Tipografia',motion:'Movimento documentato',actor:'Persone coinvolte'};
  const groups=new Map();
  for(const [id,[it]] of Object.entries(publishedTaxonomy.terms)){
+  if(!documented.has(id))continue;
   const dim=id.split('.')[0];
-  if(dim==='sector'){option(sector,id,it);continue;}
+  if(Object.hasOwn(separate,dim)){option(separate[dim],id,it);continue;}
   if(!groups.has(dim)){const g=node('optgroup');g.label=dimLabels[dim];detail.append(g);groups.set(dim,g);}
   option(groups.get(dim),id,it);
  }
  const submit=node('button','Cerca schermate','pc-action'),clear=node('button','Azzera filtri','pc-action');submit.type='submit';clear.type='button';
- const advanced=node('details','','pc-filter-options'),advancedToggle=node('summary','Filtra per settore o aspetto');advanced.append(advancedToggle);
- const advancedFields=node('div','','pc-refine');advancedFields.append(sectorLabel,detailLabel);advanced.append(advancedFields);
+ const advanced=node('details','','pc-filter-options'),advancedToggle=node('summary','Combina i filtri');advanced.append(advancedToggle);
+ advanced.append(node('p','Puoi lasciare i campi vuoti. Ogni filtro scelto deve corrispondere alla stessa schermata.'));
+ const advancedFields=node('div','','pc-refine');advancedFields.append(sectorLabel,taskLabel,surfaceLabel,detailLabel);advanced.append(advancedFields);
  toolbar.append(label,advanced);form.append(queryLabel,submit,clear);
  const pager=node('nav','','pc-pages');pager.setAttribute('aria-label','Pagine delle schermate pubblicate');
  const previous=node('button','Pagina precedente','pc-action'),next=node('button','Pagina successiva','pc-action');previous.type=next.type='button';pager.append(previous,next);pager.hidden=true;
  content.append(form,toolbar,status,grid,again,pager);section.append(summary,content);
- const controls=new Map(Object.entries({summary,query,submit,clear,choose,advancedToggle,sector,detail,previous,next,status}));
+ const controls=new Map(Object.entries({summary,query,submit,clear,choose,advancedToggle,sector,task,surface,detail,previous,next,status}));
  const optionExists=(select,value)=>typeof value==='string'&&Array.from(select.options).some(option=>option.value===value);
  const validText=text=>typeof text==='string'&&text.length<=160;
  let inspection=null,disposed=false;
@@ -113,11 +121,22 @@ export function publishedSection({image=()=>document.createElement('img')}={}){
   scroll.append(img);close.focus();
  }
  let page=0,appliedText='';
- function currentMatches(){const facets={};for(const id of [sector.value,detail.value])if(id)facets[id.split('.')[0]]=[id];return publishedIndex.search({category:choose.value,text:appliedText,facets});}
- function apply(){page=0;appliedText=query.value; if(section.open)render();}
+ const facetMenus=[sector,task,surface,detail];
+ function currentMatches(){
+  const facets={};
+  for(const menu of facetMenus){
+   const id=menu.value;if(!id)continue;
+   if(!optionExists(menu,id))return [];
+   facets[id.split('.')[0]]=[id];
+  }
+  return publishedIndex.search({category:choose.value,text:appliedText,facets});
+ }
+ // Menus refine the last submitted text; they must never submit a draft in the search box.
+ function refilter(){page=0;if(section.open)render();}
+ function apply(){appliedText=query.value;refilter();}
  form.addEventListener('submit',e=>{e.preventDefault();apply();});
- clear.addEventListener('click',()=>{choose.value=sector.value=detail.value=query.value='';apply();query.focus();});
- for(const control of [choose,sector,detail])control.addEventListener('change',apply);
+ clear.addEventListener('click',()=>{for(const menu of [choose,...facetMenus])menu.value='';query.value='';apply();query.focus();});
+ for(const control of [choose,...facetMenus])control.addEventListener('change',refilter);
  for(const [control,delta] of [[previous,-1],[next,1]])control.addEventListener('click',()=>{if(section.open&&control.getAttribute('aria-disabled')!=='true'){page+=delta;render();}});
  let version=0,started=false,retrying=false;
  async function render(keepRetry=false){
@@ -138,7 +157,7 @@ export function publishedSection({image=()=>document.createElement('img')}={}){
   }));
   if(token!==version||!section.open)return;
   const ready=results.filter(Boolean),failed=group.length-ready.length;grid.replaceChildren(...ready);
-  status.textContent=all.length===0?'Nessuna schermata corrisponde. Prova un altro termine o azzera i filtri.':
+  status.textContent=all.length===0?`Nessuna schermata corrisponde. Schermate nel catalogo locale: ${captures.length}. Rimuovi un filtro, prova un altro termine o azzera i filtri.`:
    (pages>1?'Pagina '+(page+1)+' di '+pages+' ('+all.length+' risultati). ':'')+
    ready.length+(ready.length===1?' schermata disponibile.':' schermate disponibili.')+(failed?' Non caricate: '+failed+'.':'');
   if(keepRetry&&!failed&&document.activeElement===again)status.focus();
@@ -152,16 +171,17 @@ export function publishedSection({image=()=>document.createElement('img')}={}){
   if(disposed||!section.open||!section.isConnected||!section.getClientRects().length)return null;
   const active=document.activeElement;
   const focus=[...controls].find(([,el])=>el===active)?.[0]??(section.contains(active)?'status':null);
-  return {draft:query.value,appliedText,category:choose.value,sector:sector.value,detail:detail.value,
+  return {draft:query.value,appliedText,category:choose.value,sector:sector.value,task:task.value,surface:surface.value,detail:detail.value,
    advanced:advanced.open,page,focus};
  }
  function restore(state){
   if(disposed||started||section.open||!state||!validText(state.draft)||!validText(state.appliedText)||
-   !optionExists(choose,state.category)||!optionExists(sector,state.sector)||!optionExists(detail,state.detail)||
+   !optionExists(choose,state.category)||!optionExists(sector,state.sector)||!optionExists(task,state.task)||
+   !optionExists(surface,state.surface)||!optionExists(detail,state.detail)||
    typeof state.advanced!=='boolean'||!Number.isSafeInteger(state.page)||state.page<0||
    (state.focus!==null&&!controls.has(state.focus)))return null;
   query.value=state.draft;appliedText=state.appliedText;choose.value=state.category;
-  sector.value=state.sector;detail.value=state.detail;advanced.open=state.advanced;page=state.page;
+  sector.value=state.sector;task.value=state.task;surface.value=state.surface;detail.value=state.detail;advanced.open=state.advanced;page=state.page;
   section.open=true;started=true;render();
   if(state.focus===null)return {focused:false};
   const target=controls.get(state.focus);

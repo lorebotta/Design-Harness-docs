@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "catalog_sha256": "c9cce6fe1f0978f3032262a25ec60a7224b8ef0ff0e14495cda03ea820c31578",
-  "notice_sha256": "3edcc836ef9fa55ae104f4cd756d91fd4d052964f8ed5b53b770e93400d95a0f",
+  "catalog_sha256": "09d22d6fc97e112e0607eba53a32e8be98be594b8320446c32e395214e6792ee",
+  "notice_sha256": "a23e24739930ff5679d553210c371bb11139719e47ef3053170f17f76864ff4a",
   "captures": [
     {
       "file": "behold-title.png",
@@ -160,6 +160,24 @@
       "bytes": 663718,
       "sha256": "ba69c466075d6cf3cef911e747f4f18758a2a11b741cba669260555b18c4ad9b",
       "treatment": "Ricodifica del WebP originale in PNG, pixel RGBA identici, senza ritagli né ridimensionamento. SHA-256 WebP: 634a8c585a0fb0a3670b7356bbb6856926fb5f2c61d739f1438a492cfdca5fab. La fonte attribuisce ritaglio o scala delle immagini Caminandes al suo autore. Licenza della cattura invariata."
+    },
+    {
+      "file": "odoo-tennis-resource-slot.png",
+      "id": "odoo-tennis-resource-slot",
+      "title": "Odoo Appointments",
+      "author": "Odoo S.A. e collaboratori della documentazione",
+      "credit": "Odoo S.A. e collaboratori della documentazione, manuale Appointments 19.0; contributo della schermata jero-odoo. Esempio del produttore, nessuna affiliazione.",
+      "state": "Scelta di data e orario · esempio di campo da tennis nel manuale 19.0",
+      "source": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/content/applications/productivity/appointments/pre-booking-example.png",
+      "published": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/content/applications/productivity/appointments.rst",
+      "policy": "https://github.com/odoo/documentation/blob/913e1087e8fdabb149a56a92e42bfa101f9341e3/LICENSE",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "width": 768,
+      "height": 544,
+      "bytes": 24629,
+      "sha256": "4cb9761fa1d3504e731afdb7f7bacb0bbc980915ab1073d0a3ccde36ab377197",
+      "treatment": "PNG originale della documentazione, byte per byte; nessun ritaglio, ridisegno o ridimensionamento del file. La cattura conserva la licenza della documentazione."
     }
   ]
 }

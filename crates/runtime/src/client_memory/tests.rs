@@ -96,3 +96,50 @@ fn desktop_memory_requires_exact_grammar_before_resolving_project() {
     );
     assert_eq!(reply["error"]["code"], "UNKNOWN_INPUT_FIELD");
 }
+
+#[test]
+fn deletion_gate_precedes_project_lookup_and_rejects_non_boolean_confirmation() {
+    // Invalid before registry/filesystem access, including if this test finds a regression.
+    let project_key = "not/a/project";
+    assert!(!design_harness_core::valid_id(project_key));
+    let base = json!({"action":"delete","id":"a".repeat(32),"expected_revision":1});
+    for (flag, expected) in [
+        (None, "INVALID_MEMORY_COMMAND"),
+        (Some(Value::Null), "INVALID_MEMORY_COMMAND"),
+        (Some(json!(0)), "INVALID_MEMORY_COMMAND"),
+        (Some(json!("true")), "INVALID_MEMORY_COMMAND"),
+        (Some(json!(false)), "CONFIRM_REQUIRED"),
+    ] {
+        let mut req = base.clone();
+        if let Some(flag) = flag {
+            req["confirm"] = flag;
+        }
+        let bytes = serde_json::to_vec(&req).unwrap();
+        assert_eq!(
+            command(project_key, bytes.as_slice()).unwrap_err().to_string(),
+            expected
+        );
+        assert_eq!(manage(project_key, &req).unwrap_err().to_string(), expected);
+    }
+    // Reject malformed requests before interpreting even an explicit false.
+    let mut malformed = base.clone();
+    malformed["confirm"] = json!(false);
+    malformed["unexpected"] = json!(true);
+    assert_eq!(
+        manage(project_key, &malformed).unwrap_err().to_string(),
+        "INVALID_MEMORY_COMMAND"
+    );
+
+    let mut confirmed = base;
+    confirmed["confirm"] = json!(true);
+    let bytes = serde_json::to_vec(&confirmed).unwrap();
+    // True proceeds to the pre-existing project check, never to a real project in this test.
+    assert_eq!(
+        command(project_key, bytes.as_slice()).unwrap_err().to_string(),
+        "INVALID_PROJECT_ID"
+    );
+    assert_eq!(
+        manage(project_key, &confirmed).unwrap_err().to_string(),
+        "MEMORY_MANAGEMENT_UNAVAILABLE"
+    );
+}

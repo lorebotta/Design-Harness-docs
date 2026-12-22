@@ -2,6 +2,10 @@
 use super::*;
 use design_harness_store::Snapshot;
 
+// Native export authority is exercised only by Rust semantic tests for now.
+#[cfg(test)]
+mod authority;
+
 const RECEIPT: &str = "studio-bundle.json";
 
 fn package(s: &Store, snapshot: &Snapshot) -> R<(BTreeMap<String, Vec<u8>>, Value)> {
@@ -81,7 +85,7 @@ pub(super) fn export(s: &Store, path: &Path, snapshot: &Snapshot) -> R<Value> {
     #[cfg(not(target_os = "linux"))]
     {
         let _ = (s, path, snapshot, package, RECEIPT);
-        fail("STUDIO_EXPORT_PLATFORM_NOT_QUALIFIED")
+        fail(EXPORT_PLATFORM_NOT_QUALIFIED)
     }
 }
 

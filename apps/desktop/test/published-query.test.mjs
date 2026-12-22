@@ -89,3 +89,29 @@ test('audiovisual TV and creative desktop masks remain distinct; absent media co
  assert.deepEqual(x.search({category:'audiovisual',text:'animazione'}),[]);
  assert.deepEqual(x.search({category:'creativeTool',text:'maschera automatica'}),[]);
 });
+
+test('customer availability in the Odoo manual is not a class, staff roster, booking receipt or payment',()=>{
+ const x=make(), expected=['odoo-tennis-resource-slot'];
+ for(const text of ['campo da tennis','scegliere un orario','tennis court','calendar customer']){
+   assert.deepEqual(ids(x.search({text})),expected,text);
+ }
+ assert.deepEqual(ids(x.search({facets:{sector:['sector.sport.courts'],actor:['actor.customer'],flow:['flow.slot-selection']}})),expected);
+ for(const text of ['lezione Pilates','conferma','confirmation','booked','conferma prenotazione','cassa ristorante','riduzione movimento','mobile','posti rimasti','operator calendar']){
+   assert.deepEqual(x.search({text}),[],text);
+ }
+ assert.deepEqual(x.search({facets:{task:['task.choose-slot'],surface:['surface.desktop']}}),[]);
+ assert.deepEqual(ids(x.search({text:'scope selector'})),['analytics-usa']);
+ assert.deepEqual(ids(x.search({text:'editorial masthead'})),['pdr-masthead-2012']);
+});
+
+test('Odoo date-slot capture indexes the visible time-zone control without promising its behavior',()=>{
+ const x=make(), expected=['odoo-tennis-resource-slot'];
+ for(const text of ['fuso orario','time zone','Timezone','calendar time zone','campo da tennis fuso orario']){
+   assert.deepEqual(ids(x.search({text})),expected,text);
+ }
+ assert.deepEqual(ids(x.search(filter('component','component.time-zone'))),expected);
+ for(const text of ['conversione del fuso orario','automatic time zone conversion','change time zone','fuso orario mobile','staff time zone','conferma prenotazione','pagamento','lezione Pilates']){
+   assert.deepEqual(x.search({text}),[],text);
+ }
+ assert.deepEqual(x.search({facets:{component:['component.time-zone'],sector:['sector.culture']}}),[]);
+});

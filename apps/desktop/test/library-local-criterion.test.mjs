@@ -111,3 +111,37 @@ test('visible local inspection renders actual text, clears it and refuses to sen
  await check.click();section.open=false;section.handlers.get('toggle')();
  await pending;assert.doesNotMatch(texts(),/Brief privato|Godot Engine/);
 });
+
+const slotStamp=Object.freeze({version:1,sha256:'72e1e2c5c4ca1d0b82b04e362ff0833fe62831064daebdf74c8ebbd849e0a17c'});
+const slotRequest=Object.freeze({approved:true,task:'slot-vs-booking',stamp:slotStamp});
+
+test('the Odoo note recommends a checkpoint, not a confirmed booking, and cannot reuse the Godot stamp',async()=>{
+ let reads=0;
+ const doc={...studio,get brief(){reads++;return 'Rendi chiaro quando la prenotazione è confermata.';}};
+ const review=localCriterionReview(()=>doc);
+ assert.deepEqual(await review.run({...slotRequest,approved:false}),{state:'denied'});
+ assert.deepEqual(await review.run({...slotRequest,stamp:localCriterionStamp}),{state:'unavailable'});
+ assert.deepEqual(await review.run({...valid,stamp:slotStamp}),{state:'unavailable'});
+ assert.equal(reads,0);
+ const actual=await review.run(slotRequest);
+ assert.equal(actual.state,'ready');assert.equal(reads,1);
+ assert.equal(actual.title,'Odoo Appointments');assert.match(actual.sourceState,/campo da tennis nel manuale 19\.0/);
+ assert.match(actual.observation,/disponibilità non è una prenotazione confermata/);
+ assert.match(actual.criterion,/mostra giorno, orario e fuso.*vicino all’orario.*prossimo passo.*prenotazione confermata/);assert.match(actual.limit,/non mostra incasso, conferma effettiva/);
+ assert.doesNotMatch(JSON.stringify(actual),/https?:|\.png|copyright|project_id|session_id/i);
+});
+
+test('rejects a late matching digest when the brief scope changed or the note was closed',async()=>{
+ for(const next of [{session_id:'other'},{project_id:'other'},{revision:5},{round:2},null]){
+  const doc={...studio,get brief(){assert.fail('stale overlap read the brief');}};
+  let active=doc;
+  const hashing=delay();let started=0;
+  const review=localCriterionReview(()=>active,()=>{started++;return hashing.promise;});
+  const pending=review.run(slotRequest);
+  assert.equal(started,1);
+  if(next)active={...studio,...next,get brief(){assert.fail('stale overlap read another brief');}};
+  else review.clear();
+  hashing.resolve(slotStamp.sha256);
+  assert.deepEqual(await pending,{state:'stale'});
+ }
+});

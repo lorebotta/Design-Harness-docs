@@ -26,9 +26,15 @@ try{
   const {project_id:a}=await result('project.create',{name:'Progetto prova A',path:pathA});
   const {project_id:b}=await result('project.create',{name:'Progetto prova B',path:pathB});
   assert.notEqual(a,b);
-  const observe=[];let hold=false;
+  const observe=[];let hold=false,busyGetId=null,busyReadCount=0;
   bridge=await startBridge({invoke:async v=>{
     assert.ok(['workspace.get','client_memory.manage'].includes(v.op));
+    // Deterministic one-shot failure on the recovery read only; normal operations below still use the real engine.
+    if(v.op==='client_memory.manage'&&v.input.project_id===a&&v.input.command.action==='get'&&
+       busyGetId!==null&&v.input.command.id===busyGetId){
+      busyGetId=null;busyReadCount++;
+      return {v:1,id:v.id,ok:false,error:{code:'PROJECT_BUSY',detail:'Synthetic recovery-read fault.'}};
+    }
     const reply=await rpcRequest(binary,v,{env,cwd:home,timeout:25000});
     if(v.op==='workspace.get')assert.ok(!JSON.stringify(reply).includes('FINTO'));
     else{
@@ -80,8 +86,22 @@ try{
   assert.equal(await staleSave.isDisabled(),true);
   assert.equal(await textBox().inputValue(),draft);
   assert.equal((await cmd(a,{action:'get',id})).profile.preferences[0],newer);
+  // A transient failure must leave the *old* revision write-locked and the draft available.
+  busyGetId=id;
+  const beforeRetryWrites=observe.filter(v=>['replace','delete','create'].includes(v.action)).length;
   await page.keyboard.press('Enter');
-  await dialog.getByText(/revisione 2/).waitFor();assert.equal(await textBox().inputValue(),newer);
+  await dialog.getByRole('alert').filter({hasText:'Il progetto è occupato'}).waitFor();
+  assert.equal(busyReadCount,1);
+  assert.equal(await staleSave.isDisabled(),true);
+  assert.equal(await button('Elimina profilo',dialog).isDisabled(),true);
+  assert.equal(await reread.isEnabled(),true);
+  assert.equal(await reread.evaluate(e=>document.activeElement===e),true);
+  assert.equal(await textBox().inputValue(),draft);
+  assert.equal(observe.filter(v=>['replace','delete','create'].includes(v.action)).length,beforeRetryWrites);
+  await page.keyboard.press('Enter');
+  await dialog.getByText(/revisione 2/).waitFor();
+  assert.equal(await staleSave.isEnabled(),true);
+  assert.equal(await button('Elimina profilo',dialog).isEnabled(),true);assert.equal(await textBox().inputValue(),newer);
   const corrected='Usa alternative distinguibili. FINTO UI';
   await textBox().fill(corrected);await button('Salva modifiche',dialog).click();
   await dialog.getByText('Modifiche salvate.',{exact:true}).waitFor();await profile.click();

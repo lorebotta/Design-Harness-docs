@@ -50,7 +50,13 @@ main#stage:has(#directions:not([hidden])) > :not(#directions){display:none}
 .folio-actions :is(.secondary,strong){margin-left:auto}
 .folio-actions strong{color:var(--accent)}
 .folio-foot{margin-top:32px;border-top:1px solid var(--line);text-align:right;padding-top:10px}
-.folio-choice{padding-top:15px;font-weight:700;color:var(--accent)}
+.folio-decision{display:grid;justify-items:start;gap:8px;margin-block:16px;padding:12px 0;border-block:1px solid var(--line);font-size:14px}
+#directions .folio-decision h2{font-size:17px}
+.folio-decision dl{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0}
+.folio-decision dt{font-size:13px;color:var(--soft)}
+.folio-decision dd{margin:0;color:var(--ink);font-weight:600}
+.folio-decision .folio-choice{color:var(--ink);font-weight:600}
+.folio-decision .note{max-width:70ch}
 #directions .folio-note{padding:5px 12px;border-left:2px solid var(--accent);font-size:14px;margin:6px 0;white-space:pre-wrap}
 .folio-zoom[open]{width:96vw;height:94dvh;max-width:none;max-height:none;display:flex;flex-direction:column;gap:14px;padding:16px}
 .folio-zoom::backdrop{background:#151412cc}
@@ -254,3 +260,11 @@ main#stage:has(#directions:not([hidden])) > :not(#directions){display:none}
 .folio-source small,.folio-source .note span{display:block}
 .folio-archive ul{margin:.5em 0;padding-inline-start:1.5em}
 .folio-archive li+li{margin-block-start:.5em}
+
+.local-draft-pair{margin:2rem 0 1.5rem;padding:1rem clamp(.8rem,2vw,1.35rem);border:1px solid currentColor;border-radius:.65rem}
+.local-draft-fields-grid,.local-draft-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.local-draft-fields{min-width:0;margin:0;padding:.6rem .8rem;border:1px solid currentColor;border-radius:.45rem}
+.local-draft-fields legend,.local-draft-view h3{overflow-wrap:anywhere}
+.local-draft-fields input{max-width:100%}
+.local-draft-view iframe{display:block;width:100%;height:26rem;border:1px solid currentColor;background:white;pointer-events:none}
+@media (max-width:700px){.local-draft-fields-grid,.local-draft-results{grid-template-columns:minmax(0,1fr)}}

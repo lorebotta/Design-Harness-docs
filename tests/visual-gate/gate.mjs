@@ -5,6 +5,7 @@ import {createHash,randomInt} from 'node:crypto';
 import {readFile,lstat,realpath,mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
+import {SCHEMA,validPixelPlan,provision,pairEvidence} from './pixel-proof.mjs';
 
 const repo=path.resolve(fileURLToPath(new URL('../..',import.meta.url)));
 const folder=path.join(repo,'tests','visual-gate');
@@ -75,7 +76,11 @@ function manifest(raw) {
   assert.ok(subject.weights_sha256===null||digest(subject.weights_sha256));
   assert.equal(subject.id,'GPT-6.2 Astra');assert.equal(subject.reasoning,'Ultra');
  }
- return {lane:raw.lane,subject,environment,roles,harness_sha256:raw.harness_sha256,harness_resources_sha256:raw.harness_resources_sha256};
+ const extra={};
+ if(Object.hasOwn(raw,'pixel_gate')){
+  assert.ok(validPixelPlan(raw.pixel_gate),'Invalid frozen pixel-proof version or digest');extra.pixel_gate=raw.pixel_gate;
+ }
+ return {lane:raw.lane,subject,environment,roles,harness_sha256:raw.harness_sha256,harness_resources_sha256:raw.harness_resources_sha256,...extra};
 }
 async function local(root,name) {
  assert.ok(nonempty(name)&&!path.isAbsolute(name)&&name.split('/').every(p=>p&&p!=='.'&&p!=='..'&&!p.includes('\\')),'Unsafe path in test receipt');
@@ -86,15 +91,21 @@ function png(b,v) {
  assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
  assert.ok(b.length>=33&&b.subarray(12,16).toString()==='IHDR');
  assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],[v.width,v.height]);
- let off=8,end=false;
+ let off=8,end=false,comparable=b[24]===8,intent=null;
  while(off<b.length) {
   assert.ok(off+12<=b.length);
   const n=b.readUInt32BE(off),tag=b.subarray(off+4,off+8).toString();
+  const data=off+8;
   off+=12+n;assert.ok(off<=b.length);
+  // Only untagged samples in a frozen renderer or identical simple sRGB intent.
+  // Never infer rendering equivalence across ICC/gamma/chromaticity or unknown chunks.
+  if(!['IHDR','PLTE','tRNS','IDAT','IEND','sRGB'].includes(tag))comparable=false;
+  if(tag==='sRGB'){if(intent!==null||n!==1||b[data]>3)comparable=false;else intent=b[data];}
   assert.ok(!['tEXt','zTXt','iTXt','eXIf','tIME'].includes(tag),'Refuse nonanonymous metadata in reviewer PNG');
   if(tag==='IEND') {assert.equal(n,0);end=true;break;}
  }
  assert.ok(end&&off===b.length,'PNG is incomplete or has a trailing payload');
+ return !comparable?null:intent===null?'untagged':'srgb-intent-'+intent;
 }
 async function scan(root) {
  const result={status:'OPEN',expected:{outputs:6,screenshots:72,technical_checks:54,minimum_ballots:12},
@@ -104,9 +115,10 @@ async function scan(root) {
  const frozen=await load(path.join(root,'frozen.json'));
  assert.deepEqual(frozen.fingerprints,fingerprints);
  const frozenPlan=manifest(frozen.plan);assert.equal(frozen.plan_hash,objHash(frozenPlan));
+ result.pixel_gate=frozenPlan.pixel_gate??null;result.environment_hash=objHash(frozenPlan.environment);
  result.lane=frozenPlan.lane;result.roles=frozenPlan.roles;result.freeze_hash=hash(await bytes(path.join(root,'frozen.json')));
  let data;
- try{data=await load(path.join(root,'results.json'));}
+ try{const raw=await bytes(path.join(root,'results.json'));data=JSON.parse(raw);result.results_sha256=hash(raw);}
  catch(e){if(e.code==='ENOENT'){result.gaps.push('NO_REAL_OUTPUTS: frozen run lacks results.json');return result;}throw e;}
  assert.equal(data.freeze_hash,result.freeze_hash);
  assert.ok(Array.isArray(data.outputs)&&data.outputs.length<=6);
@@ -145,8 +157,8 @@ async function scan(root) {
   assert.equal(e.snapshot_sha256,run.snapshot_sha256);
   assert.equal(e.environment_hash,objHash(frozenPlan.environment));assert.ok(digest(e.sha256));
   uniquePath(e.path);const pngBytes=await local(root,e.path);
-  png(pngBytes,cell.v);assert.equal(hash(pngBytes),e.sha256);
-  result.images.set(id,{...e,bytes:pngBytes});
+  const pixel_profile=png(pngBytes,cell.v);assert.equal(hash(pngBytes),e.sha256);
+  result.images.set(id,{...e,pixel_profile,bytes:pngBytes});
  }
  result.screenshots=result.images.size;
  for(const e of data.checks){
@@ -189,7 +201,7 @@ async function blind(run,dest){
  const parent=path.resolve(dest);await mkdir(parent,{mode:0o700});
  const packets=path.join(parent,'packets'),custodian=path.join(parent,'custodian');
  await mkdir(packets,{mode:0o700});await mkdir(custodian,{mode:0o700});
- const issue={freeze_hash:x.freeze_hash,eligible:x.eligible_cases,lane:x.lane,roles:x.roles,cases:{}};
+ const issue={...(x.pixel_gate?{pixel_gate:x.pixel_gate,results_sha256:x.results_sha256}:{}),freeze_hash:x.freeze_hash,eligible:x.eligible_cases,lane:x.lane,roles:x.roles,cases:{}};
  for(const r of x.roles.filter(x=>x.scope!=='unavailable')){
   const role=path.join(packets,r.id);await mkdir(role,{mode:0o700});issue.cases[r.id]={};
   for(const c of cases){
@@ -220,20 +232,55 @@ async function blind(run,dest){
  await write(path.join(custodian,'reveal-key.json'),issue);
  summarize({state:'SEALED',packets:'packets/<role>/<opaqueID>',disclosure:'share one folder only; keep custodian and second order separate',planned_ballots:12});
 }
-async function score(reveal,votesPath){
+async function score(reveal,votesPath,run){
  assert.ok(reveal&&votesPath,'Usage: score <custodian/reveal-key.json> <sealed-votes.json>');
  const k=await load(reveal),votes=await load(votesPath);assert.ok(Array.isArray(votes)&&votes.length<=200);
- const all=new Map();
+ // The key and sealed votes do not themselves prove the original pixel contents.
+ const x=run?await scan(await realpath(path.resolve(run))):null;
+ if(x){
+  assert.equal(x.freeze_hash,k.freeze_hash,'Wrong original run for this packet');
+  assert.deepEqual(k.pixel_gate??null,x.pixel_gate??null);
+  if(x.pixel_gate)assert.ok(digest(x.results_sha256)&&x.results_sha256===k.results_sha256,'The capture results changed after blinding');
+  assert.deepEqual(k.roles,x.roles);assert.equal(k.lane,x.lane);
+  assert.deepEqual(k.eligible,x.eligible_cases);
+ }
+ const decoder=await provision(x?.pixel_gate);
+ const all=new Map(),evidence=new Map(),unqualified=[];
  for(const v of votes){
   const ord=k.cases[v.reviewer]?.[v.case_id]?.orders?.[v.packet];
   assert.ok(ord&&protocol.vote_options.includes(v.vote)&&nonempty(v.why),'Invalid ballot');
   assert.ok(v.scores&&protocol.quality_dimensions.every(d=>['A','B'].every(s=>{
    const n=v.scores[d.id]?.[s];return n===null||Number.isInteger(n)&&n>=0&&n<=3;
   })),'Each dimension needs both scores or null');
-  if(sides.includes(v.vote)){
+  if(v.vote!=='insufficient'){
+   // 'tie' and 'neither' are aesthetic judgments too. Absence of a usable
+   // cited pair cannot be converted into a consensus conclusion.
    const id=key(v.viewport,v.state),a=ord.receipts.A[id],b=ord.receipts.B[id];
-   assert.ok(digest(a)&&digest(b)&&a!==b&&nonempty(v.detail),'Preference needs paired, materially different evidence');
-   assert.deepEqual(v.evidence,[a,b]);
+   if(!digest(a)||!digest(b)||!nonempty(v.detail)||!Array.isArray(v.evidence)||
+      v.evidence.length!==2||v.evidence[0]!==a||v.evidence[1]!==b){
+    unqualified.push({reviewer:v.reviewer,packet:v.packet,case_id:v.case_id,reason:'MISSING_OR_MISMATCHED_BALLOT_PAIR'});
+    const i=key(v.reviewer,v.case_id,v.packet);assert.ok(!all.has(i));
+    all.set(i,{...v,vote:'insufficient'});continue;
+   }
+   assert.deepEqual([...ord.assign].sort(),['direct','harness']);
+   const entry=key(v.case_id,id);
+   if(x){
+    // Bind side order and both sealed byte hashes even when the pair was cached.
+    assert.deepEqual(ord.assign.map(arm=>x.images.get(key(v.case_id,arm,id))?.sha256),[a,b]);
+   }
+   if(!evidence.has(entry)){
+    const pair=['direct','harness'].map(arm=>x?.images.get(key(v.case_id,arm,id)));
+    evidence.set(entry,pairEvidence(...pair,{case_id:v.case_id,viewport:v.viewport,state:v.state,
+      freeze_hash:x?.freeze_hash,environment_hash:x?.environment_hash,results_sha256:x?.results_sha256,
+      decoder_sha256:x?.pixel_gate?.binary_sha256},decoder));
+   }
+   if(evidence.get(entry).status!=='DISTINCT_PIXELS'){
+    unqualified.push({reviewer:v.reviewer,packet:v.packet,case_id:v.case_id,viewport:v.viewport,state:v.state,
+      reason:evidence.get(entry).reason??evidence.get(entry).status});
+    // Preserve the submitted ballot on disk. Only its eligibility changes.
+    const i=key(v.reviewer,v.case_id,v.packet);assert.ok(!all.has(i));
+    all.set(i,{...v,vote:'insufficient'});continue;
+   }
   }
   const i=key(v.reviewer,v.case_id,v.packet);assert.ok(!all.has(i));
   all.set(i,v);
@@ -250,13 +297,15 @@ async function score(reveal,votesPath){
      taken[0]!==taken[1]?'ambiguous':taken[0];
    return {id:r.id,result};
   });
-  const comparable=k.eligible.includes(c.id)&&reviewers.length>=2&&reviewers.every(v=>v.result!=='OPEN');
+  const comparable=!!decoder&&k.eligible.includes(c.id)&&reviewers.length>=2&&reviewers.every(v=>v.result!=='OPEN');
   const outcome=!comparable?'OPEN':reviewers.every(v=>v.result===reviewers[0].result)?reviewers[0].result:'ambiguous';
   casesOut.push({case_id:c.id,outcome,reviewers});
  }
  const pilot=casesOut.some(c=>c.outcome==='OPEN')?'OPEN':
    casesOut.filter(c=>c.outcome==='harness').length>=2&&!casesOut.some(c=>c.outcome==='direct')?'pilot_signal_for_harness':'mixed_or_insufficient';
  summarize({primary_gate:k.lane==='native-parity'?pilot:'OPEN',exploratory:k.lane==='mediated-dot-exploratory'?pilot:null,
+  pixel_gate:{schema:SCHEMA,verified_run:x?.freeze_hash??null,decoder_bound:!!decoder,
+   status:decoder?'AVAILABLE':'OPEN',unqualified_ballots:unqualified,private_pair_evidence:[...evidence.values()]},
   submitted_ballots:all.size,cases:casesOut,claim:'not human population inference; no universal quality ranking'});
 }
 const [cmd,rawA,b]=process.argv.slice(2);
@@ -270,11 +319,12 @@ else if(cmd==='brief'){
 else if(cmd==='freeze'){
  assert.ok(a&&b,'Usage: freeze <plan.json> <new-private-run>');
  const plan=manifest(await load(a)), root=path.resolve(b);
+ if(plan.pixel_gate)assert.ok(await provision(plan.pixel_gate),'Requested pixel verifier is not the fixed audited binary');
  await mkdir(root,{mode:0o700});
  await write(path.join(root,'frozen.json'),{fingerprints,plan,plan_hash:objHash(plan),registered_at:new Date().toISOString()});
  summarize({lane:plan.lane,freeze_hash:hash(await bytes(path.join(root,'frozen.json'))),config_hash:objHash(plan.subject),environment_hash:objHash(plan.environment),results:'OPEN'});
 }
 else if(cmd==='audit')summarize(publicView(await scan(a?await realpath(a):null)));
 else if(cmd==='blind')await blind(a?await realpath(a):null,b);
-else if(cmd==='score')await score(a,b);
-else throw Error('Usage: check | brief <case> | freeze <plan.json> <new-private-run> | audit [run] | blind <run> <dest> | score <reveal-key> <sealed-votes>');
+else if(cmd==='score')await score(a,b,process.argv[5]);
+else throw Error('Usage: check | brief <case> | freeze <plan.json> <new-private-run> | audit [run] | blind <run> <dest> | score <reveal-key> <sealed-votes> <original-private-run>');

@@ -7,6 +7,7 @@ import {Fault,parseInput,type Request,type Step} from './protocol.js';
 import {registerRoutes,ORIGIN} from './origin.js';
 import {inspectPage} from './inspect.js';
 import {checkImages} from './images.js';
+import {previewReady} from './preview-readiness.js';
 const require=createRequire(import.meta.url);
 const axeScript=require.resolve('axe-core/axe.min.js');
 const manifest=join(dirname(require.resolve('playwright-core/package.json')),'browsers.json');
@@ -144,10 +145,7 @@ export class Driver {
     page.on('requestfailed',()=>{errs.failedRequests++;});page.on('response',r=>{if(r.status()>=400)errs.httpErrors++;});
     const resp=await page.goto(ORIGIN+input.route,{waitUntil:'domcontentloaded'});
     if(!resp||resp.status()>=400)throw new Fault('PREVIEW_NOT_FOUND','Preview route is unavailable');
-    const ready=await page.evaluate(async()=>{
-     const ok=Promise.all([document.fonts.ready,...Array.from(document.images).filter(i=>i.loading!=='lazy').slice(0,40).map(i=>i.decode().catch(()=>null))]).then(()=>true);
-     return await Promise.race([ok,new Promise<boolean>(r=>setTimeout(()=>r(false),3000))]);
-    });
+    const ready=await page.evaluate(previewReady);
     readiness=readiness&&ready;
     return page;
    };
