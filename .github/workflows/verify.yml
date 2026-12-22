@@ -46,6 +46,9 @@ jobs:
             *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$f"; cygpath -w "$PWD/${f%.zip}" >> "$GITHUB_PATH" ;;
             *) tar -xJf "$f"; echo "$PWD/${f%.tar.xz}/bin" >> "$GITHUB_PATH" ;;
           esac
+          # With --prefix npm skips the machine's own settings: name one cache, so the
+          # kit's inventory finds the archives that npm ci downloaded.
+          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
       - name: Install the pinned Rust
         run: |
           set -euo pipefail
