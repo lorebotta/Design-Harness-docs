@@ -76,7 +76,12 @@ pub(super) fn request_cancel(p: &Project, run: &str) -> R<Value> {
         }
         // This is a cancellation request, not a proof all children have already stopped.
         atomic(&dir.join("cancel"), b"cancelled")?;
-        store.set_state(run, RunState::Cancelled, None, "Interrotto dall’utente")?;
+        store.set_state(
+            run,
+            RunState::Cancelled,
+            None,
+            tr("Interrotto dall’utente", "Stopped by the user"),
+        )?;
     }
     drop(store);
     write_cancelled(p, run, &dir)
@@ -95,7 +100,7 @@ fn finish(p: &Project, r: &Run, verdict: Verdict, why: &str, detail: &Value) -> 
         st["design_findings"] = f.clone();
     }
     if let Some(list) = st["evidence"].as_array_mut() {
-        list.push(json!({"id":"conclusion","label":"Esito della lavorazione","status":verdict,"detail":why}));
+        list.push(json!({"id":"conclusion","label":tr("Esito della lavorazione", "Result of the work"),"status":verdict,"detail":why}));
     }
     put(&d.join("progress.json"), &st)?;
     let mut report = detail.clone();
@@ -235,7 +240,10 @@ pub(super) fn verify_receipt(
         || sub["viewport"]["dpr"] != 1
         || sub["browser"].as_str().is_none()
     {
-        return fail("UNBOUND_EVIDENCE: contenuto, versione o viewport inattesi");
+        return fail(tr(
+            "UNBOUND_EVIDENCE: contenuto, versione o viewport inattesi",
+            "UNBOUND_EVIDENCE: unexpected content, version or viewport",
+        ));
     }
     let rows = v["artifacts"].as_array().ok_or("ARTIFACT_LIST_MISSING")?;
     let mut known = BTreeSet::new();
@@ -378,9 +386,10 @@ fn capture(p: &Project, r: &Run, c: &mut Candidate, contract: &Value) -> R<()> {
                 .iter()
                 .any(|entry| entry["network"]["blocked"].as_u64().unwrap_or(0) > 0)
         {
-            return super::scope::open(
+            return super::scope::open(tr(
                 "il browser ha bloccato una richiesta non compresa nello snapshot; nessuna uscita autorizzata",
-            );
+                "the browser blocked a request outside the snapshot; no way out was authorised",
+            ));
         }
         if cap["ready"] != true {
             return fail("CAPTURE_NOT_READY");
@@ -485,7 +494,7 @@ fn pipeline(p: &Project, r: &Run) -> R<()> {
     verify_existing(p, r, &mut ui)
 }
 fn verify_existing(p: &Project, r: &Run, ui: &mut Value) -> R<()> {
-    let contract = r.config.get("test_plan").cloned().ok_or("TEST_PLAN_REQUIRED: fornisci --flow con il percorso osservabile da verificare; nessun controllo fittizio")?;
+    let contract = r.config.get("test_plan").cloned().ok_or(tr("TEST_PLAN_REQUIRED: fornisci --flow con il percorso osservabile da verificare; nessun controllo fittizio", "TEST_PLAN_REQUIRED: give --flow with the observable path to check; no made-up check"))?;
     flow_contract::validate_steps(&contract["steps"])?;
     let mut s = p.store()?;
     if r.mode == Mode::Critique {
@@ -526,7 +535,7 @@ fn verify_existing(p: &Project, r: &Run, ui: &mut Value) -> R<()> {
         checks: vec![],
     };
     drop(s);
-    ui["candidates"] = json!([{"id":id,"title":"Versione esistente","summary":"Snapshot locale congelata sottoposta a verifica.","digest":h}]);
+    ui["candidates"] = json!([{"id":id,"title":tr("Versione esistente", "Existing version"),"summary":tr("Snapshot locale congelata sottoposta a verifica.", "Frozen local snapshot under test."),"digest":h}]);
     ui["selected"] = json!(id);
     put(&p.job(&r.id)?.join("progress.json"), ui)?;
     capture(p, r, &mut c, &contract)?;
@@ -552,7 +561,10 @@ fn verify_existing(p: &Project, r: &Run, ui: &mut Value) -> R<()> {
             p,
             r,
             Verdict::Info,
-            "Ispezione completata; il sito originale non è stato modificato.",
+            tr(
+                "Ispezione completata; il sito originale non è stato modificato.",
+                "Inspection finished; the original site was not changed.",
+            ),
             &json!({"checks":n,"blocking":blocked}),
         );
     }
@@ -570,13 +582,16 @@ fn verify_existing(p: &Project, r: &Run, ui: &mut Value) -> R<()> {
         gates: Default::default(),
     };
     let decision = p.store()?.finalize_assessment(&a)?;
-    ui["evidence"] = json!([{"id":id,"label":"Verifica riproducibile","detail":format!("{n} controlli"),"status":decision.verdict}]);
+    ui["evidence"] = json!([{"id":id,"label":tr("Verifica riproducibile", "Reproducible check"),"detail":format!("{n} {}", tr("controlli", "checks")),"status":decision.verdict}]);
     put(&p.job(&r.id)?.join("progress.json"), ui)?;
     finish(
         p,
         r,
         decision.verdict,
-        "Verifica tecnica del percorso specificato conclusa; non è un giudizio estetico.",
+        tr(
+            "Verifica tecnica del percorso specificato conclusa; non è un giudizio estetico.",
+            "Technical check of the given path finished; it is not a judgement of taste.",
+        ),
         &json!({"decision":decision}),
     )
 }

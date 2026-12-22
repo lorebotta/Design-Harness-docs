@@ -1,4 +1,5 @@
-/** Loopback transport for a single desktop window. The Rust CLI owns all state. */
+/** Loopback transport for a single desktop window. The Rust CLI owns all state.
+ * Its messages are for developers: the window explains each code in the person's language. */
 import http from 'node:http';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {spawn} from 'node:child_process';
@@ -10,7 +11,7 @@ const assets=new Map([
   ['/style.css',['style.css','text/css']],['/mark.svg',['mark.svg','image/svg+xml']],
   ...['IBMPlexSans_400Regular.ttf','IBMPlexSans_700Bold.ttf'].map(name=>['/fonts/'+name,['fonts/'+name,'font/ttf']])
 ]);
-const operations=new Set(['workspace.get','project.create','session.create','message.send','settings.update','client_memory.manage','studio','preview.open']);
+const operations=new Set(['workspace.get','language.set','project.create','session.create','message.send','settings.update','client_memory.manage','studio','preview.open']);
 // Everything the window may ask of the studio. Longer work answers at once and
 // is then followed with `get`, so a lost connection never loses the result.
 const quick=new Set(['get','picture','choose','reject_all','stop_exploration','restore','deliver']);
@@ -23,8 +24,8 @@ function send(res,status,type,body,extra={}){res.writeHead(status,{'Content-Type
 const httpError=(res,n,code,detail)=>send(res,n,'application/json',JSON.stringify({ok:false,error:{code,detail}}));
 async function body(req,limit=96*1024){
   let n=0;const parts=[];
-  for await(const chunk of req){n+=chunk.length;if(n>limit)throw failure('INPUT_LIMIT','Richiesta troppo grande.');parts.push(chunk);}
-  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw failure('INVALID_JSON','Dato non valido.');}
+  for await(const chunk of req){n+=chunk.length;if(n>limit)throw failure('INPUT_LIMIT','Request too large.');parts.push(chunk);}
+  try{return JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{throw failure('INVALID_JSON','Invalid data.');}
 }
 
 export function rpcRequest(executable,envelope,opts={}){
@@ -37,18 +38,18 @@ export function rpcRequest(executable,envelope,opts={}){
     let size=0,done=false;const chunks=[];
     const finish=(fn,value)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);fn(value);};
     const stop=(code,msg)=>{child.kill();finish(reject,failure(code,msg));};
-    const abort=()=>stop('CANCELLED','Richiesta annullata.');
-    const timer=setTimeout(()=>stop('ENGINE_TIMEOUT','Il motore non ha risposto in tempo. Controlla l’attività prima di riprovare.'),timeout);
+    const abort=()=>stop('CANCELLED','Request cancelled.');
+    const timer=setTimeout(()=>stop('ENGINE_TIMEOUT','The engine did not answer in time.'),timeout);
     signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
-    child.on('error',()=>finish(reject,failure('ENGINE_UNAVAILABLE','Motore non disponibile. Installa il binario design-harness corrispondente a questa versione.')));
-    child.stdout.on('data',c=>{size+=c.length;if(size>cap)stop('OUTPUT_LIMIT','Risposta oltre il limite.');else chunks.push(c);});
+    child.on('error',()=>finish(reject,failure('ENGINE_UNAVAILABLE','Engine not available. Install the design-harness binary that matches this version.')));
+    child.stdout.on('data',c=>{size+=c.length;if(size>cap)stop('OUTPUT_LIMIT','Answer over the limit.');else chunks.push(c);});
     // Diagnostics may contain prompts, filesystem paths or tokens: never expose or store stderr.
     child.stderr.resume();child.stdin.on('error',()=>{});
     child.stdin.end(JSON.stringify(envelope)+'\n');
     child.on('close',code=>{
       if(done)return;
-      let v;try{v=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return finish(reject,failure('ENGINE_PROTOCOL','Risposta del motore non valida.'));}
-      if(v?.v!==1||v.id!==envelope.id||typeof v.ok!=='boolean'||(v.ok&&(code!==0||!plain(v.output)))||(!v.ok&&!plain(v.error)))return finish(reject,failure('ENGINE_PROTOCOL','Il motore usa un protocollo non compatibile.'));
+      let v;try{v=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return finish(reject,failure('ENGINE_PROTOCOL','Invalid answer from the engine.'));}
+      if(v?.v!==1||v.id!==envelope.id||typeof v.ok!=='boolean'||(v.ok&&(code!==0||!plain(v.output)))||(!v.ok&&!plain(v.error)))return finish(reject,failure('ENGINE_PROTOCOL','The engine uses an incompatible protocol.'));
       finish(resolve,v);
     });
   });
@@ -75,7 +76,7 @@ export async function startBridge({executable='design-harness',invoke=null}={}){
     const kept=new Map();
     for(const [name,item] of Object.entries(files??{}))
       if(fileName.test(name)&&media.has(item?.media)&&typeof item.b64==='string')kept.set(name,{media:item.media,bytes:Buffer.from(item.b64,'base64')});
-    if(!kept.has('index.html'))throw failure('PREVIEW_UNAVAILABLE','Anteprima non disponibile.');
+    if(!kept.has('index.html'))throw failure('PREVIEW_UNAVAILABLE','Preview not available.');
     const key=randomBytes(24).toString('base64url');
     while(previews.size>=6)previews.delete(previews.keys().next().value);
     previews.set(key,kept);
@@ -89,7 +90,7 @@ export async function startBridge({executable='design-harness',invoke=null}={}){
       return reply.ok?{...reply,output:{url:mount(reply.output.files)}}:reply;
     }
     if(v.op==='studio'&&long.has(command.action)){
-      if(jobs.get(key)?.running)throw failure('EXPLORATION_RUNNING','Un lavoro è già in corso.');
+      if(jobs.get(key)?.running)throw failure('EXPLORATION_RUNNING','Some work is already in progress.');
       const job={action:command.action,running:true,error:null};jobs.set(key,job);
       engine(v).then(r=>{job.error=r.ok?null:r.error;},e=>{job.error={code:e.code??'DESKTOP_ERROR',detail:e.message};}).finally(()=>{job.running=false;});
       return {v:1,id:v.id,ok:true,output:{started:true}};
@@ -100,9 +101,9 @@ export async function startBridge({executable='design-harness',invoke=null}={}){
   }
   const server=http.createServer({maxHeaderSize:8192,requestTimeout:150_000,headersTimeout:10_000},async(req,res)=>{
     try{
-      if(req.headers.host!==host||req.socket.remoteAddress!=='127.0.0.1')return httpError(res,403,'ORIGIN','Origine non autorizzata.');
+      if(req.headers.host!==host||req.socket.remoteAddress!=='127.0.0.1')return httpError(res,403,'ORIGIN','Origin not allowed.');
       const url=new URL(req.url,origin),path=url.pathname;
-      if(url.origin!==origin||url.search)return httpError(res,400,'PATH','Percorso non valido.');
+      if(url.origin!==origin||url.search)return httpError(res,400,'PATH','Invalid path.');
       if(req.method==='GET'&&assets.has(path)){
         const [file,type]=assets.get(path);
         return send(res,200,type,await readFile(new URL('./public/'+file,import.meta.url)),{'Content-Security-Policy':mainCSP,'X-DNS-Prefetch-Control':'off','X-Frame-Options':'DENY','Cross-Origin-Resource-Policy':'same-origin'});
@@ -110,32 +111,32 @@ export async function startBridge({executable='design-harness',invoke=null}={}){
       const wanted=path.match(/^\/preview\/([A-Za-z0-9_-]{32})\/([^/]+)$/);
       if(req.method==='GET'&&wanted){
         const file=previews.get(wanted[1])?.get(wanted[2]);
-        if(!file)return httpError(res,404,'PREVIEW_EXPIRED','Riapri l’anteprima.');
+        if(!file)return httpError(res,404,'PREVIEW_EXPIRED','Open the preview again.');
         const headers={'Permissions-Policy':previewPermissions,'X-DNS-Prefetch-Control':'off'};
         if(file.media==='text/html')
           return send(res,200,file.media,file.bytes.toString('utf8')+stay,{...headers,'Content-Security-Policy':previewCSP(`${origin}/preview/${wanted[1]}/`)});
         // Sandboxed documents have an opaque origin; allow anonymous fonts, never credentials.
         return send(res,200,file.media,file.bytes,{...headers,...(file.media.startsWith('font/')?{'Access-Control-Allow-Origin':'null'}:{})});
       }
-      if(req.method!=='POST'||!['/session','/rpc'].includes(path))return httpError(res,404,'NOT_FOUND','Non trovato.');
-      if(req.headers.origin!==origin||(req.headers['content-type']||'').split(';')[0]!=='application/json')return httpError(res,403,'ORIGIN','Origine non autorizzata.');
+      if(req.method!=='POST'||!['/session','/rpc'].includes(path))return httpError(res,404,'NOT_FOUND','Not found.');
+      if(req.headers.origin!==origin||(req.headers['content-type']||'').split(';')[0]!=='application/json')return httpError(res,403,'ORIGIN','Origin not allowed.');
       if(path==='/session'){
         const v=await body(req,512);
-        if(!ticket||!equal(v?.ticket,ticket))return httpError(res,403,'SESSION','Avvia di nuovo l’app dal launcher.');
+        if(!ticket||!equal(v?.ticket,ticket))return httpError(res,403,'SESSION','Start the app again from the launcher.');
         ticket=null;return send(res,200,'application/json','{"ok":true}',{'Set-Cookie':'dh='+cookie+'; HttpOnly; SameSite=Strict; Path=/rpc'});
       }
-      if(!equal(req.headers.cookie??'','dh='+cookie))return httpError(res,403,'SESSION','Sessione locale non valida.');
+      if(!equal(req.headers.cookie??'','dh='+cookie))return httpError(res,403,'SESSION','Invalid local session.');
       const v=await body(req);
-      if(!plain(v)||v.v!==1||typeof v.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(v.id)||!operations.has(v.op)||!plain(v.input))return httpError(res,400,'REQUEST','Operazione non valida.');
+      if(!plain(v)||v.v!==1||typeof v.id!=='string'||!/^[a-zA-Z0-9-]{1,64}$/.test(v.id)||!operations.has(v.op)||!plain(v.input))return httpError(res,400,'REQUEST','Invalid operation.');
       const {command}=v.input;
-      if(v.op==='studio'&&!(plain(command)&&(quick.has(command.action)||long.has(command.action))))return httpError(res,400,'REQUEST','Comando non disponibile nella finestra.');
-      if(['studio','preview.open'].includes(v.op)&&!(scopeId(v.input.project_id)&&scopeId(v.input.session_id)))return httpError(res,400,'REQUEST','Progetto non valido.');
-      if(busy>=6)return httpError(res,429,'BUSY','Sono in corso altre operazioni.');
+      if(v.op==='studio'&&!(plain(command)&&(quick.has(command.action)||long.has(command.action))))return httpError(res,400,'REQUEST','Command not available in the window.');
+      if(['studio','preview.open'].includes(v.op)&&!(scopeId(v.input.project_id)&&scopeId(v.input.session_id)))return httpError(res,400,'REQUEST','Invalid project.');
+      if(busy>=6)return httpError(res,429,'BUSY','Other operations are in progress.');
       busy++;
       try{return send(res,200,'application/json',JSON.stringify(await answer(v)));}finally{busy--;}
     }catch(e){
       if(res.headersSent)return res.end();
-      httpError(res,{INPUT_LIMIT:413,INVALID_JSON:400,EXPLORATION_RUNNING:409}[e.code]??503,e.code??'DESKTOP_ERROR',e.code?e.message:'Impossibile completare l’operazione.');
+      httpError(res,{INPUT_LIMIT:413,INVALID_JSON:400,EXPLORATION_RUNNING:409}[e.code]??503,e.code??'DESKTOP_ERROR',e.code?e.message:'The operation could not be completed.');
     }
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});

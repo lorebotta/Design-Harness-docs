@@ -52,7 +52,7 @@ test('rejects malformed, oversized or unknown requests with no output', t => {
   const { dir, reject } = fixture(t)
   writeFileSync(join(dir, 'original.png'), picture())
   reject('{', /JSON/)
-  reject(' '.repeat(4097), /dimensione/)
+  reject(' '.repeat(4097), /size/)
   for (const change of [{ width: 8193 }, { focusX: 2 }, { onload: 'throw Error()' }, { operation: 'compose' }]) {
     reject({ ...crop, ...change }, /BOARD_STRUCTURE\r?\n$/)
   }
@@ -75,18 +75,18 @@ test('refuses missing files, links, impostors and oversized raster headers', t =
   const { dir, reject } = fixture(t)
   writeFileSync(join(dir, 'copy'), '')
   linkSync(join(dir, 'copy'), join(dir, 'board.json'))
-  reject(crop, /collegamento/)
+  reject(crop, /link/)
   rmSync(join(dir, 'board.json'))
-  reject(crop, /assente/)
+  reject(crop, /missing/)
   const path = join(dir, 'original.png')
   writeFileSync(path, '<svg onload="bad"/>')
-  reject(crop, /immagine/i)
+  reject(crop, /image/i)
   const oversized = picture()
   oversized.writeUInt32BE(50000, 16)
   writeFileSync(path, oversized)
   reject(crop, /pixel/)
   linkSync(path, join(dir, 'second'))
-  reject(crop, /collegamento/)
+  reject(crop, /link/)
 })
 
 test('a shared PNG copy contains the artwork without private text chunks', async t => {

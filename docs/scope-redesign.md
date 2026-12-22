@@ -1,5 +1,7 @@
 # Verificare una sola parte di un sito statico
 
+[English](en/scope-redesign.md)
+
 Indica la cartella madre e l'unica sottocartella da provare:
 
 ```sh

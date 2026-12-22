@@ -293,16 +293,32 @@ impl Approval {
             "INVALID_MATERIAL",
         )?;
         let usage = if self.modify {
-            "Uso nel sito, modifica locale ammessa."
+            tr(
+                "Uso nel sito, modifica locale ammessa.",
+                "Use on the site, local editing allowed.",
+            )
         } else {
-            "Uso nel sito solo per intero. Nessuna modifica."
+            tr(
+                "Uso nel sito solo per intero. Nessuna modifica.",
+                "Use on the site only as a whole. No editing.",
+            )
         };
         let limits = if self.codex_vision {
             format!(
-                "{usage} Visione Codex solo con consenso per incarico. Nessuna redistribuzione."
+                "{usage} {}",
+                tr(
+                    "Visione Codex solo con consenso per incarico. Nessuna redistribuzione.",
+                    "Shown to Codex only with consent for each task. No redistribution."
+                )
             )
         } else {
-            format!("{usage} Nessun invio o redistribuzione.")
+            format!(
+                "{usage} {}",
+                tr(
+                    "Nessun invio o redistribuzione.",
+                    "No sending or redistribution."
+                )
+            )
         };
         let source: design_harness_design::sources::Source = serde_json::from_value(json!({
             "client":client,"id":self.id,"sha256":sha256,"role":"asset","image_id":format!("{}.png",self.id),

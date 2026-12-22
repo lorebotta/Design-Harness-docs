@@ -2,7 +2,7 @@
 
 [Browse the gallery](GALLERY.md) · [Italian catalog](README.md) · [Integration](../docs/en/37-visual-library.md) · [Data contract](../docs/en/38-import-and-provenance.md)
 
-Open `knowledge/index.html` in a browser after downloading the full repository. The gallery and source notes are in Italian. The English specification uses the same IDs and evidence. Keep these files together when handing the project to a coding agent.
+Open `knowledge/index.en.html` in a browser after downloading the full repository. The [54 source cards](SOURCES.en.md), the [18 pairs](CASES.en.md) and the [visual studies](studies/README.en.md) have an English version with the same IDs. The records in `references/*.jsonl` and the notes inside each case folder stay in Italian, because their fingerprints are checked. Keep these files together when handing the project to a coding agent.
 
 ## What to look for
 
@@ -18,4 +18,4 @@ From a trusted checkout, use Python 3.10+ with jsonschema 4.18+ and SQLite 3.37+
 
 ## Provenance
 
-The screenshots depict fictional teaching examples created for this project. The external cards include no third-party screenshots. Preserve the [provenance notes](PROVENIENZA.md). The proposed license for future code is pending maintainer confirmation. Check source rights before capturing or sharing external material.
+The screenshots depict fictional teaching examples created for this project. The external cards include no third-party screenshots. Preserve the [provenance notes](PROVENANCE.en.md). The proposed license for future code is pending maintainer confirmation. Check source rights before capturing or sharing external material.

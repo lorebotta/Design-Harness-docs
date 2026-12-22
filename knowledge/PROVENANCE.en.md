@@ -1,0 +1,9 @@
+# Provenance and limits of reuse
+
+[Italiano](PROVENIENZA.md)
+
+The names, links and descriptions of external works identify the original sources. The cards contain original analysis and proposals, not republished graphic material. No licence of a site or of its assets has been presumed. The `metadata` status does not authorise scraping, copies or use of the mark. Check current rights and conditions before every capture or contribution.
+
+The HTML fixtures, the simple embedded SVGs and the rendered PNGs are original examples generated for this project. Names and data are demonstrative, not testimonials. Fixtures that use system families do not embed font files. The desktop package does include IBM Plex Sans Regular and Bold and Lora Regular, with their OFL texts in `apps/desktop/public/fonts/`. `owned` marks assets created within the project; it does not certify exclusive legal ownership of AI output. The intention is to distribute the original code and examples under Apache-2.0 together with the future repository, once the maintainer confirms; third-party rights and attributions must be preserved. Do not apply Apache-2.0 to the sites mentioned. The proposal does not grant a licence. Before releasing the software, confirm the terms and complete LICENSE and THIRD_PARTY_NOTICES.
+
+The scientific datasets mentioned in docs/39 are methodological sources; they are neither included nor automatically authorised for training, redistribution or commercial use. The links and the `metadata` cards include no images captured from the sites mentioned. The [open visual studies](studies/README.md) do include third-party images: credits, conditions, original works and any conversions are documented file by file. The licences of those images do not extend to the rest of the project. No telemetry.

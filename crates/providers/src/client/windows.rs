@@ -25,7 +25,10 @@ mod tests;
 fn start_failed() -> ProviderError {
     err(
         "CLI_START_FAILED",
-        "Avvio controllato del processo non riuscito.",
+        tr(
+            "Avvio controllato del processo non riuscito.",
+            "The process could not be started under control.",
+        ),
     )
 }
 
@@ -65,7 +68,13 @@ fn start(program: &Path, args: &[OsString], cwd: &Path) -> R<(OwnedHandle, spawn
 }
 
 fn cleanup_failed() -> ProviderError {
-    err("CLI_CLEANUP_FAILED", "Arresto dei processi non confermato.")
+    err(
+        "CLI_CLEANUP_FAILED",
+        tr(
+            "Arresto dei processi non confermato.",
+            "The processes were not confirmed as stopped.",
+        ),
+    )
 }
 
 fn is_empty(job: &OwnedHandle) -> R<bool> {
@@ -97,7 +106,10 @@ pub(super) fn run(
     tick(c, d)?;
     // Allow room for base64 expansion of 16 MiB of images and the escaped prompt.
     if input.len() > 24 * 1024 * 1024 {
-        return Err(err("INPUT_LIMIT", "Input CLI oltre il limite."));
+        return Err(err(
+            "INPUT_LIMIT",
+            tr("Input CLI oltre il limite.", "CLI input over the limit."),
+        ));
     }
     let (job, child) = start(program, args, cwd)?;
     let spawn::Suspended {
@@ -130,7 +142,10 @@ pub(super) fn run(
         loop {
             tick(c, d)?;
             if limit.load(Ordering::SeqCst) {
-                return Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+                return Err(err(
+                    "OUTPUT_LIMIT",
+                    tr("Output CLI oltre il limite.", "CLI output over the limit."),
+                ));
             }
             // SAFETY: process remains owned throughout both calls. Only read an exit
             // code after signalling, since STILL_ACTIVE can also be a real exit code.
@@ -166,7 +181,10 @@ pub(super) fn run(
     let stderr = errors.join().map_err(|_| bad())?;
     let status = result?;
     if limit.load(Ordering::SeqCst) {
-        return Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+        return Err(err(
+            "OUTPUT_LIMIT",
+            tr("Output CLI oltre il limite.", "CLI output over the limit."),
+        ));
     }
     if status.success() && written.is_err() {
         return Err(bad());

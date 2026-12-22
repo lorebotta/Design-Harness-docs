@@ -1,5 +1,7 @@
 # Attenzione, comprensione e fiducia: scelte da verificare
 
+[English](../en/research-attention.md)
+
 **20 dicembre 2026 · Addendum di ricerca indipendente.** L’obiettivo non è far sembrare più umano un generatore: è far produrre risultati che una persona possa capire, usare e riconoscere come propri. In questo documento una regola WCAG è uno standard; uno studio descrive un compito e un campione; una raccomandazione per Harness è un’ipotesi finché non viene provata. Nessun reclutamento, sondaggio, modello a consumo, giudizio su utenti reali o analisi delle persone tramite sguardo. Non modificare la preregistrazione visiva con queste ipotesi e non usare i tre brief come esempi del giudice.
 
 ## Trasferimento ragionato

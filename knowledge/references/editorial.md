@@ -1,5 +1,7 @@
 # Portfolio, cultura ed editoria
 
+[English](../SOURCES.en.md)
+
 Schede esterne: analisi originale di descrizioni/documentazione consultate, non catture live. La pertinenza va verificata per il brief.
 
 ## Powerhouse Company

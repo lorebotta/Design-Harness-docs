@@ -6,6 +6,7 @@ mod client;
 pub use client::codex;
 mod local;
 mod schema;
+use design_harness_core::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -81,11 +82,17 @@ fn err(code: &str, message: &str) -> ProviderError {
 }
 fn tick(c: &CancelToken, d: Instant) -> R<()> {
     if c.is_cancelled() {
-        Err(err("CANCELLED", "Operazione annullata."))
+        Err(err(
+            "CANCELLED",
+            tr("Operazione annullata.", "Operation cancelled."),
+        ))
     } else if Instant::now() >= d {
         Err(err(
             "PROVIDER_TIMEOUT",
-            "Tempo esaurito; nessun tentativo automatico.",
+            tr(
+                "Tempo esaurito; nessun tentativo automatico.",
+                "Time ran out; there is no automatic retry.",
+            ),
         ))
     } else {
         Ok(())
@@ -158,8 +165,15 @@ pub fn probe(p: Provider) -> Probe {
 /// returns no account identity.
 pub fn status(p: Provider) -> R<Value> {
     let program = |name| {
-        client::resolve(name)
-            .ok_or_else(|| err("CLI_MISSING", "Installa la CLI ufficiale scelta e riprova."))
+        client::resolve(name).ok_or_else(|| {
+            err(
+                "CLI_MISSING",
+                tr(
+                    "Installa la CLI ufficiale scelta e riprova.",
+                    "Install the official CLI you chose and try again.",
+                ),
+            )
+        })
     };
     let d = Instant::now() + Duration::from_secs(45);
     match p {
@@ -185,7 +199,10 @@ pub fn usage(r: &ProviderResponse) -> &Usage {
 }
 pub fn inspect_images(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
     if q.images.is_empty() {
-        return Err(err("IMAGE_MISSING", "Nessuna immagine autorizzata."));
+        return Err(err(
+            "IMAGE_MISSING",
+            tr("Nessuna immagine autorizzata.", "No authorised image."),
+        ));
     }
     generate(q, c)
 }
@@ -196,7 +213,10 @@ pub fn generate(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
     {
         return Err(err(
             "INPUT_LIMIT",
-            "Prompt o schema assente o troppo grande.",
+            tr(
+                "Prompt o schema assente o troppo grande.",
+                "Prompt or schema missing or too large.",
+            ),
         ));
     }
     schema::check_schema(&q.schema)?;
@@ -208,25 +228,40 @@ pub fn generate(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || b".:_/-".contains(&c))
     }) {
-        return Err(err("INVALID_MODEL", "Nome modello non valido."));
+        return Err(err(
+            "INVALID_MODEL",
+            tr("Nome modello non valido.", "Invalid model name."),
+        ));
     }
     if q.effort
         .as_ref()
         .is_some_and(|s| !(1..=16).contains(&s.len()) || !s.bytes().all(|c| c.is_ascii_lowercase()))
     {
-        return Err(err("INVALID_EFFORT", "Livello di ragionamento non valido."));
+        return Err(err(
+            "INVALID_EFFORT",
+            tr(
+                "Livello di ragionamento non valido.",
+                "Invalid reasoning level.",
+            ),
+        ));
     }
     if matches!(q.provider, Provider::Codex | Provider::Claude) {
         if !q.allow_remote {
             return Err(err(
                 "REMOTE_NOT_AUTHORIZED",
-                "Consenti prima l’invio al provider scelto.",
+                tr(
+                    "Consenti prima l’invio al provider scelto.",
+                    "First allow sending to the provider you chose.",
+                ),
             ));
         }
         if q.hard_cost_limit.is_some() {
             return Err(err(
                 "HARD_BUDGET_UNAVAILABLE",
-                "Il provider non garantisce un tetto monetario: nessuna chiamata effettuata.",
+                tr(
+                    "Il provider non garantisce un tetto monetario: nessuna chiamata effettuata.",
+                    "The provider does not guarantee a spending cap: no request was made.",
+                ),
             ));
         }
     }
@@ -236,7 +271,10 @@ pub fn generate(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
             q.mock_output.clone().ok_or_else(|| {
                 err(
                     "MOCK_FIXTURE_MISSING",
-                    "Fornire un risultato simulato esplicito.",
+                    tr(
+                        "Fornire un risultato simulato esplicito.",
+                        "Provide an explicit simulated result.",
+                    ),
                 )
             })?,
             Usage::default(),
@@ -260,18 +298,32 @@ struct Image {
 }
 fn read_images(q: &ProviderRequest) -> R<Vec<Image>> {
     if q.images.len() > 8 {
-        return Err(err("IMAGE_LIMIT", "Al massimo otto immagini."));
+        return Err(err(
+            "IMAGE_LIMIT",
+            tr("Al massimo otto immagini.", "Eight images at most."),
+        ));
     }
     if q.images.is_empty() {
         return Ok(vec![]);
     }
-    let supplied = q
-        .image_root
-        .as_ref()
-        .ok_or_else(|| err("IMAGE_SCOPE", "Cartella immagini autorizzata mancante."))?;
-    let root = supplied
-        .canonicalize()
-        .map_err(|_| err("IMAGE_SCOPE", "Cartella immagini assente."))?;
+    let supplied = q.image_root.as_ref().ok_or_else(|| {
+        err(
+            "IMAGE_SCOPE",
+            tr(
+                "Cartella immagini autorizzata mancante.",
+                "The authorised image folder is missing.",
+            ),
+        )
+    })?;
+    let root = supplied.canonicalize().map_err(|_| {
+        err(
+            "IMAGE_SCOPE",
+            tr(
+                "Cartella immagini assente.",
+                "The image folder does not exist.",
+            ),
+        )
+    })?;
     let mut imgs = Vec::new();
     let mut total = 0;
     for name in &q.images {
@@ -283,20 +335,29 @@ fn read_images(q: &ProviderRequest) -> R<Vec<Image>> {
         {
             return Err(err(
                 "IMAGE_SCOPE",
-                "Fornire solo ID di artefatti nella cartella autorizzata.",
+                tr(
+                    "Fornire solo ID di artefatti nella cartella autorizzata.",
+                    "Provide only artifact IDs in the authorised folder.",
+                ),
             ));
         }
         let p = root.join(name);
-        let meta = p
-            .symlink_metadata()
-            .map_err(|_| err("IMAGE_MISSING", "Immagine non trovata."))?;
+        let meta = p.symlink_metadata().map_err(|_| {
+            err(
+                "IMAGE_MISSING",
+                tr("Immagine non trovata.", "Image not found."),
+            )
+        })?;
         if !meta.is_file()
             || meta.len() > 5 * 1024 * 1024
             || p.canonicalize().ok().as_deref() != Some(p.as_path())
         {
             return Err(err(
                 "IMAGE_SCOPE",
-                "File speciale, link o immagine troppo grande.",
+                tr(
+                    "File speciale, link o immagine troppo grande.",
+                    "Special file, link or image too large.",
+                ),
             ));
         }
         use std::io::Read;
@@ -307,29 +368,52 @@ fn read_images(q: &ProviderRequest) -> R<Vec<Image>> {
             use std::os::unix::fs::OpenOptionsExt;
             opts.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
         }
-        let file = opts
-            .open(p)
-            .map_err(|_| err("IMAGE_SCOPE", "Immagine non accessibile."))?;
+        let file = opts.open(p).map_err(|_| {
+            err(
+                "IMAGE_SCOPE",
+                tr("Immagine non accessibile.", "Image not accessible."),
+            )
+        })?;
         if !file.metadata().map(|m| m.is_file()).unwrap_or(false) {
             return Err(err(
                 "IMAGE_SCOPE",
-                "Il contenuto deve essere un file regolare.",
+                tr(
+                    "Il contenuto deve essere un file regolare.",
+                    "The content must be a regular file.",
+                ),
             ));
         }
         let mut bytes = Vec::new();
         file.take(5 * 1024 * 1024 + 1)
             .read_to_end(&mut bytes)
-            .map_err(|_| err("IMAGE_SCOPE", "Lettura immagine non riuscita."))?;
+            .map_err(|_| {
+                err(
+                    "IMAGE_SCOPE",
+                    tr(
+                        "Lettura immagine non riuscita.",
+                        "The image could not be read.",
+                    ),
+                )
+            })?;
         total += bytes.len();
         if bytes.len() > 5 * 1024 * 1024 || total > 16 * 1024 * 1024 {
-            return Err(err("IMAGE_LIMIT", "Immagini troppo grandi."));
+            return Err(err(
+                "IMAGE_LIMIT",
+                tr("Immagini troppo grandi.", "The images are too large."),
+            ));
         }
         let (mime, ext) = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
             ("image/png", "png")
         } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
             ("image/jpeg", "jpg")
         } else {
-            return Err(err("IMAGE_TYPE", "Solo PNG e JPEG sono supportati."));
+            return Err(err(
+                "IMAGE_TYPE",
+                tr(
+                    "Solo PNG e JPEG sono supportati.",
+                    "Only PNG and JPEG are supported.",
+                ),
+            ));
         };
         imgs.push(Image { mime, ext, bytes });
     }

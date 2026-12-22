@@ -120,7 +120,7 @@ def inventory(root: Path, npm_files: dict[str, dict[str, str]]):
             license_id=license_id, author=entry["author"], refs=[("website", entry["origin"]), ("distribution", entry["original"])],
             properties=[("license-url", entry["license_url"]), ("catalog-declared-original-sha256", entry["original_sha256"]),
                         ("attribution", STUDIES + "README.md")])
-    require_set(root / STUDIES, {name + ".png" for name in names} | {"catalog.json", "README.md"}, "*")
+    require_set(root / STUDIES, {name + ".png" for name in names} | {"catalog.json", "README.md", "README.en.md"}, "*")
 
     for owner, (prefix, known) in WASM.items():
         require_set(root / prefix, {rel for rel, _, _ in known}, "*.wasm")

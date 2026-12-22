@@ -36,7 +36,7 @@ try{
  for(const f of ['README.md','BOARD-RUNTIME-NOTICE.md'])await copy(path.join(base,'packaging',f),path.join(resources,'packaging',f));
  const desktopRoot=path.join(base,'apps','desktop');
  const desktopFiles=(await readdir(desktopRoot,{withFileTypes:true})).filter(d=>d.isFile()&&d.name.endsWith('.mjs')).map(d=>d.name);
- for(const f of [...desktopFiles,'package.json','package-lock.json','README.md','THIRD_PARTY_NOTICES.md','public'])await copy(path.join(desktopRoot,f),path.join(resources,'apps','desktop',f));
+ for(const f of [...desktopFiles,'package.json','package-lock.json','README.md','README.en.md','THIRD_PARTY_NOTICES.md','public'])await copy(path.join(desktopRoot,f),path.join(resources,'apps','desktop',f));
  for(const f of ['dist','package.json','package-lock.json'])await copy(path.join(base,'workers','browser',f),path.join(resources,'workers','browser',f));
  await copy(path.join(base,'LICENSE-CODE'),path.join(plat,'LICENSE-CODE'));await copy(path.join(base,'LICENSE-CODE'),path.join(app,'LICENSE-CODE'));
  await copy(path.join(base,'packaging','README.md'),path.join(app,'README.md'));
@@ -64,7 +64,7 @@ try{
  if(!tsLock||JSON.parse(await readFile(path.join(tsc,'package.json'),'utf8')).version!==tsLock.version)throw Error('Missing locked board TypeScript compiler');
  const compile=spawnSync(process.execPath,[path.join(tsc,'bin/tsc'),'-p',path.join(boardsRoot,'tsconfig.json'),'--noEmit','false','--rewriteRelativeImportExtensions','--outDir',path.join(boardDest,'dist')],{cwd:boardsRoot,stdio:'inherit'});
  if(compile.error||compile.status!==0)throw Error('Board compositor did not compile');
- for(const f of ['README.md','package.json','package-lock.json'])await copy(path.join(boardsRoot,f),path.join(boardDest,f));
+ for(const f of ['README.md','README.en.md','package.json','package-lock.json'])await copy(path.join(boardsRoot,f),path.join(boardDest,f));
  for(const mod of [...approved,nativeBinding]){
    const depdir=crossWin && mod===nativeBinding && process.env.DESIGN_HARNESS_BOARDS_TARGET_DEPS ? await realpath(process.env.DESIGN_HARNESS_BOARDS_TARGET_DEPS) : path.join(boardsRoot,'node_modules');
    const src=path.join(depdir,mod), pkg=JSON.parse(await readFile(path.join(src,'package.json'),'utf8'));

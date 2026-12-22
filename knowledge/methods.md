@@ -1,5 +1,7 @@
 # Criteri facoltativi per la ricerca e la revisione
 
+[English](methods.en.md)
+
 Chi prepara una ricerca o una revisione sceglie gli identificatori da [`methods::catalog()`](../crates/design/src/methods.rs). Per esempio, con `["uiux-task", "impeccable-comparison"]` si può cercare come modificare una quantità nel carrello e poi verificare se resta possibile confrontare i subtotali. `methods::resolve` mantiene l’ordine scelto. Con `[]` non aggiunge criteri.
 
 Ogni voce indica quando usarla, un’eccezione e una prova. La prova resta da eseguire. Le indicazioni sono formulate per questo progetto e non attribuiscono un voto estetico. I collegamenti documentano le revisioni consultate. Il modulo non installa skill, non esegue script e non apre i collegamenti.

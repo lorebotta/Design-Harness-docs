@@ -5,9 +5,9 @@ export class BoardError extends Error {}
 
 export function localDirectory(path: string) {
   const full = resolve(path)
-  if (process.platform === 'win32' && !/^[a-z]:\\/i.test(full)) throw new BoardError('Percorso locale richiesto')
+  if (process.platform === 'win32' && !/^[a-z]:\\/i.test(full)) throw new BoardError('A local path is required')
   if (!lstatSync(full).isDirectory() || relative(full, realpathSync.native(full))) {
-    throw new BoardError('Cartella assente o collegamento')
+    throw new BoardError('Folder missing or a link')
   }
   return full
 }
@@ -15,9 +15,9 @@ export function localDirectory(path: string) {
 export function readLocal(dir: string, name: string, limit: number) {
   const path = join(dir, name)
   const stat = lstatSync(path, { throwIfNoEntry: false })
-  if (!stat) throw new BoardError('File assente o non autorizzato')
-  if (!stat.isFile() || stat.nlink !== 1) throw new BoardError('File non regolare o collegamento')
-  if (stat.size < 1 || stat.size > limit) throw new BoardError('File di dimensione non ammessa')
+  if (!stat) throw new BoardError('File missing or not authorised')
+  if (!stat.isFile() || stat.nlink !== 1) throw new BoardError('Not a regular file, or a link')
+  if (stat.size < 1 || stat.size > limit) throw new BoardError('File size not allowed')
   return readFileSync(path)
 }
 
@@ -29,7 +29,7 @@ export function publish(output: string, png: Buffer) {
     writeFileSync(file, png, { mode: 0o600, flag: 'wx' })
     linkSync(file, output)
   } catch {
-    throw new BoardError('Creazione output fallita o destinazione già presente')
+    throw new BoardError('The output could not be created or already exists')
   } finally {
     rmSync(temp, { recursive: true, force: true })
   }
@@ -37,7 +37,7 @@ export function publish(output: string, png: Buffer) {
 
 // Check both container and frame dimensions before decoding a still WebP (RFC 9649).
 function webpDimensions(data: Buffer) {
-  const invalid = () => new BoardError('WebP statico non valido')
+  const invalid = () => new BoardError('Invalid static WebP')
   if (data.length < 20 || data.toString('latin1', 0, 4) !== 'RIFF' ||
       data.readUInt32LE(4) !== data.length - 8 || data.toString('latin1', 8, 12) !== 'WEBP') throw invalid()
   let canvasWidth = 0, canvasHeight = 0, width = 0, height = 0
@@ -77,7 +77,7 @@ function webpDimensions(data: Buffer) {
 export function rasterPixels(name: string, data: Buffer) {
   function area(width: number, height: number) {
     if (!width || !height || width > 8192 || height > 8192 || width * height > 16_000_000) {
-      throw new BoardError('Dimensioni in pixel non ammesse')
+      throw new BoardError('Size in pixels not allowed')
     }
     return width * height
   }
@@ -103,5 +103,5 @@ export function rasterPixels(name: string, data: Buffer) {
       pos += 2 + length
     }
   }
-  throw new BoardError('Immagine PNG o JPEG non valida')
+  throw new BoardError('Invalid PNG or JPEG image')
 }

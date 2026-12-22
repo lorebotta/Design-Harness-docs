@@ -37,7 +37,7 @@ def script(flags,ask=False):
     # No user arguments interpolated into cmd. No autorun, elevated processes or changes to the host PATH.
     lines=['@echo off','setlocal DisableDelayedExpansion','cd /d "%~dp0" || exit /b 2',
            'set "BIN=%~dp0'+BIN.replace('/','\\')+'"','set "PATH=%BIN%;%PATH%"']
-    if ask:lines+=['echo Scaricare Chromium per le verifiche di Design Harness nella cache utente?','choice /C SN /N /M "S = Si, N = Annulla: "','if not "%errorlevel%"=="1" exit /b 0']
+    if ask:lines+=['echo Scaricare Chromium per le verifiche di Design Harness nella cache utente?','echo Download Chromium for the Design Harness checks to the user cache?','choice /C SYN /N /M "S = Si, Y = Yes, N = No: "','if %errorlevel% gtr 2 exit /b 0','if %errorlevel% lss 1 exit /b 0']
     lines+=['"%BIN%node.exe" "%~dp0'+(APP+'launcher/launcher.mjs').replace('/','\\')+'" '+flags,'set "DH_EXIT=%errorlevel%"']
     if flags=='desktop':lines+=['if not "%DH_EXIT%"=="0" pause']
     else:lines+=['pause']
@@ -79,8 +79,8 @@ def main():
     for name,words in [('Node-LICENSE.txt',b'Node.js is licensed for use as follows'),('MinGW-runtime.txt',b'MinGW-w64 runtime licensing'),
             ('GCC-GPL-3.0.txt',b'GNU GENERAL PUBLIC LICENSE'),('GCC-exception-3.1.txt',b'GCC RUNTIME LIBRARY EXCEPTION'),('Rust-COPYRIGHT.html',b'Rust')]:
         notice=(opts.notices/name).read_bytes();need(len(notice)>1000 and words.lower() in notice.lower(),'wrong or missing notice: '+name);put('LICENZE/'+name,notice)
-    put('design-harness.cmd',command());put('Avvia Design Harness.cmd',script('desktop'));put('Verifica componenti.cmd',script('doctor --check-browser'));put('Prepara browser di verifica.cmd',script('setup browser --download',True))
-    put('LEGGIMI-WINDOWS.md',(ROOT/'packaging/LEGGIMI-WINDOWS.md').read_bytes())
+    put('design-harness.cmd',command());put('Avvia - Start.cmd',script('desktop'));put('Verifica - Check.cmd',script('doctor --check-browser'));put('Browser di verifica - Checking browser.cmd',script('setup browser --download',True))
+    for guide in ('LEGGIMI-WINDOWS.md','README-WINDOWS.md'):put(guide,(ROOT/'packaging'/guide).read_bytes())
     sbom_name=PLAT+'resources/SBOM.cdx.json';sbom=json.loads(files[sbom_name]);c=sbom['metadata']['component'];prop=lambda k,v:{'name':'design-harness:'+k,'value':str(v)}
     need(next(z['value'] for z in c['properties'] if z['name']=='design-harness:native-binary-SHA256')==sha(prog),'binary does not match packaged SBOM')
     c['properties'] += [prop('native-imported-DLLs',', '.join(deps)),prop('PE-target','AMD64 PE32+'),prop('windows-qualification','Static integrity of the archive; no account certification.')]

@@ -6,13 +6,13 @@
 
 You write "redesign my site" and paste the address. Design Harness looks at the page, draws three directions as real pages, recommends one and tells you why. You pick, refuse, or let it choose. Then it builds the site, checks it in a real browser and leaves it in a folder.
 
-It runs on your computer and uses the AI you already have: Codex with a ChatGPT plan, Claude Code, or a local model through Ollama. It never publishes anything and never touches your current site.
+It runs on your computer and uses the AI you already have: Codex with a ChatGPT plan, Claude Code, or a local model through Ollama. It never publishes anything and never touches your current site. The window, the messages and what you receive are in English or Italian: it follows your computer and one button changes it.
 
-> **Beta source, no release published yet.** The whole path works on Windows 11 with Codex. Read [what is proven and what is not](docs/STATO.md) (Italian).
+> **Beta source, no release published yet.** The whole path works on Windows 11 with Codex. Read [what is proven and what is not](docs/en/status.md).
 
 <img src="assets/window.png" width="620" alt="The first window asks for the address of the site, what you want and which AI to use">
 
-**In italiano** · Scrivi «rifammi il design del mio sito» e incolla l'indirizzo. Design Harness guarda il sito, prepara tre proposte come pagine vere che restano riconoscibili come il tuo marchio, te ne consiglia una e costruisce quella che scegli. Usa l'AI che hai già e lavora sul tuo computer. [Guida completa](docs/using-beta.md) · [Stato della beta](docs/STATO.md) · [Prove di qualità](docs/prova-qualita.md)
+**In italiano** · Scrivi «rifammi il design del mio sito» e incolla l'indirizzo. Design Harness guarda il sito, prepara tre proposte come pagine vere che restano riconoscibili come il tuo marchio, te ne consiglia una e costruisce quella che scegli. Usa l'AI che hai già e lavora sul tuo computer. La finestra parla italiano o inglese. [Guida completa](docs/using-beta.md) · [Stato della beta](docs/STATO.md) · [Prove di qualità](docs/prova-qualita.md)
 
 ## Why not just ask the AI
 
@@ -37,11 +37,11 @@ The only judge of beauty so far is one person, the owner of this project. On 22 
 | **Second**, a bell foundry and a Pilates studio | 220 references seen large and while scrolling; every proposal redrawn once by its author | Foundry: liked a lot. Studio: all three refused, they no longer looked like that business |
 | **Third**, the studio again from zero | The brand is described first, the author sees the current site, an unrecognisable page cannot be advised | Accepted, without enthusiasm |
 
-So it is **not proven** that this beats the same AI used alone. [Measures, failures and method](docs/prova-qualita.md) (Italian). No picture of those sites is published here: the photos and logos belong to those businesses.
+So it is **not proven** that this beats the same AI used alone. [Measures, failures and method](docs/en/quality-trial.md). No picture of those sites is published here: the photos and logos belong to those businesses.
 
 ## Use it
 
-Open the window with `design-harness desktop`, or install the skill for your assistant with `design-harness init --agent both` and ask "redesign my site". From a terminal:
+[Complete guide](docs/en/using-beta.md). Open the window with `design-harness desktop`, or install the skill for your assistant with `design-harness init --agent both` and ask "redesign my site". From a terminal:
 
 ```sh
 design-harness site --url https://example.com --text "Redesign my site" --provider codex --confirm
@@ -55,9 +55,10 @@ You receive the site ready to upload, `DESIGN.md` with the decisions, the design
 ## Limits of this beta
 
 - It delivers one static page. Carts, logins, forms and back ends stay on your current site and the links lead there.
+- The method was tried on Italian sites with Italian instructions. In English the program works the same way, but no real site has been finished in English yet.
 - Claude Code and Ollama are connected but no real site has been finished with them yet.
 - Only twelve typeface families: with use, two sites may end up sounding alike.
-- Tried on Windows 11, also as a [folder to unzip](packaging/LEGGIMI-WINDOWS.md) without installing Node or Rust. On Linux the automatic checks pass, from the code to the installed kit, but nobody has used it there yet. macOS is not supported.
+- Tried on Windows 11, also as a [folder to unzip](packaging/README-WINDOWS.md) without installing Node or Rust. On Linux the automatic checks pass, from the code to the installed kit, but nobody has used it there yet. macOS is not supported.
 - Use it only on sites and material you have rights to.
 
 ## Run from source
@@ -79,12 +80,12 @@ Set `DESIGN_HARNESS_BIN` to the program just built and `DESIGN_HARNESS_RESOURCES
 | `workers/browser` | Opens and checks pages with Playwright |
 | `workers/boards` | Prepares photos |
 | `apps/desktop` | The window |
-| `prompts/` | What the AI is asked at each step: the heart of the method |
+| `prompts/` | What the AI is asked at each step: the heart of the method. In Italian, with an [English reading copy](docs/en/prompts/README.md) |
 | `knowledge/` | 220 sites to study in 11 themes and 54 sub-themes, typefaces and methods, with sources |
 | `skills/` | The guide for Codex and Claude Code |
 
-The numbered documents are the original specification, written before the code: [English](docs/en/README.md) · [Italiano](docs/README.md). Data and safety: [SECURITY.md](SECURITY.md).
+The numbered documents are the original specification, written before the code: [English](docs/en/README.md) · [Italiano](docs/README.md). Data and safety: [SECURITY.md](SECURITY.md). To help: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Rights
 
-The original code has no open-source licence yet: see [LICENSE-CODE](LICENSE-CODE). Typefaces, libraries and reference images keep their own: [notices](apps/desktop/THIRD_PARTY_NOTICES.md), [library sources](knowledge/PROVENIENZA.md).
+The original code has no open-source licence yet: see [LICENSE-CODE](LICENSE-CODE). Typefaces, libraries and reference images keep their own: [notices](apps/desktop/THIRD_PARTY_NOTICES.md), [library sources](knowledge/PROVENANCE.en.md).

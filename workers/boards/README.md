@@ -1,5 +1,7 @@
 # Preparazione delle foto
 
+[English](README.en.md)
+
 `node src/render.ts` legge una richiesta JSON da una cartella privata e scrive un PNG nuovo. Due operazioni:
 
 - `normalize` ricodifica un PNG, JPEG o WebP ricevuto dal web in una copia di lavoro pulita;

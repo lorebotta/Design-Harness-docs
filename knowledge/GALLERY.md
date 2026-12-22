@@ -10,11 +10,12 @@ Ogni coppia isola un problema. Apri le immagini per ingrandirle e leggi le note 
 
 ## Landing pages
 
-[Fonti · Landing, brand e prodotti](references/landing.md)
+[Fonti · Landing, brand e prodotti](references/landing.md) · [Sources · Landing pages, brand and products](SOURCES.en.md#landing-pages-brand-and-products)
 
 ### Developer tool · product proof
 
-Affiancare il caso d’uso concreto alla promessa, evitando contenitori non informativi.
+Affiancare il caso d’uso concreto alla promessa, evitando contenitori non informativi.  
+Put the concrete use case beside the promise, avoiding containers that carry no information.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -24,7 +25,8 @@ Affiancare il caso d’uso concreto alla promessa, evitando contenitori non info
 
 ### Architecture · image-led composition
 
-Fare del disegno un grande campo compositivo con un blocco testuale distinto e una sola azione.
+Fare del disegno un grande campo compositivo con un blocco testuale distinto e una sola azione.  
+Make the drawing a large compositional field with a distinct block of text and a single action.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -34,7 +36,8 @@ Fare del disegno un grande campo compositivo con un blocco testuale distinto e u
 
 ### Research landing · explanatory visual
 
-Rappresentare una sequenza reale con connettori e un ordine di lettura.
+Rappresentare una sequenza reale con connettori e un ordine di lettura.  
+Represent a real sequence with connectors and a reading order.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -44,11 +47,12 @@ Rappresentare una sequenza reale con connettori e un ordine di lettura.
 
 ## Tools and dashboards
 
-[Fonti · App, dashboard e strumenti](references/operate.md)
+[Fonti · App, dashboard e strumenti](references/operate.md) · [Sources · Apps, dashboards and tools](SOURCES.en.md#apps-dashboards-and-tools)
 
 ### Photography schedule · find the next job
 
-Mostrare subito agenda ordinata, ora, persona, luogo e azione etichettata.
+Mostrare subito agenda ordinata, ora, persona, luogo e azione etichettata.  
+Show at once an ordered agenda with time, person, place and labelled action.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -58,7 +62,8 @@ Mostrare subito agenda ordinata, ora, persona, luogo e azione etichettata.
 
 ### Finance · compare transactions
 
-Usare righe con colonne per ID, controparte, importo allineato e stato testuale.
+Usare righe con colonne per ID, controparte, importo allineato e stato testuale.  
+Use rows with columns for ID, counterparty, aligned amount and textual state.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -68,7 +73,8 @@ Usare righe con colonne per ID, controparte, importo allineato e stato testuale.
 
 ### Developer workflow · contextual comments
 
-Raggruppare il commento sotto il blocco interessato, conservando il riferimento testuale alla riga.
+Raggruppare il commento sotto il blocco interessato, conservando il riferimento testuale alla riga.  
+Group the comment under the block concerned, keeping the textual reference to the line.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -78,11 +84,12 @@ Raggruppare il commento sotto il blocco interessato, conservando il riferimento 
 
 ## Commerce
 
-[Fonti · E-commerce](references/commerce.md)
+[Fonti · E-commerce](references/commerce.md) · [Sources · E-commerce](SOURCES.en.md#e-commerce)
 
 ### Product page · keep buying information together
 
-Riunire prezzo, scelta, scorte, consegna e acquisto nel medesimo blocco, vicino al visual.
+Riunire prezzo, scelta, scorte, consegna e acquisto nel medesimo blocco, vicino al visual.  
+Bring price, choice, stock, delivery and purchase into the same block, near the visual.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -92,7 +99,8 @@ Riunire prezzo, scelta, scorte, consegna e acquisto nel medesimo blocco, vicino 
 
 ### Catalog · controls before results
 
-Collocare filtro e ordinamento prima dei risultati e rendere chiara la selezione.
+Collocare filtro e ordinamento prima dei risultati e rendere chiara la selezione.  
+Place filter and sorting before the results and make the selection clear.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -102,7 +110,8 @@ Collocare filtro e ordinamento prima dei risultati e rendere chiara la selezione
 
 ### Checkout · total before proceeding
 
-Collocare il riepilogo accanto ai campi su desktop e prima della CTA nel flusso mobile.
+Collocare il riepilogo accanto ai campi su desktop e prima della CTA nel flusso mobile.  
+Place the summary beside the fields on desktop and before the CTA in the mobile flow.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -112,11 +121,12 @@ Collocare il riepilogo accanto ai campi su desktop e prima della CTA nel flusso 
 
 ## Service flows
 
-[Fonti · Servizi, booking e flussi](references/service.md)
+[Fonti · Servizi, booking e flussi](references/service.md) · [Sources · Services, booking and flows](SOURCES.en.md#services-booking-and-flows)
 
 ### Hospitality · access to booking
 
-Associare immagine e descrizione al luogo e tenere date, ospiti e ricerca vicini alla prima azione.
+Associare immagine e descrizione al luogo e tenere date, ospiti e ricerca vicini alla prima azione.  
+Tie image and description to the place and keep dates, guests and search near the first action.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -126,7 +136,8 @@ Associare immagine e descrizione al luogo e tenere date, ospiti e ricerca vicini
 
 ### Form · recover from validation error
 
-Collegare riepilogo e messaggio locale al campo e preservare il nome inserito.
+Collegare riepilogo e messaggio locale al campo e preservare il nome inserito.  
+Link summary and local message to the field and preserve the name entered.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -136,7 +147,8 @@ Collegare riepilogo e messaggio locale al campo e preservare il nome inserito.
 
 ### Service · meaningful progress
 
-Mostrare ogni attività con stato, dipendenza e prossimo passo utile.
+Mostrare ogni attività con stato, dipendenza e prossimo passo utile.  
+Show each task with state, dependency and useful next step.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -146,11 +158,12 @@ Mostrare ogni attività con stato, dipendenza e prossimo passo utile.
 
 ## Editorial and portfolio
 
-[Fonti · Portfolio, cultura ed editoria](references/editorial.md)
+[Fonti · Portfolio, cultura ed editoria](references/editorial.md) · [Sources · Portfolio, culture and publishing](SOURCES.en.md#portfolio-culture-and-publishing)
 
 ### Gallery · let the work lead
 
-Usare una sequenza con una prima opera ampia e immagini secondarie, accompagnate da didascalie.
+Usare una sequenza con una prima opera ampia e immagini secondarie, accompagnate da didascalie.  
+Use a sequence with a large first work and secondary images, accompanied by captions.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -160,7 +173,8 @@ Usare una sequenza con una prima opera ampia e immagini secondarie, accompagnate
 
 ### Editorial · reading measure
 
-Limitare il testo a una misura di lettura, mantenendo visual e titolo con proporzioni distinte.
+Limitare il testo a una misura di lettura, mantenendo visual e titolo con proporzioni distinte.  
+Limit the text to a reading measure, keeping visual and title in distinct proportions.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -170,7 +184,8 @@ Limitare il testo a una misura di lettura, mantenendo visual e titolo con propor
 
 ### Event · information before atmosphere
 
-Far convivere identità grafica e ordine temporale, con programma leggibile vicino al titolo.
+Far convivere identità grafica e ordine temporale, con programma leggibile vicino al titolo.  
+Let graphic identity and time order live together, with a readable programme near the title.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -180,11 +195,12 @@ Far convivere identità grafica e ordine temporale, con programma leggibile vici
 
 ## Redesign and accessibility
 
-[Fonti · Redesign, accessibilità e stati](references/redesign.md)
+[Fonti · Redesign, accessibilità e stati](references/redesign.md) · [Sources · Redesign, accessibility and states](SOURCES.en.md#redesign-accessibility-and-states)
 
 ### Responsive · long labels without clipping
 
-Consentire wrapping e stacking, preservando contenuto e azione.
+Consentire wrapping e stacking, preservando contenuto e azione.  
+Allow wrapping and stacking, preserving content and action.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -194,7 +210,8 @@ Consentire wrapping e stacking, preservando contenuto e azione.
 
 ### Empty state · recover a filtered list
 
-Mostrare filtro attivo, causa e azione specifica per recuperare i dati.
+Mostrare filtro attivo, causa e azione specifica per recuperare i dati.  
+Show the active filter, the cause and a specific action to recover the data.
 
 | Prima · Before | Dopo · After |
 | --- | --- |
@@ -204,7 +221,8 @@ Mostrare filtro attivo, causa e azione specifica per recuperare i dati.
 
 ### Dialog · retain focus and explicit actions
 
-Usare dialog nativo con showModal, nome accessibile, chiusura e restituzione del focus.
+Usare dialog nativo con showModal, nome accessibile, chiusura e restituzione del focus.  
+Use a native dialog with showModal, an accessible name, closing and return of focus.
 
 | Prima · Before | Dopo · After |
 | --- | --- |

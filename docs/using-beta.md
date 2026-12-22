@@ -1,5 +1,7 @@
 # Guida: dal tuo sito a un design nuovo
 
+[English](en/using-beta.md)
+
 Design Harness guarda il sito che hai, prepara tre proposte come pagine vere, te ne consiglia una e consegna il sito finito in una cartella. Usa l'AI che hai già. Non pubblica nulla e non tocca il sito originale.
 
 ## Prima di iniziare
@@ -7,6 +9,10 @@ Design Harness guarda il sito che hai, prepara tre proposte come pagine vere, te
 - **Un'AI**, una a scelta. **Codex** con un piano ChatGPT, **Claude Code** con il tuo accesso, oppure **Ollama** con un modello locale che legge le immagini. L'accesso resta nel programma ufficiale: l'harness non chiede password o chiavi.
 - **Chrome o Edge** per aprire la finestra.
 - `design-harness doctor` dice in parole semplici se manca qualcosa. `design-harness setup browser --download` scarica il browser delle verifiche, solo se lo chiedi.
+
+## Lingua
+
+Finestra, messaggi e documenti consegnati sono in italiano o in inglese. Il programma segue la lingua del computer; il pulsante in alto nella finestra la cambia e la scelta resta, anche per il terminale. `DESIGN_HARNESS_LANG=it` o `en` vale più di entrambi. I testi della pagina disegnata restano nella lingua del tuo sito.
 
 ## Dalla finestra
 
@@ -40,6 +46,8 @@ design-harness site --work ID --reject "Troppo freddo" --confirm --json
 | `design.tokens.json` | Colori, caratteri e misure |
 | `RAPPORTO.md` | Cosa è stato controllato, cosa non è passato e cosa resta da verificare |
 
+Con il programma in inglese la cartella si chiama `site/` e il rapporto `REPORT.md`.
+
 ## Quanto consuma
 
 Al massimo 8 richieste per le proposte, una in più se vuoi che scelga l'harness e 3 per costruire il sito. Nelle [tre prove con questo metodo](prova-qualita.md) un sito completo ha usato da 336.000 a 367.000 token, in 15-17 minuti. Una modifica richiesta dopo ne usa circa 35.000. L'app legge la quota del piano prima di partire e si ferma quando è finita. Non attiva crediti o pagamenti.
@@ -51,6 +59,7 @@ Al massimo 8 richieste per le proposte, una in più se vuoi che scelga l'harness
 - La beta consegna una pagina statica. Carrelli, aree riservate, moduli con invio e gestionali restano quelli del sito attuale: i link portano lì.
 - Foto e testi vengono dal sito indicato. Usa solo siti e materiali di cui hai i diritti.
 - Il sito nuovo arriva in una cartella separata. L'harness non scrive nei progetti esistenti.
+- Il metodo è stato provato su siti italiani, con spiegazioni in italiano. Gli stessi passi funzionano in inglese, ma nessun sito vero è stato ancora finito così.
 
 ## Verificare un sito statico che hai già
 

@@ -96,13 +96,31 @@ fn tokens(html: &str) -> Value {
 pub(super) fn explain(check: &str) -> String {
     let (kind, width) = check.rsplit_once('-').unwrap_or((check, ""));
     let what = match kind {
-        "flow" => "i passi di prova non arrivano in fondo",
-        "axe-auto" => "il controllo di accessibilità trova un problema serio",
-        "axe-reached" => "dopo i passi di prova l'accessibilità ha un problema serio",
-        "render" => "qualcosa esce dal bordo, manca o dà errore",
-        _ => return "la verifica non è arrivata in fondo".into(),
+        "flow" => tr(
+            "i passi di prova non arrivano in fondo",
+            "the test steps do not reach the end",
+        ),
+        "axe-auto" => tr(
+            "il controllo di accessibilità trova un problema serio",
+            "the accessibility check finds a serious problem",
+        ),
+        "axe-reached" => tr(
+            "dopo i passi di prova l'accessibilità ha un problema serio",
+            "after the test steps accessibility has a serious problem",
+        ),
+        "render" => tr(
+            "qualcosa esce dal bordo, manca o dà errore",
+            "something runs off the edge, is missing or gives an error",
+        ),
+        _ => {
+            return tr(
+                "la verifica non è arrivata in fondo",
+                "the check did not reach the end",
+            )
+            .into();
+        }
     };
-    format!("a {width} px {what}")
+    format!("{} {width} px {what}", tr("a", "at"))
 }
 
 fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
@@ -119,43 +137,69 @@ fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
         .transpose()?;
     let state = doc.atelier.as_ref();
     let mut d = format!(
-        "# {}\n\nRichiesta: {}\n\n## L'idea\n\n{}\n\n",
-        board.title, doc.brief, board.concept
+        "# {}\n\n{}: {}\n\n## {}\n\n{}\n\n",
+        board.title,
+        tr("Richiesta", "Request"),
+        doc.brief,
+        tr("L'idea", "The idea"),
+        board.concept
     );
     if let Some(brand) = state.map(|a| &a.brand).filter(|b| !b.is_empty()) {
-        write!(d, "## Il marchio, da conservare\n\n{brand}\n\n")?;
+        write!(
+            d,
+            "## {}\n\n{brand}\n\n",
+            tr("Il marchio, da conservare", "The brand, to be kept")
+        )?;
     }
     let sections = match &idea {
         Some(idea) => vec![
-            ("Prima schermata", &idea.first_view),
-            ("Struttura", &idea.structure),
-            ("Caratteri", &idea.typography),
-            ("Colori", &idea.colour),
-            ("Fotografie", &idea.photos),
-            ("Azione principale", &idea.action),
-            ("Telefono", &idea.phone),
-            ("Da tenere d'occhio", &idea.risk),
+            (tr("Prima schermata", "First screen"), &idea.first_view),
+            (tr("Struttura", "Structure"), &idea.structure),
+            (tr("Caratteri", "Type"), &idea.typography),
+            (tr("Colori", "Colours"), &idea.colour),
+            (tr("Fotografie", "Photographs"), &idea.photos),
+            (tr("Azione principale", "Main action"), &idea.action),
+            (tr("Telefono", "Phone"), &idea.phone),
+            (tr("Da tenere d'occhio", "Worth watching"), &idea.risk),
         ],
         None => vec![
-            ("Da conservare", &board.preserve),
-            ("Comportamento", &board.behavior),
+            (tr("Da conservare", "Keep"), &board.preserve),
+            (tr("Comportamento", "Behaviour"), &board.behavior),
         ],
     };
     for (title, body) in sections {
         write!(d, "## {title}\n\n{body}\n\n")?;
     }
-    write!(d, "## Decisioni\n\n")?;
+    write!(d, "## {}\n\n", tr("Decisioni", "Decisions"))?;
     match state.and_then(|v| v.decision.as_ref()) {
-        Some(v) => writeln!(d, "- Scelta dall'harness su tua richiesta. {}", v.reason)?,
-        None => writeln!(d, "- Proposta scelta da te.")?,
+        Some(v) => writeln!(
+            d,
+            "- {} {}",
+            tr(
+                "Scelta dall'harness su tua richiesta.",
+                "Chosen by the harness at your request."
+            ),
+            v.reason
+        )?,
+        None => writeln!(
+            d,
+            "- {}",
+            tr("Proposta scelta da te.", "Proposal chosen by you.")
+        )?,
     }
     if let Some(advice) = state.and_then(|v| v.advice.as_ref()) {
-        writeln!(d, "- Parere sulle proposte: {}", advice.reason)?;
+        writeln!(
+            d,
+            "- {}: {}",
+            tr("Parere sulle proposte", "Opinion on the proposals"),
+            advice.reason
+        )?;
     }
     for old in rejected(doc).iter().rev() {
         writeln!(
             d,
-            "- Serie respinta: {}",
+            "- {}: {}",
+            tr("Serie respinta", "Refused series"),
             old["reason"].as_str().unwrap_or("")
         )?;
     }
@@ -163,33 +207,53 @@ fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
         if let Some((problem, preserve)) = v.finding() {
             writeln!(
                 d,
-                "- Correzione richiesta: {problem} Da conservare: {preserve}"
+                "- {}: {problem} {}: {preserve}",
+                tr("Correzione richiesta", "Correction requested"),
+                tr("Da conservare", "Keep")
             )?;
         }
     }
     let references = state.map_or(&[][..], |v| &v.references);
     if !references.is_empty() {
-        write!(d, "\n## Riferimenti studiati, mai copiati\n\n")?;
+        write!(
+            d,
+            "\n## {}\n\n",
+            tr(
+                "Riferimenti studiati, mai copiati",
+                "References studied, never copied"
+            )
+        )?;
         for r in references {
             writeln!(d, "- <{}>: {}", r.url, r.study)?;
         }
     }
-    d.push_str("\n## Per chi continua il lavoro\n\nColori, caratteri e misure ricorrenti sono variabili in `:root` nella pagina e in `design.tokens.json`. Cambiali lì, non nei singoli elementi. Le sezioni nuove devono nascere dall'idea qui sopra.\n");
+    d.push_str(tr("\n## Per chi continua il lavoro\n\nColori, caratteri e misure ricorrenti sono variabili in `:root` nella pagina e in `design.tokens.json`. Cambiali lì, non nei singoli elementi. Le sezioni nuove devono nascere dall'idea qui sopra.\n", "\n## For whoever continues the work\n\nRecurring colours, typefaces and sizes are variables in `:root` in the page and in `design.tokens.json`. Change them there, not in single elements. New sections must grow out of the idea above.\n"));
 
     let measured = state
         .and_then(|v| v.outcome.as_ref())
         .filter(|o| o.run_id == run);
-    let mut r = String::from("# Rapporto di consegna\n\n## Controlli eseguiti\n\n");
-    r.push_str("Il sito è stato aperto in un browser a 320, 390, 768, 1024, 1440 e 1920 px. A ogni larghezza: passi di prova, immagini, errori, scorrimento orizzontale, regole automatiche di accessibilità WCAG A e AA.\n\n");
+    let mut r = String::from(tr(
+        "# Rapporto di consegna\n\n## Controlli eseguiti\n\n",
+        "# Delivery report\n\n## Checks run\n\n",
+    ));
+    r.push_str(tr("Il sito è stato aperto in un browser a 320, 390, 768, 1024, 1440 e 1920 px. A ogni larghezza: passi di prova, immagini, errori, scorrimento orizzontale, regole automatiche di accessibilità WCAG A e AA.\n\n", "The site was opened in a browser at 320, 390, 768, 1024, 1440 and 1920 px. At each width: test steps, images, errors, horizontal scrolling, automatic WCAG A and AA accessibility rules.\n\n"));
     match measured {
-        Some(o) if o.checks.is_empty() => r.push_str("Esito: tutti superati.\n"),
+        Some(o) if o.checks.is_empty() => {
+            r.push_str(tr("Esito: tutti superati.\n", "Result: all passed.\n"))
+        }
         Some(o) => {
-            r.push_str("Esito: restano questi difetti.\n\n");
+            r.push_str(tr(
+                "Esito: restano questi difetti.\n\n",
+                "Result: these defects remain.\n\n",
+            ));
             for c in &o.checks {
                 writeln!(r, "- {}", explain(c))?;
             }
         }
-        None => r.push_str("Esito: non disponibile per questa versione.\n"),
+        None => r.push_str(tr(
+            "Esito: non disponibile per questa versione.\n",
+            "Result: not available for this version.\n",
+        )),
     }
     let (calls, tokens) = doc
         .explorations
@@ -198,9 +262,15 @@ fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
         .fold((0u32, 0u64), |(n, t), v| (n + 1, t + v));
     write!(
         r,
-        "\n## Consumo\n\n{calls} richieste alla tua AI, {tokens} token dichiarati dal programma.\n"
+        "\n## {}\n\n{calls} {}, {tokens} {}.\n",
+        tr("Consumo", "Usage"),
+        tr("richieste alla tua AI", "requests to your AI"),
+        tr(
+            "token dichiarati dal programma",
+            "tokens reported by its program"
+        )
     )?;
-    r.push_str("\n## Cosa non è stato controllato\n\n- Il gusto: il parere viene da un'AI, il giudizio finale è tuo.\n- La pagina su telefoni veri, su Safari e Firefox e con lettori di schermo.\n- La verità di testi, prezzi e orari oltre a ciò che era già sul sito.\n- I diritti sulle fotografie: vengono dal tuo sito e restano sotto la tua responsabilità.\n\n## Per metterlo online\n\nCarica tutto il contenuto della cartella `sito`. Le altre pagine del sito attuale non sono state rifatte: i collegamenti portano ancora lì.\n");
+    r.push_str(tr("\n## Cosa non è stato controllato\n\n- Il gusto: il parere viene da un'AI, il giudizio finale è tuo.\n- La pagina su telefoni veri, su Safari e Firefox e con lettori di schermo.\n- La verità di testi, prezzi e orari oltre a ciò che era già sul sito.\n- I diritti sulle fotografie: vengono dal tuo sito e restano sotto la tua responsabilità.\n\n## Per metterlo online\n\nCarica tutto il contenuto della cartella `sito`. Le altre pagine del sito attuale non sono state rifatte: i collegamenti portano ancora lì.\n", "\n## What was not checked\n\n- Taste: the opinion comes from an AI, the final judgement is yours.\n- The page on real phones, in Safari and Firefox, and with screen readers.\n- Whether texts, prices and opening hours are true, beyond what was already on the site.\n- The rights to the photographs: they come from your site and remain your responsibility.\n\n## Putting it online\n\nUpload everything inside the `site` folder. The other pages of the current site were not redesigned: the links still lead there.\n"));
     Ok((d, r))
 }
 
@@ -247,7 +317,9 @@ fn destination(p: &Project) -> R<PathBuf> {
         .ok_or("EXPORT_FOLDER_REQUIRED")?;
     let known = registry(|rows| {
         let own = rows.iter().find(|r| r["id"] == p.key.as_str());
-        let name = own.and_then(|r| r["name"].as_str()).unwrap_or("sito");
+        let name = own
+            .and_then(|r| r["name"].as_str())
+            .unwrap_or(tr("sito", "site"));
         Ok((name.to_owned(), false))
     })?;
     let name: String = known
@@ -256,7 +328,7 @@ fn destination(p: &Project) -> R<PathBuf> {
         .take(60)
         .collect();
     let name = match name.trim_matches('-') {
-        "" => "sito".to_owned(),
+        "" => tr("sito", "site").to_owned(),
         v => v.to_owned(),
     };
     let base = user.join("Design Harness");
@@ -303,10 +375,10 @@ pub(super) fn write_out(
     lighten(&mut site, tools)?;
     let mut all: BTreeMap<String, Vec<u8>> = site
         .into_iter()
-        .map(|(name, bytes)| (format!("sito/{name}"), bytes))
+        .map(|(name, bytes)| (format!("{}/{name}", tr("sito", "site")), bytes))
         .collect();
     all.insert("DESIGN.md".into(), design_md.into_bytes());
-    all.insert("RAPPORTO.md".into(), report.into_bytes());
+    all.insert(tr("RAPPORTO.md", "REPORT.md").into(), report.into_bytes());
     all.insert(
         "design.tokens.json".into(),
         serde_json::to_vec_pretty(&tokens(&html))?,

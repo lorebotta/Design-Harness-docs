@@ -40,8 +40,8 @@ def validate(path, expected=None, source=None, commit=None):
         top='node_modules/@design-harness-local/win32-x64/'
         for n,ss in [('Design Harness.exe',2),(top+'bin/design-harness.exe',3),(top+'bin/node.exe',3)]:
             need(pe(n)==ss,n+': unexpected Windows subsystem')
-        for n in ('LICENZE/Node-LICENSE.txt','LEGGIMI-WINDOWS.md','design-harness.ico','Avvia Design Harness.cmd','design-harness.cmd',
-                  'Verifica componenti.cmd','Prepara browser di verifica.cmd',
+        for n in ('LICENZE/Node-LICENSE.txt','LEGGIMI-WINDOWS.md','README-WINDOWS.md','design-harness.ico','Avvia - Start.cmd','design-harness.cmd',
+                  'Verifica - Check.cmd','Browser di verifica - Checking browser.cmd',
                   'node_modules/@design-harness-local/launcher/launcher.mjs',top+'resources/apps/desktop/launcher.mjs'):
             need(n in actual,'missing '+n)
         sb=json.loads((base/'SBOM.cdx.json').read_text('utf-8'))

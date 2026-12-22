@@ -1,6 +1,7 @@
 //! Private design handoff derived from a coordinator-verified candidate. This module does
 //! no reads, writes, or network activity and never decides whether applying or publishing is safe.
 use crate::{Result, digest, good_id, graph_signature, memory_tokens};
+use design_harness_core::tr;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -426,7 +427,11 @@ fn managed(old: Option<&str>, block: &str, title: &str) -> Result<String> {
     .replace('>', "\\u003e")
     .replace('&', "\\u0026");
     Ok(format!(
-        "---\nversion: alpha\nname: {quoted}\ndescription: \"Guida alla direzione selezionata e alle osservazioni verificabili\"\n---\n\n# DESIGN\n\n{data}\n"
+        "---\nversion: alpha\nname: {quoted}\ndescription: \"{}\"\n---\n\n# DESIGN\n\n{data}\n",
+        tr(
+            "Guida alla direzione selezionata e alle osservazioni verificabili",
+            "Guide to the chosen direction and to what can be verified"
+        )
     ))
 }
 fn selected(input: &Value, snapshot: &str) -> Result<(String, Option<String>)> {
@@ -450,13 +455,16 @@ fn selected(input: &Value, snapshot: &str) -> Result<(String, Option<String>)> {
     }
 }
 fn content(contract: &Value) -> String {
-    let mut copy =
-        "# Contenuti\n\nTesto del contratto, non una raccolta di testi inventata dal renderer.\n\n"
-            .to_string();
+    let mut copy = tr(
+        "# Contenuti\n\nTesto del contratto, non una raccolta di testi inventata dal renderer.\n\n",
+        "# Content\n\nText from the contract, not a set of texts invented by the renderer.\n\n",
+    )
+    .to_string();
     let Some(value) = contract.get("content").or_else(|| contract.get("copy")) else {
-        copy.push_str(
+        copy.push_str(tr(
             "Nessun inventario di copy esplicito nel contratto. Nessun testo del DOM esportato.\n",
-        );
+            "No explicit list of texts in the contract. No text exported from the DOM.\n",
+        ));
         return copy;
     };
     match value {
@@ -475,7 +483,10 @@ fn content(contract: &Value) -> String {
                 }
             }
         }
-        _ => copy.push_str("Nessun testo dichiarato in un formato leggibile.\n"),
+        _ => copy.push_str(tr(
+            "Nessun testo dichiarato in un formato leggibile.\n",
+            "No text declared in a readable format.\n",
+        )),
     }
     copy
 }
@@ -570,7 +581,7 @@ fn evidence_label(proof: &Value) -> String {
             .collect::<Vec<_>>()
             .join(", ")
     } else {
-        "non disponibile".into()
+        tr("non disponibile", "not available").into()
     }
 }
 
@@ -699,52 +710,85 @@ pub fn build_design_memory(input: &Value) -> Result<DesignMemory> {
         .or_else(|| str_opt(direction, "id"))
         .unwrap_or("Design Harness");
     let mut design = format!(
-        "## Direzione selezionata\n\n**{}**\n\n- Snapshot: '{snapshot}'\n- Candidato: '{candidate}'\n- Selezione: {}.\n- Motivo: {}\n",
+        "## {}\n\n**{}**\n\n- Snapshot: '{snapshot}'\n- {}: '{candidate}'\n- {}: {}.\n- {}: {}\n",
+        tr("Direzione selezionata", "Chosen direction"),
         md(title),
+        tr("Candidato", "Candidate"),
+        tr("Selezione", "Selection"),
         if receipt.is_some() {
-            "operatore, ricevuta riferita alla snapshot"
+            tr(
+                "operatore, ricevuta riferita alla snapshot",
+                "operator, receipt bound to the snapshot",
+            )
         } else {
-            "automatica, non approvata dall’utente"
+            tr(
+                "automatica, non approvata dall’utente",
+                "automatic, not approved by the user",
+            )
         },
+        tr("Motivo", "Reason"),
         md(reason)
     );
     for (label, k) in [
-        ("Tesi", "thesis"),
-        ("Gerarchia", "hierarchy"),
-        ("Navigazione", "navigation"),
-        ("Composizione", "space"),
-        ("Interazioni", "interaction"),
+        (tr("Tesi", "Thesis"), "thesis"),
+        (tr("Gerarchia", "Hierarchy"), "hierarchy"),
+        (tr("Navigazione", "Navigation"), "navigation"),
+        (tr("Composizione", "Composition"), "space"),
+        (tr("Interazioni", "Interactions"), "interaction"),
         ("Responsive", "mobile"),
-        ("Compromesso", "tradeoff"),
-        ("Rischio", "risk"),
+        (tr("Compromesso", "Trade-off"), "tradeoff"),
+        (tr("Rischio", "Risk"), "risk"),
     ] {
         named(&mut design, label, direction, k)
     }
     add_sequence(
         &mut design,
-        "Stati richiesti dal contratto",
+        tr(
+            "Stati richiesti dal contratto",
+            "States required by the contract",
+        ),
         contract,
         "states",
     );
-    design.push_str(&format!("\n## Osservazioni nel browser\n\n{range} superfici ricevute. Le voci harnessObserved in [design.tokens.json](design.tokens.json) registrano colori sRGB, famiglie/dimensioni/pesi dei caratteri, interlinee o spaziature solo quando misurabili. Non sono un nuovo tema da applicare.\n\n"));
+    design.push_str(&format!(
+        "\n## {}\n\n{range} {}\n\n",
+        tr("Osservazioni nel browser", "Seen in the browser"),
+        tr(
+            "superfici ricevute. Le voci harnessObserved in [design.tokens.json](design.tokens.json) registrano colori sRGB, famiglie/dimensioni/pesi dei caratteri, interlinee o spaziature solo quando misurabili. Non sono un nuovo tema da applicare.",
+            "surfaces received. The harnessObserved entries in [design.tokens.json](design.tokens.json) record sRGB colours, font families, sizes and weights, line heights or spacing only when they can be measured. They are not a new theme to apply."
+        )
+    ));
     if let Some(a) = provenance["captures"].as_array() {
         for s in a {
             design.push_str(&format!(
-                "- {} · {} · {} × {} · {} nodi visibili campionati{}\n",
+                "- {} · {} · {} × {} · {} {}{}\n",
                 md(s["route"].as_str().unwrap_or("")),
                 md(s["state"].as_str().unwrap_or("")),
                 s["viewport"][0],
                 s["viewport"][1],
                 s["visible_styled_nodes_considered"],
+                tr("nodi visibili campionati", "visible nodes sampled"),
                 if s["graph_truncated"] == true {
-                    " (grafo troncato: nessun token derivato)"
+                    tr(
+                        " (grafo troncato: nessun token derivato)",
+                        " (graph truncated: no token derived)",
+                    )
                 } else {
                     ""
                 }
             ));
         }
     }
-    design.push_str(&format!("\n## Evidenze e limiti\n\n- Prove A/B: {}.\n- Dettagli: [provenance.json](provenance.json) e [assets.json](assets.json).\n- Le catture non attestano un intero design system, una valutazione umana o il riuso degli asset.\n",evidence_label(&compared)));
+    design.push_str(&format!(
+        "\n## {}\n\n- {}: {}.\n{}\n",
+        tr("Evidenze e limiti", "Evidence and limits"),
+        tr("Prove A/B", "A/B evidence"),
+        evidence_label(&compared),
+        tr(
+            "- Dettagli: [provenance.json](provenance.json) e [assets.json](assets.json).\n- Le catture non attestano un intero design system, una valutazione umana o il riuso degli asset.",
+            "- Details: [provenance.json](provenance.json) and [assets.json](assets.json).\n- The captures do not prove a whole design system, a human judgement or the right to reuse the assets."
+        )
+    ));
     let design_md = managed(
         input
             .get("existing_design_md")
@@ -754,45 +798,73 @@ pub fn build_design_memory(input: &Value) -> Result<DesignMemory> {
         &design,
         title,
     )?;
-    let mut product_md = String::from("# Contratto prodotto\n\n");
+    let mut product_md = String::from(tr("# Contratto prodotto\n\n", "# Product contract\n\n"));
     for (label, k) in [
-        ("Obiettivo", "goal"),
-        ("Pubblico", "audience"),
-        ("Lingua", "locale"),
-        ("Percorso", "primary_flow"),
-        ("Route congelata", "route"),
-        ("Stato di ingresso", "state"),
+        (tr("Obiettivo", "Goal"), "goal"),
+        (tr("Pubblico", "Audience"), "audience"),
+        (tr("Lingua", "Language"), "locale"),
+        (tr("Percorso", "Path"), "primary_flow"),
+        (tr("Route congelata", "Frozen route"), "route"),
+        (tr("Stato di ingresso", "Entry state"), "state"),
     ] {
         named(&mut product_md, label, contract, k);
     }
     for (label, k) in [
-        ("Flusso", "primary_flow"),
-        ("Requisiti dichiarati", "requirements"),
-        ("Vincoli da conservare", "invariants"),
-        ("Assunzioni esplicite", "assumptions"),
-        ("Da verificare", "unknowns"),
+        (tr("Flusso", "Flow"), "primary_flow"),
+        (
+            tr("Requisiti dichiarati", "Stated requirements"),
+            "requirements",
+        ),
+        (
+            tr("Vincoli da conservare", "Constraints to keep"),
+            "invariants",
+        ),
+        (
+            tr("Assunzioni esplicite", "Explicit assumptions"),
+            "assumptions",
+        ),
+        (tr("Da verificare", "To verify"), "unknowns"),
     ] {
         add_sequence(&mut product_md, label, contract, k);
     }
-    product_md.push_str(&format!("\nImpronta del contratto: '{}'.\n", sha(contract)));
+    product_md.push_str(&format!(
+        "\n{}: '{}'.\n",
+        tr("Impronta del contratto", "Contract digest"),
+        sha(contract)
+    ));
     let mut decisions_md = format!(
-        "# Decisioni\n\n- Candidato: '{candidate}'\n- Snapshot: '{snapshot}'\n- Origine della scelta: {}.\n- Motivazione: {}\n",
+        "# {}\n\n- {}: '{candidate}'\n- Snapshot: '{snapshot}'\n- {}: {}.\n- {}: {}\n",
+        tr("Decisioni", "Decisions"),
+        tr("Candidato", "Candidate"),
+        tr("Origine della scelta", "Who chose"),
         if receipt.is_some() {
-            "ricevuta dell’operatore"
+            tr("ricevuta dell’operatore", "operator's receipt")
         } else {
-            "automatica, non approvata dall’utente"
+            tr(
+                "automatica, non approvata dall’utente",
+                "automatic, not approved by the user",
+            )
         },
+        tr("Motivazione", "Reason"),
         md(reason)
     );
     if let Some(s) = str_opt(&compared, "reason") {
-        decisions_md.push_str(&format!("- Esito confronto registrato: {}\n", md(s)))
+        decisions_md.push_str(&format!(
+            "- {}: {}\n",
+            tr("Esito confronto registrato", "Recorded comparison result"),
+            md(s)
+        ))
     }
     if compared["ambiguous"] == true {
-        decisions_md.push_str("- Il confronto è rimasto ambiguo.\n")
+        decisions_md.push_str(tr(
+            "- Il confronto è rimasto ambiguo.\n",
+            "- The comparison stayed ambiguous.\n",
+        ))
     }
     if let Some(rejected) = compared["rejected"].as_array().filter(|r| !r.is_empty()) {
         decisions_md.push_str(&format!(
-            "- Esclusi dal confronto: {}\n",
+            "- {}: {}\n",
+            tr("Esclusi dal confronto", "Left out of the comparison"),
             rejected
                 .iter()
                 .filter_map(Value::as_str)
@@ -802,8 +874,13 @@ pub fn build_design_memory(input: &Value) -> Result<DesignMemory> {
         ))
     }
     decisions_md.push_str(&format!(
-        "- Prove A/B: {}.\n- Il pacchetto non applica, approva o pubblica modifiche.\n",
-        evidence_label(&compared)
+        "- {}: {}.\n- {}\n",
+        tr("Prove A/B", "A/B evidence"),
+        evidence_label(&compared),
+        tr(
+            "Il pacchetto non applica, approva o pubblica modifiche.",
+            "The package does not apply, approve or publish changes."
+        )
     ));
     Ok(DesignMemory {
         design_md,

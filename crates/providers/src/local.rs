@@ -54,13 +54,19 @@ fn generate_at(
     let model = q.model.as_deref().ok_or_else(|| {
         err(
             "LOCAL_MODEL_REQUIRED",
-            "Seleziona un modello già presente nel tuo server Ollama locale.",
+            tr(
+                "Seleziona un modello già presente nel tuo server Ollama locale.",
+                "Choose a model already present in your local Ollama server.",
+            ),
         )
     })?;
     if model.to_ascii_lowercase().contains("cloud") {
         return Err(err(
             "LOCAL_MODEL_ONLY",
-            "I modelli inoltrati al cloud non sono consentiti in modalità locale.",
+            tr(
+                "I modelli inoltrati al cloud non sono consentiti in modalità locale.",
+                "Models forwarded to the cloud are not allowed in local mode.",
+            ),
         ));
     }
     let present = request(
@@ -77,7 +83,10 @@ fn generate_at(
     {
         return Err(err(
             "LOCAL_MODEL_ONLY",
-            "Modello non attestato come locale dal servizio Ollama.",
+            tr(
+                "Modello non attestato come locale dal servizio Ollama.",
+                "Ollama does not confirm that this model is local.",
+            ),
         ));
     }
     if !images.is_empty()
@@ -87,7 +96,10 @@ fn generate_at(
     {
         return Err(err(
             "VISION_UNAVAILABLE",
-            "Il modello locale non dichiara supporto visivo.",
+            tr(
+                "Il modello locale non dichiara supporto visivo.",
+                "The local model does not declare vision support.",
+            ),
         ));
     }
     let mut msg = json!({"role":"user","content":q.prompt});
@@ -109,16 +121,33 @@ fn generate_at(
     )?;
     if v["done"] != true || v.pointer("/message/role").and_then(Value::as_str) != Some("assistant")
     {
-        return Err(err("PROTOCOL_ERROR", "Risposta locale incompleta."));
+        return Err(err(
+            "PROTOCOL_ERROR",
+            tr(
+                "Risposta locale incompleta.",
+                "The local answer is incomplete.",
+            ),
+        ));
     }
     let txt = v
         .pointer("/message/content")
         .and_then(Value::as_str)
-        .ok_or_else(|| err("PROTOCOL_ERROR", "Risposta locale senza contenuto."))?;
+        .ok_or_else(|| {
+            err(
+                "PROTOCOL_ERROR",
+                tr(
+                    "Risposta locale senza contenuto.",
+                    "The local answer has no content.",
+                ),
+            )
+        })?;
     let out = serde_json::from_str(txt).map_err(|_| {
         err(
             "OUTPUT_SCHEMA_INVALID",
-            "Il modello non ha restituito JSON.",
+            tr(
+                "Il modello non ha restituito JSON.",
+                "The model did not return JSON.",
+            ),
         )
     })?;
     Ok((
@@ -140,7 +169,13 @@ fn request(
     d: Instant,
 ) -> R<Value> {
     if !addr.ip().is_loopback() {
-        return Err(err("LOCAL_ONLY", "È autorizzato solo il server locale."));
+        return Err(err(
+            "LOCAL_ONLY",
+            tr(
+                "È autorizzato solo il server locale.",
+                "Only the local server is allowed.",
+            ),
+        ));
     }
     tick(c, d)?;
     let mut net = TcpStream::connect_timeout(
@@ -152,13 +187,19 @@ fn request(
     .map_err(|_| {
         err(
             "LOCAL_SERVICE_UNAVAILABLE",
-            "Avvia Ollama in locale sulla porta 11434.",
+            tr(
+                "Avvia Ollama in locale sulla porta 11434.",
+                "Start Ollama locally on port 11434.",
+            ),
         )
     })?;
     net.set_nonblocking(true).map_err(|_| {
         err(
             "PROTOCOL_ERROR",
-            "Impossibile configurare la connessione locale.",
+            tr(
+                "Impossibile configurare la connessione locale.",
+                "The local connection could not be configured.",
+            ),
         )
     })?;
     let body = payload.map(|v| v.to_string()).unwrap_or_default();
@@ -168,12 +209,22 @@ fn request(
     while written < b.len() {
         tick(c, d)?;
         match net.write(&b[written..]) {
-            Ok(0) => return Err(err("PROTOCOL_ERROR", "Connessione interrotta.")),
+            Ok(0) => {
+                return Err(err(
+                    "PROTOCOL_ERROR",
+                    tr("Connessione interrotta.", "Connection interrupted."),
+                ));
+            }
             Ok(n) => written += n,
             Err(ref e) if e.kind() == ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(10))
             }
-            Err(_) => return Err(err("PROTOCOL_ERROR", "Invio locale non riuscito.")),
+            Err(_) => {
+                return Err(err(
+                    "PROTOCOL_ERROR",
+                    tr("Invio locale non riuscito.", "Local sending failed."),
+                ));
+            }
         }
     }
     let mut response = Vec::new();
@@ -184,59 +235,102 @@ fn request(
             Ok(0) => break,
             Ok(n) => {
                 if response.len() + n > MAX {
-                    return Err(err("OUTPUT_LIMIT", "Risposta locale troppo grande."));
+                    return Err(err(
+                        "OUTPUT_LIMIT",
+                        tr(
+                            "Risposta locale troppo grande.",
+                            "The local answer is too large.",
+                        ),
+                    ));
                 }
                 response.extend_from_slice(&buf[..n]);
             }
             Err(ref e) if e.kind() == ErrorKind::WouldBlock => {
                 thread::sleep(Duration::from_millis(10))
             }
-            Err(_) => return Err(err("PROTOCOL_ERROR", "Lettura locale non riuscita.")),
+            Err(_) => {
+                return Err(err(
+                    "PROTOCOL_ERROR",
+                    tr("Lettura locale non riuscita.", "Local reading failed."),
+                ));
+            }
         }
     }
     let i = response
         .windows(4)
         .position(|w| w == b"\r\n\r\n")
         .filter(|i| *i < 16 * 1024)
-        .ok_or_else(|| err("PROTOCOL_ERROR", "Header HTTP locale non valido."))?;
-    let head = std::str::from_utf8(&response[..i])
-        .map_err(|_| err("PROTOCOL_ERROR", "Header locale non valido."))?;
+        .ok_or_else(|| {
+            err(
+                "PROTOCOL_ERROR",
+                tr(
+                    "Header HTTP locale non valido.",
+                    "Invalid local HTTP header.",
+                ),
+            )
+        })?;
+    let head = std::str::from_utf8(&response[..i]).map_err(|_| {
+        err(
+            "PROTOCOL_ERROR",
+            tr("Header locale non valido.", "Invalid local header."),
+        )
+    })?;
     let mut lines = head.split("\r\n");
     let mut status = lines.next().unwrap_or("").split_ascii_whitespace();
     if !matches!(status.next(), Some("HTTP/1.0" | "HTTP/1.1")) {
-        return Err(err("PROTOCOL_ERROR", "Protocollo locale non valido."));
+        return Err(err(
+            "PROTOCOL_ERROR",
+            tr("Protocollo locale non valido.", "Invalid local protocol."),
+        ));
     }
     match status.next() {
         Some("200") => {}
         Some("404") => {
             return Err(err(
                 "LOCAL_MODEL_MISSING",
-                "Il modello richiesto non è installato; nessun download automatico.",
+                tr(
+                    "Il modello richiesto non è installato; nessun download automatico.",
+                    "The requested model is not installed; nothing is downloaded automatically.",
+                ),
             ));
         }
         _ => {
             return Err(err(
                 "LOCAL_REQUEST_REJECTED",
-                "Richiesta locale rifiutata; nessun inoltro o fallback.",
+                tr(
+                    "Richiesta locale rifiutata; nessun inoltro o fallback.",
+                    "Local request refused; no forwarding or fallback.",
+                ),
             ));
         }
     }
     let body = &response[i + 4..];
     for line in lines {
-        let (k, v) = line
-            .split_once(':')
-            .ok_or_else(|| err("PROTOCOL_ERROR", "Header incompleto."))?;
+        let (k, v) = line.split_once(':').ok_or_else(|| {
+            err(
+                "PROTOCOL_ERROR",
+                tr("Header incompleto.", "Incomplete header."),
+            )
+        })?;
         if k.eq_ignore_ascii_case("transfer-encoding")
             || (k.eq_ignore_ascii_case("content-length")
                 && v.trim().parse::<usize>().ok() != Some(body.len()))
         {
             return Err(err(
                 "PROTOCOL_ERROR",
-                "Trasferimento locale non supportato o incompleto.",
+                tr(
+                    "Trasferimento locale non supportato o incompleto.",
+                    "Local transfer unsupported or incomplete.",
+                ),
             ));
         }
     }
-    serde_json::from_slice(body).map_err(|_| err("PROTOCOL_ERROR", "JSON locale non valido."))
+    serde_json::from_slice(body).map_err(|_| {
+        err(
+            "PROTOCOL_ERROR",
+            tr("JSON locale non valido.", "Invalid local JSON."),
+        )
+    })
 }
 #[cfg(test)]
 mod tests {

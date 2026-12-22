@@ -15,7 +15,7 @@ mod site;
 mod studio;
 mod workflow;
 pub use cli::run_cli;
-use design_harness_core::digest;
+use design_harness_core::{digest, english, speak_english, tr};
 use design_harness_store::Store;
 use serde_json::{Value, json};
 use std::{
@@ -107,6 +107,39 @@ fn home_path() -> R<PathBuf> {
         return fail("ABSOLUTE_HOME_REQUIRED");
     }
     Ok(p)
+}
+/// What the person chose, or the language of their computer; English when it is neither.
+fn language() -> &'static str {
+    let known = |v: &str| match v.trim() {
+        "it" => Some("it"),
+        "en" => Some("en"),
+        _ => None,
+    };
+    let asked = std::env::var("DESIGN_HARNESS_LANG").ok();
+    let saved = || {
+        let file = home_path().ok()?.join("language");
+        String::from_utf8(bounded(&file, 8).ok()?).ok()
+    };
+    asked
+        .as_deref()
+        .and_then(known)
+        .or_else(|| known(&saved()?))
+        .unwrap_or(if italian_computer() { "it" } else { "en" })
+}
+#[cfg(windows)]
+fn italian_computer() -> bool {
+    const ITALIAN: u16 = 0x10;
+    // SAFETY: takes no argument and only returns the identifier of a language.
+    let id = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+    id & 0x3ff == ITALIAN
+}
+#[cfg(not(windows))]
+fn italian_computer() -> bool {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|k| std::env::var(k).ok())
+        .find(|v| !v.is_empty())
+        .is_some_and(|v| v.starts_with("it"))
 }
 fn home() -> R<PathBuf> {
     let path = home_path()?;

@@ -327,6 +327,10 @@ fn critique_schema(letters: &[String]) -> Value {
     )
 }
 
+/// The method is tested in Italian and stays in Italian. This is all it needs to
+/// answer someone who reads English; the pages keep the language of their site.
+const READS_ENGLISH: &str = "La persona legge l'inglese. Scrivi in inglese ogni campo della risposta che spiega o valuta: nomi e testi delle idee, marchio, motivi, pregi, difetti, correzioni. I testi della pagina, e quelli che citi, restano nella lingua del sito attuale; se il sito non c'è, nella lingua del brief. Questa regola vale più di ogni altra indicazione sulla lingua.";
+
 /// A real site chosen by eye: what it does and which trades it can teach.
 #[derive(Deserialize)]
 struct Known {
@@ -335,6 +339,7 @@ struct Known {
     #[serde(rename = "trait")]
     lesson: String,
     study: String,
+    study_en: String,
 }
 /// Family of trades, then each trade with the words people use for it.
 type Themes = BTreeMap<String, BTreeMap<String, String>>;
@@ -396,7 +401,7 @@ fn references(subject: &str, used: &[Reference], seed: &str) -> R<Vec<Reference>
         .into_iter()
         .map(|k| Reference {
             url: k.url.clone(),
-            study: k.study.clone(),
+            study: tr(&k.study, &k.study_en).to_owned(),
         })
         .collect())
 }
@@ -710,6 +715,11 @@ impl Job<'_> {
     fn request(&self, prompt: String, schema: Value, images: &[&str]) -> R<ProviderRequest> {
         let left = self.deadline.saturating_duration_since(Instant::now());
         require(left > Duration::from_secs(20), "TIME_LIMIT")?;
+        let prompt = if english() {
+            format!("{READS_ENGLISH}\n\n{prompt}")
+        } else {
+            prompt
+        };
         let mut q = ProviderRequest::new(self.order.provider, prompt, schema);
         q.model = self.order.model.clone();
         q.effort = self.order.effort.clone();
@@ -1428,13 +1438,16 @@ fn keep(
     let note = image["alt"]
         .as_str()
         .filter(|a| !a.trim().is_empty())
-        .unwrap_or("Immagine pubblicata sul sito, senza descrizione.");
+        .unwrap_or(tr(
+            "Immagine pubblicata sul sito, senza descrizione.",
+            "Image published on the site, without a description.",
+        ));
     let source: design_harness_design::sources::Source = serde_json::from_value(json!({
         "client":p.key,"id":name,"sha256":sha256,"role":"asset","image_id":format!("{name}.png"),
         "origin":page,"permissions":{"local":true,"index":true,"vision":true,"external":true},
         "content":note,"criterion":note,
-        "limits":"Materiale del sito della persona, per questa proposta. Nessuna redistribuzione.",
-        "material":{"kind":kind,"identification":note,"license":"Autorizzato dalla persona per questa proposta.",
+        "limits":tr("Materiale del sito della persona, per questa proposta. Nessuna redistribuzione.", "Material from the person's site, for this proposal. No redistribution."),
+        "material":{"kind":kind,"identification":note,"license":tr("Autorizzato dalla persona per questa proposta.", "Authorised by the person for this proposal."),
             "report_sha256":report,"metadata_url":image["url"],"modify":kind=="photo","website":true,"distribute":false}
     }))?;
     source.validate()?;

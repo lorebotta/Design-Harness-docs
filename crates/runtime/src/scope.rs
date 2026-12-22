@@ -1,6 +1,6 @@
 //! An explicitly authorized static subtree, with its own immutable snapshots and playhead.
 //! Paths are not rewritten in source HTML. Chromium sees only the mounted subtree.
-use super::{R, fail};
+use super::{R, fail, tr};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -83,7 +83,9 @@ fn directory(path: &Path) -> R<fs::Metadata> {
     match fs::symlink_metadata(path) {
         Ok(m) if m.is_dir() => Ok(m),
         Ok(_) => fail("STATIC_SCOPE_UNSAFE_DIRECTORY"),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => open("cartella locale non trovata"),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            open(tr("cartella locale non trovata", "local folder not found"))
+        }
         Err(e) => Err(e.into()),
     }
 }
@@ -129,10 +131,11 @@ fn regular_entry(root: &Path) -> R<()> {
     match fs::symlink_metadata(root.join("index.html")) {
         Ok(m) if m.is_file() && m.len() > 0 => reject_hardlink(&m),
         Ok(m) if !m.is_file() => fail("STATIC_SCOPE_UNSAFE_ENTRY"),
-        Ok(_) => open("index.html è vuoto"),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            open("serve index.html nella cartella autorizzata; non è eseguita una build")
-        }
+        Ok(_) => open(tr("index.html è vuoto", "index.html is empty")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => open(tr(
+            "serve index.html nella cartella autorizzata; non è eseguita una build",
+            "index.html is needed in the authorised folder; no build is run",
+        )),
         Err(e) => Err(e.into()),
     }
 }
@@ -237,14 +240,20 @@ impl Scope {
             return Ok(decoded);
         }
         if raw.starts_with("//") {
-            return open("URL di rete non autorizzato");
+            return open(tr(
+                "URL di rete non autorizzato",
+                "network URL not authorised",
+            ));
         }
         let relative = decoded
             .strip_prefix(&self.route)
             .and_then(|tail| tail.strip_prefix('/'))
-            .ok_or("STATIC_SCOPE_OPEN: riferimento assoluto non confinato; per la home del sottoprogetto usa il percorso con slash finale")?;
+            .ok_or(tr("STATIC_SCOPE_OPEN: riferimento assoluto non confinato; per la home del sottoprogetto usa il percorso con slash finale", "STATIC_SCOPE_OPEN: absolute reference outside the scope; for the sub-project's home use the path with a final slash"))?;
         if relative.starts_with('/') || relative.contains("//") {
-            return open("il percorso assoluto contiene separatori ambigui");
+            return open(tr(
+                "il percorso assoluto contiene separatori ambigui",
+                "the absolute path contains ambiguous separators",
+            ));
         }
         Ok(relative)
     }
@@ -351,14 +360,20 @@ impl Scope {
 
     fn validate_browser_route(&self, raw: &str) -> R<()> {
         if raw.len() > 750 || !raw.starts_with('/') || raw.starts_with("//") {
-            return open("il piano di verifica deve nominare la route originale nello scope");
+            return open(tr(
+                "il piano di verifica deve nominare la route originale nello scope",
+                "the test plan must name the original route in the scope",
+            ));
         }
         let decoded = super::assets::decode_path(raw.split(['?', '#']).next().unwrap_or(""))?;
         let relative = self.relative_ref(raw, &decoded)?;
         if !relative.trim_end_matches('/').is_empty()
             && !relative.trim_end_matches('/').split('/').all(safe_name)
         {
-            return open("la route del piano esce dall'ambito o non è canonica");
+            return open(tr(
+                "la route del piano esce dall'ambito o non è canonica",
+                "the plan's route leaves the scope or is not canonical",
+            ));
         }
         Ok(())
     }
@@ -376,7 +391,10 @@ pub(super) fn from_config(root: &Path, config: &Value) -> R<Option<Scope>> {
 pub(super) fn matches_request(root: &Path, request: Option<&Scope>, config: &Value) -> R<()> {
     let bound = from_config(root, config)?;
     if bound.as_ref() != request {
-        return fail("STATIC_SCOPE_SELECTION_MISMATCH: ripeti lo stesso --project e --scope");
+        return fail(tr(
+            "STATIC_SCOPE_SELECTION_MISMATCH: ripeti lo stesso --project e --scope",
+            "STATIC_SCOPE_SELECTION_MISMATCH: repeat the same --project and --scope",
+        ));
     }
     Ok(())
 }

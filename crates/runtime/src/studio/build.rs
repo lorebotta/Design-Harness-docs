@@ -270,7 +270,10 @@ pub(super) fn handle(p: &Project, mut s: Store, mut doc: Studio, action: Command
                     &run_id,
                     RunState::Completed,
                     Some(Verdict::Open),
-                    "Verifica interrotta. La copia originale rimane disponibile.",
+                    tr(
+                        "Verifica interrotta. La copia originale rimane disponibile.",
+                        "Check interrupted. The original copy is still available.",
+                    ),
                 )?;
             }
             require(

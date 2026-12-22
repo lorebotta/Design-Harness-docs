@@ -30,7 +30,7 @@ Per aggiungere un riferimento, prima verificare opera, diritti, media e distinta
 
 ## Siti veri da studiare durante il lavoro
 
-`knowledge/references/live.json` elenca siti pubblicati e disegnati da persone, scelti guardandoli uno per uno. `knowledge/references/themes.json` li ordina in famiglie (macro) e mestieri (micro), con le parole che le persone usano per nominarli. Ogni voce contiene indirizzo, mestieri, una lezione e una nota nostra su che cosa osservare. `award` riporta il riconoscimento letto nell'elenco pubblico di Awwwards: SOTD, SOTM e SOTY sono sito del giorno, del mese e dell'anno, HM menzione, AH lista del progetto. Dove manca, la scelta è solo nostra.
+`knowledge/references/live.json` elenca siti pubblicati e disegnati da persone, scelti guardandoli uno per uno. `knowledge/references/themes.json` li ordina in famiglie (macro) e mestieri (micro), con le parole che le persone usano per nominarli. Ogni voce contiene indirizzo, mestieri, una lezione e una nota nostra su che cosa osservare, in italiano (`study`) e in inglese (`study_en`). `award` riporta il riconoscimento letto nell'elenco pubblico di Awwwards: SOTD, SOTM e SOTY sono sito del giorno, del mese e dell'anno, HM menzione, AH lista del progetto. Dove manca, la scelta è solo nostra.
 
 Il repository non contiene immagini di quei siti. Quando serve, il computer dell'utente apre la pagina, rispetta `robots.txt`, fotografa l'apertura e quattro momenti dello scorrimento e mostra la tavola all'AI. Un sito che rifiuta, è lento o è cambiato in peggio viene saltato. Le tavole restano nella cartella temporanea del lavoro e non finiscono nel risultato.
 

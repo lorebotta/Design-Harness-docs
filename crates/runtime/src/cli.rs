@@ -6,8 +6,14 @@ use std::{
     process::Command,
 };
 
-const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both";
-const MORE: &str = "  verify --flow piano.json [--project cartella] | verify --run ID | critique --flow piano.json\n  status | cancel | report | apply | restore | recover | export | purge --run ID [--json]\n  memory --project-id ID legge una richiesta JSON da stdin, solo in locale.";
+const HELP: &str =
+    "Design Harness • beta\n  desktop | doctor --json | init --agent both | uninstall --agent both";
+fn more() -> &'static str {
+    tr(
+        "  verify --flow piano.json [--project cartella] | verify --run ID | critique --flow piano.json\n  status | cancel | report | apply | restore | recover | export | purge --run ID [--json]\n  memory --project-id ID legge una richiesta JSON da stdin, solo in locale.",
+        "  verify --flow plan.json [--project folder] | verify --run ID | critique --flow plan.json\n  status | cancel | report | apply | restore | recover | export | purge --run ID [--json]\n  memory --project-id ID reads one JSON request from stdin, on this computer only.",
+    )
+}
 struct Args {
     kv: BTreeMap<String, String>,
     flags: BTreeSet<String>,
@@ -163,13 +169,18 @@ fn cmd_docs(root: &Path, a: &Args, remove: bool) -> R<Value> {
     }
     let kept = rows.iter().any(|r| r["state"] == "preserved-user-file");
     let message = match (kept, remove) {
-        (true, _) => {
-            "Una guida modificata da te è rimasta com'era: spostala e ripeti, se vuoi quella nuova."
-        }
-        (_, true) => "Guida tolta da questa cartella.",
-        _ => {
-            "Guida pronta in questa cartella. Ora chiedi alla tua AI: «Rifai il design del mio sito» e indica l'indirizzo."
-        }
+        (true, _) => tr(
+            "Una guida modificata da te è rimasta com'era: spostala e ripeti, se vuoi quella nuova.",
+            "A guide you edited was left as it was: move it and repeat, if you want the new one.",
+        ),
+        (_, true) => tr(
+            "Guida tolta da questa cartella.",
+            "Guide removed from this folder.",
+        ),
+        _ => tr(
+            "Guida pronta in questa cartella. Ora chiedi alla tua AI: «Rifai il design del mio sito» e indica l'indirizzo.",
+            "Guide ready in this folder. Now ask your AI: “Redesign my site” and give it the address.",
+        ),
     };
     Ok(json!({"files":rows,"scope":"project-only","message":message}))
 }
@@ -182,7 +193,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         "help" | "--help" | "-h" => {
             return Ok((
                 0,
-                json!({"message":format!("{HELP}\n{}\n{MORE}", site::HELP)}),
+                json!({"message":format!("{HELP}\n{}\n{}", site::help(), more())}),
             ));
         }
         "--version" | "version" => return Ok((0, json!({"version":env!("CARGO_PKG_VERSION")}))),
@@ -222,7 +233,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         "setup" if argv.get(1).map(String::as_str) == Some("browser") => {
             return Ok((
                 3,
-                json!({"verdict":"OPEN","detail":"Nessun download implicito. Installa Chromium corrispondente al Playwright del pacchetto con npm exec --offline -- playwright install chromium dalla cartella workers/browser, solo se autorizzi il download. Imposta DESIGN_HARNESS_CHROMIUM sul binario compatibile per un'installazione esistente."}),
+                json!({"verdict":"OPEN","detail":tr("Nessun download implicito. Installa Chromium corrispondente al Playwright del pacchetto con npm exec --offline -- playwright install chromium dalla cartella workers/browser, solo se autorizzi il download. Imposta DESIGN_HARNESS_CHROMIUM sul binario compatibile per un'installazione esistente.", "No implicit download. Install the Chromium that matches the package's Playwright with npm exec --offline -- playwright install chromium from the workers/browser folder, only if you allow the download. For an existing installation, set DESIGN_HARNESS_CHROMIUM to the compatible binary.")}),
             ));
         }
         _ => {}
@@ -298,7 +309,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     let name = root
         .file_name()
         .and_then(|v| v.to_str())
-        .unwrap_or("Progetto");
+        .unwrap_or(tr("Progetto", "Project"));
     let p = register(name, Some(&root))?;
     if binding.is_some() && p.root != root {
         return fail("STATIC_SCOPE_IDENTITY_CHANGED");
@@ -385,13 +396,22 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     let mode = match cmd {
         "verify" => Mode::Verify,
         "critique" => Mode::Critique,
-        "create" | "redesign" | "research" => return fail("USE_SITE: usa design-harness site"),
+        "create" | "redesign" | "research" => {
+            return fail(tr(
+                "USE_SITE: usa design-harness site",
+                "USE_SITE: use design-harness site",
+            ));
+        }
         _ => return fail("UNKNOWN_COMMAND"),
     };
     let brief = match (a.val("--brief"), a.val("--text")) {
         (Some(f), None) => String::from_utf8(bounded(Path::new(f), 16000)?)?,
         (None, Some(t)) => t.to_owned(),
-        (None, None) => "Valuta il percorso del progetto senza modificare i file.".into(),
+        (None, None) => tr(
+            "Valuta il percorso del progetto senza modificare i file.",
+            "Assess the project's path without changing its files.",
+        )
+        .into(),
         _ => return fail("PROVIDE_ONE_BRIEF_OR_TEXT"),
     };
     let mut config = json!({});
@@ -446,9 +466,10 @@ pub fn run_cli(argv: Vec<OsString>) -> i32 {
             full.strip_prefix(r"\\?\").unwrap_or(&full),
         ));
     }
+    speak_english(language() == "en");
     let args: Result<Vec<String>, _> = argv.into_iter().map(OsString::into_string).collect();
     let Ok(args) = args else {
-        eprintln!("Argomento non UTF-8");
+        eprintln!("{}", tr("Argomento non UTF-8", "Argument is not UTF-8"));
         return 2;
     };
     let machine = args
@@ -471,7 +492,7 @@ pub fn run_cli(argv: Vec<OsString>) -> i32 {
             if machine {
                 println!("{}", json!({"ok":false,"verdict":"ERROR","error":code}));
             } else {
-                eprintln!("Errore: {code}");
+                eprintln!("{}: {code}", tr("Errore", "Error"));
             }
             2
         }

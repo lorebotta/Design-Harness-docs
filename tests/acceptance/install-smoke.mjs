@@ -4,7 +4,7 @@ import {runOwnedInstaller} from './run-owned-installer.mjs';
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {spawn,spawnSync} from 'node:child_process';import {pathToFileURL} from 'node:url';import {once} from 'node:events';import {setTimeout as delay} from 'node:timers/promises';
 const dist=process.argv[2];if(!dist||!path.isAbsolute(dist))throw Error('Usage: node install-smoke.mjs /absolute/archive-folder');
 const tmp=await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(),'design-harness install verifica è '))),prefix=path.join(tmp,'App è'),project=path.join(tmp,'Documenti');
-const env={...process.env,PATH:path.dirname(process.execPath)+path.delimiter+process.env.PATH,DESIGN_HARNESS_HOME:path.join(tmp,'dati'),npm_config_cache:path.join(tmp,'npm-cache')};
+const env={...process.env,PATH:path.dirname(process.execPath)+path.delimiter+process.env.PATH,DESIGN_HARNESS_HOME:path.join(tmp,'dati'),DESIGN_HARNESS_LANG:'it',npm_config_cache:path.join(tmp,'npm-cache')};
 for(const name of ['DESIGN_HARNESS_BIN','DESIGN_HARNESS_RESOURCES','DESIGN_HARNESS_BROWSER_WORKER'])delete env[name];
 const install=path.join(dist,'local-install.mjs'),launcher=path.join(prefix,'node_modules','.bin','design-harness'),tag=process.platform+'-'+process.arch;
 const run=(bin,args,status=0,more={})=>{const r=spawnSync(bin,args,{env:{...env,...more},cwd:tmp,encoding:'utf8',timeout:60000});assert.equal(r.error,undefined);

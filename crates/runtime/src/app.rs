@@ -31,6 +31,7 @@ pub(super) fn exchange(raw: &[u8]) -> Value {
 pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
     let allowed: &[&str] = match op {
         "workspace.get" => &["project_id", "session_id"],
+        "language.set" => &["language"],
         "project.create" => &["name", "path"],
         "session.create" => &["project_id", "title"],
         "settings.update" => &[
@@ -85,6 +86,15 @@ pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
             export::from_store(&s, rid, dest)
         }
         "workspace.get" => workspace(i),
+        "language.set" => {
+            let chosen = text(i, "language")?;
+            if !matches!(chosen, "it" | "en") {
+                return fail("INVALID_LANGUAGE");
+            }
+            atomic(&home()?.join("language"), chosen.as_bytes())?;
+            speak_english(chosen == "en");
+            Ok(json!({}))
+        }
         "project.create" => {
             let p = register(text(i, "name")?, i["path"].as_str().map(Path::new))?;
             Ok(json!({"project_id":p.key}))
@@ -239,7 +249,7 @@ fn workspace_providers(strict_no_network: bool) -> Value {
 
 fn workspace(i: &Value) -> R<Value> {
     let projects = registry(|r| Ok((r.clone(), false)))?;
-    let mut w = json!({"projects":projects,"project_id":null,"sessions":[],"session_id":null,"messages":[],"run":null,"events":[],"settings":{"profile":"studio","offline":true,"allow_remote":false,"provider":"ollama","model":""},"providers":[]});
+    let mut w = json!({"language":if english(){"en"}else{"it"},"projects":projects,"project_id":null,"sessions":[],"session_id":null,"messages":[],"run":null,"events":[],"settings":{"profile":"studio","offline":true,"allow_remote":false,"provider":"ollama","model":""},"providers":[]});
     let Some(k) = i["project_id"]
         .as_str()
         .or_else(|| projects.first().and_then(|p| p["id"].as_str()))

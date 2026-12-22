@@ -1,5 +1,7 @@
 # Riferimenti visivi aperti
 
+[English](README.en.md)
+
 L’app include questi file per lo studio della composizione e delle interfacce. La ricerca abbina le annotazioni alla domanda. Ogni scheda conserva le impronte del file all'origine e di quello incluso, le dimensioni, la provenienza e il limite del confronto nel [catalogo](catalog.json).
 
 | Opera | Autore | Anno | Licenza | File locale |

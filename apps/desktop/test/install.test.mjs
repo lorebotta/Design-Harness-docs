@@ -14,12 +14,12 @@ test('menu entry quotes paths, handles Unicode, reinstalls idempotently and remo
 });
 test('refuses to overwrite user modifications, preserving unrelated files on removal',async t=>{
  const base=await mkdtemp(join(tmpdir(),'dh-reg-'));t.after(()=>rm(base,{recursive:true,force:true}));const exe=process.execPath;
- await register({base,binary:exe});const dest=join(base,'applications/design-harness-desktop.desktop');await writeFile(dest,'custom contents');await assert.rejects(register({base,binary:exe}),/modificat/);
+ await register({base,binary:exe});const dest=join(base,'applications/design-harness-desktop.desktop');await writeFile(dest,'custom contents');await assert.rejects(register({base,binary:exe}),/modified/);
  const outcome=await register({base,action:'remove'});assert.deepEqual(outcome.preserved,['menu']);assert.equal(await readFile(dest,'utf8'),'custom contents');
 });
 test('refuses symbolic links within the integration location',async t=>{
  const base=await mkdtemp(join(tmpdir(),'dh-reglink-'));t.after(()=>rm(base,{recursive:true,force:true}));
  const target=await mkdtemp(join(base,'target-'));
  await symlink(target,join(base,'applications'),process.platform==='win32'?'junction':'dir');
- await assert.rejects(register({base,binary:process.execPath}),/non sicuro/);
+ await assert.rejects(register({base,binary:process.execPath}),/Unsafe/);
 });

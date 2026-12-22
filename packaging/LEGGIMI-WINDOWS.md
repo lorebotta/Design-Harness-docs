@@ -1,19 +1,21 @@
 # Design Harness per Windows
 
+[English](README-WINDOWS.md)
+
 Per **Windows 10 o 11 a 64 bit** (Intel o AMD). Provato su Windows 11. Non è un programma firmato né un'app dello Store: è una beta in una cartella, non installa niente e non chiede i permessi di amministratore. Il programma e Node sono già dentro.
 
 ## Prima volta
 
 1. Tasto destro sullo ZIP → **Estrai tutto**, in una cartella tua (per esempio Documenti). Non avviare il programma da dentro lo ZIP.
-2. Apri **Verifica componenti.cmd**: ti dice in parole semplici che cosa è pronto e che cosa manca.
-3. Se manca il browser delle verifiche, apri **Prepara browser di verifica.cmd**. Chiede conferma, poi lo scarica una volta sola nella tua cartella utente (circa 100 MB). Non tocca il tuo browser.
+2. Apri **Verifica - Check.cmd**: ti dice in parole semplici che cosa è pronto e che cosa manca.
+3. Se manca il browser delle verifiche, apri **Browser di verifica - Checking browser.cmd**. Chiede conferma, poi lo scarica una volta sola nella tua cartella utente (circa 100 MB). Non tocca il tuo browser.
 4. Serve una AI tua, già installata e con l'accesso fatto: **Codex**, **Claude Code** oppure **Ollama**. Design Harness usa quella: non chiede chiavi e non compra crediti.
 
 Windows può mostrare un avviso perché il programma non è firmato. Prosegui solo se lo ZIP viene da chi ti aspetti e l'impronta coincide: `Get-FileHash -Algorithm SHA256 <file>`. Non disattivare le protezioni.
 
 ## Usarlo
 
-- **Dalla finestra:** apri **Design Harness.exe**. Scrivi l'indirizzo del sito e che cosa vuoi. Serve Edge o Chrome. Se qualcosa non parte, **Avvia Design Harness.cmd** fa la stessa cosa mostrando i messaggi.
+- **Dalla finestra:** apri **Design Harness.exe**. Scrivi l'indirizzo del sito e che cosa vuoi. Serve Edge o Chrome. Se qualcosa non parte, **Avvia - Start.cmd** fa la stessa cosa mostrando i messaggi. La finestra segue la lingua di Windows; il pulsante in alto la cambia.
 - **Dalla tua AI:** apri un terminale nella cartella dove lavori e collega la skill una volta. Sostituisci il percorso con quello della cartella estratta:
 
   ```powershell

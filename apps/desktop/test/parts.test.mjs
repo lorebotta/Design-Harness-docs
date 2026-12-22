@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {address,check,explain,progress,projectName,ranked,scene,spent,taste} from '../public/parts.js';
+import {readFileSync} from 'node:fs';
+import {address,check,explain,progress,projectName,ranked,scene,speak,spent,t,taste} from '../public/parts.js';
 
 const board=(id,more={})=>({id,title:id,frames:{},layouts:{page:'x'},...more});
 const doc=(more={})=>({boards:[],explorations:[],versions:[],...more});
@@ -45,4 +46,24 @@ test('usage adds what the client declared, and a taste fits the memory',()=>{
   assert.deepEqual(spent(doc({explorations:[{receipts:[{tokens:3},{}]},{receipts:[{tokens:4}]}]})),{calls:3,tokens:7});
   const line=taste(true,{study:'è\n'.repeat(600),url:'https://esempio.it/'});
   assert.ok(Buffer.byteLength(line)<=512&&!/\p{Cc}/u.test(line)&&line.startsWith('Mi piace: '));
+});
+test('every sentence of the window has its English version',()=>{
+  const italian=/[àèéìòù]|\b(il|lo|gli|della?|delle|del|che|non|una|per|con|sono|nel|alla|tuo|tua|sito|questa|richiest[ae]|proposte)\b/i;
+  const pairs=['app','parts'].flatMap(name=>{
+    const code=readFileSync(new URL('../public/'+name+'.js',import.meta.url),'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm,'');
+    // Whatever follows `t(` or sits in a pair is paired: the English half must not be Italian.
+    const said=[...code.matchAll(/'((?:[^'\\\n]|\\.)*)',\s*'((?:[^'\\\n]|\\.)*)'/g)].filter(m=>italian.test(m[1]));
+    const alone=code.replace(/'(?:[^'\\\n]|\\.)*',\s*'(?:[^'\\\n]|\\.)*'/g,'').match(/'(?:[^'\\\n]|\\.)*'/g).filter(s=>italian.test(s));
+    assert.deepEqual(alone,[],name);
+    return said;
+  });
+  assert.ok(pairs.length>90);
+  for(const [,it,en] of pairs)assert.doesNotMatch(en,/[àèéìòù]|\b(gli|della?|delle|che|una|sono|nel|alla|tuo|tua|sito|questa|proposte)\b/i,it);
+  speak('en');
+  try{
+    assert.equal(t('Ferma','Stop'),'Stop');
+    assert.match(explain('QUOTA_EXHAUSTED'),/usage limit/);assert.match(explain('NEW'),/went wrong \(NEW\)/);
+    assert.equal(check('flow-320'),'At 320 px the test steps do not reach the end.');
+    assert.equal(progress(doc()).rows.at(-1).label,'I compare them blind with the original');
+  }finally{speak('it');}
 });

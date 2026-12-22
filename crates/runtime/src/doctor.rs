@@ -1,6 +1,6 @@
 //! Offline diagnostics. Only the explicit browser smoke test starts a browser; no
 //! project source, provider service, paid call, login or account is touched.
-use super::{R, app, bounded, browser, digest, fail, get, home, resources};
+use super::{R, app, bounded, browser, digest, fail, get, home, resources, tr};
 use design_harness_store::Store;
 use serde_json::{Value, json};
 use std::{
@@ -58,7 +58,13 @@ fn clients() -> Value {
 }
 /// The same facts for a person: what is ready, what is missing, what to do.
 fn plain(v: &Value) -> String {
-    let mark = |ok: bool| if ok { "ok     " } else { "manca  " };
+    let mark = |ok: bool| {
+        if ok {
+            "ok      "
+        } else {
+            tr("manca   ", "missing ")
+        }
+    };
     let found: Vec<&str> = v["providers"]
         .as_array()
         .into_iter()
@@ -76,49 +82,67 @@ fn plain(v: &Value) -> String {
     let ready = v["health"] == "ok" && browser && !found.is_empty();
     let mut out = vec![
         if ready {
-            "Design Harness è pronto.".into()
+            tr("Design Harness è pronto.", "Design Harness is ready.").into()
         } else {
-            "Design Harness non è ancora pronto.".to_string()
+            tr(
+                "Design Harness non è ancora pronto.",
+                "Design Harness is not ready yet.",
+            )
+            .to_string()
         },
         String::new(),
         format!(
-            "{}La tua AI: {}",
+            "{}{}: {}",
             mark(!found.is_empty()),
+            tr("La tua AI", "Your AI"),
             if found.is_empty() {
-                "nessuna trovata. Installa Codex o Claude Code e accedi, oppure avvia Ollama."
-                    .into()
+                tr(
+                    "nessuna trovata. Installa Codex o Claude Code e accedi, oppure avvia Ollama.",
+                    "none found. Install Codex or Claude Code and sign in, or start Ollama.",
+                )
+                .into()
             } else {
                 format!(
-                    "{}. L'accesso si controlla alla prima richiesta.",
-                    found.join(", ")
+                    "{}. {}",
+                    found.join(", "),
+                    tr(
+                        "L'accesso si controlla alla prima richiesta.",
+                        "Its sign-in is checked at the first request."
+                    )
                 )
             }
         ),
         format!(
-            "{}Browser delle verifiche{}",
+            "{}{}{}",
             mark(browser),
+            tr("Browser delle verifiche", "Browser for the checks"),
             if browser {
                 ""
             } else {
-                ": usa design-harness setup browser --download"
+                tr(
+                    ": usa design-harness setup browser --download",
+                    ": use design-harness setup browser --download",
+                )
             }
         ),
         format!(
             "{}Node {}",
             mark(v["node_runtime"]["supported"] == true),
-            v["node"].as_str().unwrap_or("non trovato")
+            v["node"].as_str().unwrap_or(tr("non trovato", "not found"))
         ),
         format!(
-            "{}File del programma",
+            "{}{}",
             mark(
                 v["resources"]["worker_dependencies"] == true
                     && v["resources"]["catalog_verified"] == true
                     && v["ipc"]["browser_request_schema"] == true
-            )
+            ),
+            tr("File del programma", "Program files")
         ),
         format!(
-            "{}Archivio dei progetti",
-            mark(v["sqlite"] == "ok" && v["storage"]["writable"] == true)
+            "{}{}",
+            mark(v["sqlite"] == "ok" && v["storage"]["writable"] == true),
+            tr("Archivio dei progetti", "Project archive")
         ),
     ];
     let advice: Vec<&str> = v["recommendations"]
@@ -194,7 +218,7 @@ fn release_report(info: Option<&Value>) -> Value {
         (_, true, None) => "supported_non_lts",
         _ => "supported_lts",
     };
-    json!({"version":version,"major":major,"lts":lts,"supported":supported,"status":status,"required":">=24 <27","recommendation":"Usa una release Node LTS compatibile (24 o 26); una versione diversa può impedire il funzionamento del worker."})
+    json!({"version":version,"major":major,"lts":lts,"supported":supported,"status":status,"required":">=24 <27","recommendation":tr("Usa una release Node LTS compatibile (24 o 26); una versione diversa può impedire il funzionamento del worker.", "Use a compatible Node LTS release (24 or 26); a different version can stop the worker from running.")})
 }
 fn valid_version(v: &str, segments: usize) -> bool {
     v.len() <= 40
@@ -693,35 +717,48 @@ fn smoke_code(e: &(dyn std::error::Error + Send + Sync)) -> String {
 
 // Keep machine codes stable and put a concrete, separate recovery step next to the error.
 // Inspired by W3C Error Suggestion and Apple HIG Writing; not a compliance claim.
-const RESOURCES_RECOVERY: &str = "Avvia il launcher del kit completo. Solo se stai usando un binario compilato dai sorgenti, imposta DESIGN_HARNESS_RESOURCES al percorso assoluto della radice del checkout.";
+fn resources_recovery() -> &'static str {
+    tr(
+        "Avvia il launcher del kit completo. Solo se stai usando un binario compilato dai sorgenti, imposta DESIGN_HARNESS_RESOURCES al percorso assoluto della radice del checkout.",
+        "Start the launcher of the complete kit. Only if you are using a binary built from source, set DESIGN_HARNESS_RESOURCES to the absolute path of the checkout's root.",
+    )
+}
 
 fn browser_recovery(code: &str) -> &'static str {
     match code {
-        "RESOURCES_MISSING" => RESOURCES_RECOVERY,
-        "NODE_UNSUPPORTED_OR_MISSING" => {
-            "Avvia Design Harness con Node LTS 24 o 26, poi ripeti il controllo del browser."
-        }
-        "INVALID_CHROMIUM_OVERRIDE" => {
-            "Rimuovi DESIGN_HARNESS_CHROMIUM per usare il browser già installato dal kit, oppure correggilo con il percorso assoluto dell’eseguibile compatibile."
-        }
-        "WORKER_UNAVAILABLE" | "WORKER_SCHEMA_UNVERIFIED" => {
-            "Verifica l’installazione locale: il programma, il componente browser e gli schemi devono provenire dallo stesso kit."
-        }
-        "BROWSER_VERSION_MISMATCH" => {
-            "Usa la versione di Chromium indicata in expected_version. Il comando setup browser è facoltativo e scarica il browser soltanto quando lo esegui."
-        }
-        "BROWSER_UNAVAILABLE" => {
-            "Chromium non è partito. Verifica che il browser previsto sia installato e che il sistema supporti la sua sandbox; non disabilitarla."
-        }
-        "TEMP_DIRECTORY_UNAVAILABLE" => {
-            "Rendi disponibile una cartella temporanea locale e scrivibile, poi ripeti il controllo."
-        }
-        "TIME_LIMIT" | "WORKER_TIMEOUT" => {
-            "La prova non è terminata in tempo. Riprovala a computer libero. Nessun risultato mancante è stato contato come superato."
-        }
-        _ => {
-            "La verifica non ha prodotto una prova valida. Controlla l’integrità del kit e ripeti doctor --check-browser; se persiste, riferisci soltanto il codice diagnostico."
-        }
+        "RESOURCES_MISSING" => resources_recovery(),
+        "NODE_UNSUPPORTED_OR_MISSING" => tr(
+            "Avvia Design Harness con Node LTS 24 o 26, poi ripeti il controllo del browser.",
+            "Start Design Harness with Node LTS 24 or 26, then repeat the browser check.",
+        ),
+        "INVALID_CHROMIUM_OVERRIDE" => tr(
+            "Rimuovi DESIGN_HARNESS_CHROMIUM per usare il browser già installato dal kit, oppure correggilo con il percorso assoluto dell’eseguibile compatibile.",
+            "Remove DESIGN_HARNESS_CHROMIUM to use the browser already installed by the kit, or correct it with the absolute path of the compatible executable.",
+        ),
+        "WORKER_UNAVAILABLE" | "WORKER_SCHEMA_UNVERIFIED" => tr(
+            "Verifica l’installazione locale: il programma, il componente browser e gli schemi devono provenire dallo stesso kit.",
+            "Check the local installation: the program, the browser component and the schemas must come from the same kit.",
+        ),
+        "BROWSER_VERSION_MISMATCH" => tr(
+            "Usa la versione di Chromium indicata in expected_version. Il comando setup browser è facoltativo e scarica il browser soltanto quando lo esegui.",
+            "Use the Chromium version given in expected_version. The setup browser command is optional and downloads the browser only when you run it.",
+        ),
+        "BROWSER_UNAVAILABLE" => tr(
+            "Chromium non è partito. Verifica che il browser previsto sia installato e che il sistema supporti la sua sandbox; non disabilitarla.",
+            "Chromium did not start. Check that the expected browser is installed and that the system supports its sandbox; do not disable it.",
+        ),
+        "TEMP_DIRECTORY_UNAVAILABLE" => tr(
+            "Rendi disponibile una cartella temporanea locale e scrivibile, poi ripeti il controllo.",
+            "Provide a local, writable temporary folder, then repeat the check.",
+        ),
+        "TIME_LIMIT" | "WORKER_TIMEOUT" => tr(
+            "La prova non è terminata in tempo. Riprovala a computer libero. Nessun risultato mancante è stato contato come superato.",
+            "The test did not finish in time. Repeat it when the computer is idle. No missing result was counted as passed.",
+        ),
+        _ => tr(
+            "La verifica non ha prodotto una prova valida. Controlla l’integrità del kit e ripeti doctor --check-browser; se persiste, riferisci soltanto il codice diagnostico.",
+            "The check did not produce valid evidence. Verify that the kit is intact and repeat doctor --check-browser; if it persists, report only the diagnostic code.",
+        ),
     }
 }
 
@@ -807,30 +844,42 @@ pub(super) fn evaluate(check_browser: bool) -> R<Value> {
         && (!check_browser || smoke_status == "passed");
     let mut advice = vec![];
     if !writable {
-        advice.push("Imposta DESIGN_HARNESS_HOME a una cartella locale assoluta e scrivibile.")
+        advice.push(tr(
+            "Imposta DESIGN_HARNESS_HOME a una cartella locale assoluta e scrivibile.",
+            "Set DESIGN_HARNESS_HOME to an absolute, writable local folder.",
+        ))
     }
     if !db {
-        advice.push("Verifica permessi e spazio per aprire un nuovo archivio SQLite locale.")
+        advice.push(tr(
+            "Verifica permessi e spazio per aprire un nuovo archivio SQLite locale.",
+            "Check permissions and space for opening a new local SQLite archive.",
+        ))
     }
     if !fts {
-        advice.push("FTS5 non verificato: l’archivio può usare la ricerca locale limitata, se SQLite funziona.")
+        advice.push(tr("FTS5 non verificato: l’archivio può usare la ricerca locale limitata, se SQLite funziona.", "FTS5 not verified: the archive can use limited local search, if SQLite works."))
     }
     if space_status(space) != "ok" {
-        advice
-            .push("Controlla lo spazio disponibile sulla cartella dati prima di generare catture.")
+        advice.push(tr(
+            "Controlla lo spazio disponibile sulla cartella dati prima di generare catture.",
+            "Check the space available in the data folder before taking captures.",
+        ))
     }
     if node["status"] != "supported_lts" {
-        advice.push("Installa una release Node LTS compatibile (24 o 26), poi ripeti doctor.")
+        advice.push(tr(
+            "Installa una release Node LTS compatibile (24 o 26), poi ripeti doctor.",
+            "Install a compatible Node LTS release (24 or 26), then repeat doctor.",
+        ))
     }
     if resources_error.is_some() {
-        advice.push(RESOURCES_RECOVERY);
+        advice.push(resources_recovery());
     } else if !paths_ok || seed.is_none() || !ipc_ok || !worker.dependencies {
-        advice.push("Usa un’installazione completa e coerente di Design Harness, inclusi risorse, schemi v1 e dipendenze del worker.")
+        advice.push(tr("Usa un’installazione completa e coerente di Design Harness, inclusi risorse, schemi v1 e dipendenze del worker.", "Use a complete and consistent installation of Design Harness, including resources, v1 schemas and worker dependencies."))
     }
     if smoke_status == "not_run" && resources_error.is_none() {
-        advice.push(
+        advice.push(tr(
             "Esegui doctor --check-browser per verificare realmente Chromium e la sua sandbox.",
-        )
+            "Run doctor --check-browser to really test Chromium and its sandbox.",
+        ))
     } else if let Some(code) = smoke_error.as_deref() {
         let next = browser_recovery(code);
         if !advice.contains(&next) {
@@ -850,7 +899,7 @@ pub(super) fn evaluate(check_browser: bool) -> R<Value> {
        "native_desktop":"not_tested","downloaded":false},
       "data_directory":data.is_some(),"storage":{"writable":writable,"available_bytes":space,"capacity_status":space_status(space),"warning_below_bytes":MIN_STORAGE},
       "seed_records":seed,"providers":clients(),
-      "metered_calls":0,"recommendations":advice,"note":"La presenza di un eseguibile non certifica un account o una finestra grafica. Nessun provider avviato."
+      "metered_calls":0,"recommendations":advice,"note":tr("La presenza di un eseguibile non certifica un account o una finestra grafica. Nessun provider avviato.", "Finding an executable does not prove an account or a graphical window. No provider was started.")
     });
     report["message"] = json!(plain(&report));
     Ok(report)

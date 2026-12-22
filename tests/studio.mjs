@@ -12,7 +12,7 @@ function setup(t) {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const root = join(dir, 'cliente è');
   mkdirSync(root);
-  const env = { ...process.env, DESIGN_HARNESS_HOME: join(dir, 'privato') };
+  const env = { ...process.env, DESIGN_HARNESS_LANG: undefined, DESIGN_HARNESS_HOME: join(dir, 'privato') };
   const exec = (args, input, status = 0) => {
     const p = spawnSync(process.env.DESIGN_HARNESS_BIN, args, { input, env, encoding:'utf8',
       timeout:60000, maxBuffer: 24 << 20 });
@@ -196,4 +196,18 @@ test('Il catalogo installato fornisce immagini vere, distinguibili e consultabil
   const query={task:'Consultare il menu di un ristorante e confrontare portate e prezzi'};
   const matches=library({action:'search',query}).matches;
   assert.equal(matches[0].id,'open-cma-2016-149');
+});
+
+test('La lingua scelta vale per finestra e terminale, e resta', t => {
+  const {rpc,env,dir}=setup(t);
+  const say=(args,more={})=>spawnSync(process.env.DESIGN_HARNESS_BIN,args,{env:{...env,...more},cwd:dir,encoding:'utf8',timeout:60000});
+  rpc('language.set',{language:'fr'},'INVALID_LANGUAGE');
+  for(const [language,help,error] of [['en',/looks at the site and prepares three proposals/,/^Error: REQUEST_REQUIRED: say what you want/],['it',/guarda il sito e prepara tre proposte/,/^Errore: REQUEST_REQUIRED: scrivi cosa vuoi/]]){
+    rpc('language.set',{language});
+    assert.equal(rpc('workspace.get',{}).language,language);
+    assert.match(say(['help']).stdout,help);
+    assert.match(say(['site','--url','example.com']).stderr,error);
+  }
+  // The variable wins over what was saved.
+  assert.match(say(['help'],{DESIGN_HARNESS_LANG:'en'}).stdout,/looks at the site/);
 });

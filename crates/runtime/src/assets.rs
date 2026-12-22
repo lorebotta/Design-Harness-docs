@@ -1,6 +1,6 @@
 //! Closed, bounded static preview. No project process, directory crawl, dynamic URL execution,
 //! third-party fetch, or automatic handoff to a model. Only candidate index.html can change.
-use super::{Project, R, fail, scope::Scope};
+use super::{Project, R, fail, scope::Scope, tr};
 use cssparser::{ParseError, Parser, ParserInput, Token};
 use design_harness_store::{Snapshot, Store};
 use scraper::{Html, Selector};
@@ -587,7 +587,10 @@ pub(super) fn baseline(
     let scoped = super::scope::from_config(&p.root, &store.run(run)?.config)?;
     let files = collect_scoped_files(&store, manifest, scoped.as_ref())?;
     if scoped.is_some() && files.get("index.html").is_none_or(Option::is_none) {
-        return super::scope::open("index.html non è disponibile nella cartella autorizzata");
+        return super::scope::open(tr(
+            "index.html non è disponibile nella cartella autorizzata",
+            "index.html is not available in the authorised folder",
+        ));
     }
     Ok(store.proposed_snapshot(run, artifact, &files)?)
 }

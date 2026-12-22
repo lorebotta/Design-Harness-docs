@@ -1,5 +1,7 @@
 # Design Harness · installazione locale Linux
 
+[English](README.md)
+
 Questa anteprima è per **Linux x86-64** con Node.js 26 LTS e npm. Non è un installer per Mac o Windows. Una distribuzione più vecchia, o basata su musl (es. Alpine), non è coperta da questa prova: confronta `getconf GNU_LIBC_VERSION` con il requisito `native-highest-glibc-symbol-version` del binario in `SBOM.cdx.json`. Chromium e Node richiedono anche le proprie librerie di sistema. Per la finestra dell'app serve Chromium, Chrome o Edge grafico con la sandbox del sistema attiva. Non sono inclusi modelli, chiavi o abbonamenti.
 
 1. Estrai la cartella del kit. Lascia insieme gli archivi `.tgz`, i documenti e l'installer. Da un terminale aperto **in questa cartella** esegui `sh INSTALLA-LINUX.sh`. L'installer non usa Internet, sudo o servizi a pagamento e non sostituisce un'installazione esistente.

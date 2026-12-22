@@ -86,8 +86,15 @@ pub(super) fn generate(
     c: &CancelToken,
     d: Instant,
 ) -> R<(Value, Usage)> {
-    let program = resolve(named(q))
-        .ok_or_else(|| err("CLI_MISSING", "Installa la CLI ufficiale scelta e riprova."))?;
+    let program = resolve(named(q)).ok_or_else(|| {
+        err(
+            "CLI_MISSING",
+            tr(
+                "Installa la CLI ufficiale scelta e riprova.",
+                "Install the official CLI you chose and try again.",
+            ),
+        )
+    })?;
     #[cfg(windows)]
     if q.provider == Provider::Codex {
         let job = codex::Job {
@@ -105,8 +112,12 @@ pub(super) fn generate(
             move || token.is_cancelled(),
         )?;
         return Ok((
-            serde_json::from_str(&r.text)
-                .map_err(|_| err("OUTPUT_SCHEMA_INVALID", "Testo finale non JSON."))?,
+            serde_json::from_str(&r.text).map_err(|_| {
+                err(
+                    "OUTPUT_SCHEMA_INVALID",
+                    tr("Testo finale non JSON.", "The final text is not JSON."),
+                )
+            })?,
             Usage {
                 input_tokens: r.input_tokens,
                 output_tokens: r.output_tokens,
@@ -129,7 +140,15 @@ fn using(
     let temp = tempfile::Builder::new()
         .prefix("design-harness-role-")
         .tempdir()
-        .map_err(|_| err("STAGING_FAILED", "Cartella temporanea non disponibile."))?;
+        .map_err(|_| {
+            err(
+                "STAGING_FAILED",
+                tr(
+                    "Cartella temporanea non disponibile.",
+                    "Temporary folder not available.",
+                ),
+            )
+        })?;
     let cwd = temp.path();
     let mut args = vec![];
     let input;
@@ -138,7 +157,10 @@ fn using(
         std::fs::write(&schema, q.schema.to_string()).map_err(|_| {
             err(
                 "STAGING_FAILED",
-                "Impossibile scrivere lo schema temporaneo.",
+                tr(
+                    "Impossibile scrivere lo schema temporaneo.",
+                    "The temporary schema could not be written.",
+                ),
             )
         })?;
         args.extend(strings(&[
@@ -169,8 +191,15 @@ fn using(
         args.push(schema.into_os_string());
         for (i, x) in img.iter().enumerate() {
             let f = cwd.join(format!("evidence-{i}.{}", x.ext));
-            std::fs::write(&f, &x.bytes)
-                .map_err(|_| err("STAGING_FAILED", "Impossibile preparare la prova visiva."))?;
+            std::fs::write(&f, &x.bytes).map_err(|_| {
+                err(
+                    "STAGING_FAILED",
+                    tr(
+                        "Impossibile preparare la prova visiva.",
+                        "The visual evidence could not be prepared.",
+                    ),
+                )
+            })?;
             args.push("-i".into());
             args.push(f.into_os_string())
         }
@@ -252,29 +281,51 @@ fn signed_in(program: &Path, cwd: &Path, c: &CancelToken, d: Instant) -> R<()> {
     if !status.0.success() {
         return Err(err(
             "AUTH_REQUIRED",
-            "Accedi tu a Claude Code tramite la CLI ufficiale.",
+            tr(
+                "Accedi tu a Claude Code tramite la CLI ufficiale.",
+                "Sign in to Claude Code yourself, through the official CLI.",
+            ),
         ));
     }
     let signed: Value = serde_json::from_slice(&status.1).map_err(|_| {
         err(
             "AUTH_METHOD_UNVERIFIED",
-            "Questa CLI non dichiara il metodo di accesso; aggiornarla prima di procedere.",
+            tr(
+                "Questa CLI non dichiara il metodo di accesso; aggiornarla prima di procedere.",
+                "This CLI does not state how it signed in; update it before going on.",
+            ),
         )
     })?;
     if signed.get("loggedIn") == Some(&Value::Bool(false)) || signed["authMethod"] == "none" {
-        return Err(err("AUTH_REQUIRED", "Accedi dalla CLI ufficiale."));
+        return Err(err(
+            "AUTH_REQUIRED",
+            tr(
+                "Accedi dalla CLI ufficiale.",
+                "Sign in from the official CLI.",
+            ),
+        ));
     }
     if signed["authMethod"] != "claude.ai" {
         return Err(err(
             "AUTH_METHOD_UNVERIFIED",
-            "È richiesto l’accesso personale dall’app Claude Code; nessun passaggio automatico a crediti API.",
+            tr(
+                "È richiesto l’accesso personale dall’app Claude Code; nessun passaggio automatico a crediti API.",
+                "A personal sign-in from the Claude Code app is required; there is no automatic switch to API credits.",
+            ),
         ));
     }
     Ok(())
 }
 pub(super) fn claude_signed_in(program: &Path, c: &CancelToken, d: Instant) -> R<()> {
-    let temp = tempfile::tempdir()
-        .map_err(|_| err("STAGING_FAILED", "Cartella temporanea non disponibile."))?;
+    let temp = tempfile::tempdir().map_err(|_| {
+        err(
+            "STAGING_FAILED",
+            tr(
+                "Cartella temporanea non disponibile.",
+                "Temporary folder not available.",
+            ),
+        )
+    })?;
     signed_in(program, temp.path(), c, d)
 }
 fn strings(args: &[&str]) -> Vec<OsString> {
@@ -301,7 +352,10 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
     {
         err(
             "QUOTA_EXHAUSTED",
-            "Limite del provider raggiunto: nessun fallback a pagamento.",
+            tr(
+                "Limite del provider raggiunto: nessun fallback a pagamento.",
+                "Provider limit reached: no paid fallback.",
+            ),
         )
     } else if [
         "401",
@@ -317,7 +371,10 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
     {
         err(
             "AUTH_REQUIRED",
-            "Accedi dalla CLI ufficiale; non inviare credenziali a Design Harness.",
+            tr(
+                "Accedi dalla CLI ufficiale; non inviare credenziali a Design Harness.",
+                "Sign in from the official CLI; never send credentials to Design Harness.",
+            ),
         )
     } else if [
         "unknown option",
@@ -330,7 +387,10 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
     {
         err(
             "CLI_INCOMPATIBLE",
-            "La versione installata non supporta i parametri richiesti.",
+            tr(
+                "La versione installata non supporta i parametri richiesti.",
+                "The installed version does not support the required parameters.",
+            ),
         )
     } else if ["503", "temporarily unavailable", "connection reset"]
         .iter()
@@ -338,14 +398,29 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
     {
         err(
             "PROVIDER_TRANSIENT",
-            "Il servizio non è temporaneamente disponibile.",
+            tr(
+                "Il servizio non è temporaneamente disponibile.",
+                "The service is temporarily unavailable.",
+            ),
         )
     } else {
-        err("PROVIDER_ERROR", "Il provider ha rifiutato l’operazione.")
+        err(
+            "PROVIDER_ERROR",
+            tr(
+                "Il provider ha rifiutato l’operazione.",
+                "The provider refused the operation.",
+            ),
+        )
     }
 }
 fn bad() -> ProviderError {
-    err("PROTOCOL_ERROR", "Risposta CLI incompleta o incompatibile.")
+    err(
+        "PROTOCOL_ERROR",
+        tr(
+            "Risposta CLI incompleta o incompatibile.",
+            "The CLI answer is incomplete or incompatible.",
+        ),
+    )
 }
 fn decode(bytes: &[u8]) -> R<Value> {
     serde_json::from_slice(bytes).map_err(|_| bad())
@@ -391,8 +466,12 @@ fn codex_response(bytes: &[u8]) -> R<(Value, Usage)> {
     }
     let text = last.ok_or_else(bad)?;
     Ok((
-        serde_json::from_str(&text)
-            .map_err(|_| err("OUTPUT_SCHEMA_INVALID", "Testo finale non JSON."))?,
+        serde_json::from_str(&text).map_err(|_| {
+            err(
+                "OUTPUT_SCHEMA_INVALID",
+                tr("Testo finale non JSON.", "The final text is not JSON."),
+            )
+        })?,
         usage,
     ))
 }
@@ -420,7 +499,15 @@ fn claude_response(bytes: &[u8], stream: bool) -> R<(Value, Usage)> {
     }
     let out = v
         .get("structured_output")
-        .ok_or_else(|| err("OUTPUT_SCHEMA_INVALID", "Risposta strutturata mancante."))?
+        .ok_or_else(|| {
+            err(
+                "OUTPUT_SCHEMA_INVALID",
+                tr(
+                    "Risposta strutturata mancante.",
+                    "The structured answer is missing.",
+                ),
+            )
+        })?
         .clone();
     Ok((
         out,
@@ -500,10 +587,25 @@ fn run(
         Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => {
             thread::sleep(Duration::from_millis(25));
             tick(c, d)?;
-            cmd.spawn()
-                .map_err(|_| err("CLI_START_FAILED", "Avvio della CLI non riuscito."))?
+            cmd.spawn().map_err(|_| {
+                err(
+                    "CLI_START_FAILED",
+                    tr(
+                        "Avvio della CLI non riuscito.",
+                        "The CLI could not be started.",
+                    ),
+                )
+            })?
         }
-        Err(_) => return Err(err("CLI_START_FAILED", "Avvio della CLI non riuscito.")),
+        Err(_) => {
+            return Err(err(
+                "CLI_START_FAILED",
+                tr(
+                    "Avvio della CLI non riuscito.",
+                    "The CLI could not be started.",
+                ),
+            ));
+        }
     };
     let pid = child.id() as i32;
     let limit = Arc::new(AtomicBool::new(false));
@@ -520,7 +622,10 @@ fn run(
                 break Err(e);
             }
             if limit.load(Ordering::SeqCst) {
-                break Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+                break Err(err(
+                    "OUTPUT_LIMIT",
+                    tr("Output CLI oltre il limite.", "CLI output over the limit."),
+                ));
             }
             match child.try_wait() {
                 Ok(Some(st)) => break Ok(st),
@@ -539,7 +644,10 @@ fn run(
         let stderr = se.join().map_err(|_| bad())?;
         let status = end?;
         if limit.load(Ordering::SeqCst) {
-            return Err(err("OUTPUT_LIMIT", "Output CLI oltre il limite."));
+            return Err(err(
+                "OUTPUT_LIMIT",
+                tr("Output CLI oltre il limite.", "CLI output over the limit."),
+            ));
         }
         if status.success() && write_ok.is_err() {
             return Err(bad());

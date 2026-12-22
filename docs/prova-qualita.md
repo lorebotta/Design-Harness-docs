@@ -1,5 +1,7 @@
 # Prova di qualità: cinque siti, con e senza harness
 
+[English](en/quality-trial.md)
+
 **22 dicembre 2026.** Cinque siti veri di settori diversi, rifatti due volte dalla stessa AI (Codex, `gpt-6.3-astra`, impegno medio) con la stessa richiesta: «Rifai il design del mio sito». La versione **senza** harness ha ricevuto le stesse schermate, gli stessi testi, il logo e le foto che l'harness aveva raccolto, e poteva lavorare liberamente nella sua cartella.
 
 ## Il voto

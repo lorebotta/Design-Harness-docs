@@ -1,4 +1,6 @@
 # Design Harness: quali scelte reggono alla prova
+
+[English](../en/research-design-review.md)
 **Revisione indipendente per la beta desktop · 20 dicembre 2026**
 
 **Decisione.** Terrei il motore locale e l’arena: la promessa utile non è «questo modello ha buon gusto», ma «ha confrontato alternative per il tuo compito, può mostrarti le prove e sa tornare indietro». La beta non va descritta come un generatore verificato per ogni progetto: produzione di HTML autonomo, verifica di quel file, redesign di un progetto multi-file e installazione desktop sono quattro capacità differenti. Per rendere il prodotto riconoscibile investirei prima nel gesto che gli è proprio: aprire una critica, vedere *dove* si manifesta e riprovare il compito nella versione corretta.

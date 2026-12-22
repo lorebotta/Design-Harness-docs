@@ -1,5 +1,7 @@
 # Design della finestra
 
+[English](DESIGN.en.md)
+
 **Il lavoro viene prima dei comandi.** Una sola azione principale per schermata: descrivi, conferma, guarda, scegli, prova, esporta. Le opzioni secondarie si aprono su richiesta.
 
 - **Galleria:** il sito di oggi sta accanto alle proposte, alle stesse dimensioni. La proposta consigliata è indicata con il motivo, le altre restano ugualmente leggibili.

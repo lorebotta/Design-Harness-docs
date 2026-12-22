@@ -1,6 +1,6 @@
 //! Closed, local schema profile. Unknown keywords (including remote references)
 //! are refused before invocation, never silently skipped or fetched.
-use super::{R, err};
+use super::{R, err, tr};
 use serde_json::Value;
 
 pub(super) fn check_schema(s: &Value) -> R<()> {
@@ -12,7 +12,10 @@ fn check(s: &Value, depth: usize, n: &mut usize) -> R<()> {
     let bad = || {
         err(
             "UNSUPPORTED_SCHEMA",
-            "Lo schema non rientra nel profilo JSON supportato.",
+            tr(
+                "Lo schema non rientra nel profilo JSON supportato.",
+                "The schema is outside the supported JSON profile.",
+            ),
         )
     };
     if depth > 16 || *n > 512 {
@@ -69,7 +72,10 @@ pub(super) fn validate(s: &Value, v: &Value) -> R<()> {
     } else {
         Err(err(
             "OUTPUT_SCHEMA_INVALID",
-            "La risposta non rispetta il contratto. Nessun risultato è stato applicato.",
+            tr(
+                "La risposta non rispetta il contratto. Nessun risultato è stato applicato.",
+                "The answer does not respect the contract. No result was applied.",
+            ),
         ))
     }
 }

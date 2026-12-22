@@ -1,16 +1,16 @@
 # Memoria esplicita per cliente · A08, prima parte
 
+[English](en/local-memory.md)
+
 Lo stesso progetto può contenere più profili, ciascuno identificato da un ID opaco assegnato dal programma. Il profilo appartiene solo al vault locale del progetto. Non identifica automaticamente una persona o una sessione: l'operatore sceglie quale ID gestire. Il programma non crea profili a partire da chat, nomi, riferimenti, siti, note o versioni passate.
 
-Puoi gestire le preferenze dichiarate dalla finestra di Studio o dal terminale. Quando chiedi nuove proposte, le preferenze salvate nel progetto arrivano alla tua AI insieme al brief e guidano la direzione. Non entrano in anteprime, esportazioni, ricerca o telemetria. Non è una separazione multi-tenant di tutto il progetto. Serve l'accesso locale al profilo dell'app e a un progetto già registrato; chi può usarne il medesimo profilo OS e vault può accedervi. Non inserire password, segreti o dati di clienti reali nella verifica.
+Puoi gestire le preferenze dichiarate dalla finestra o dal terminale. Quando chiedi nuove proposte, le preferenze salvate nel progetto arrivano alla tua AI insieme al brief e guidano la direzione. Non entrano in anteprime, esportazioni, ricerca o telemetria. Non è una separazione multi-tenant di tutto il progetto. Serve l'accesso locale al profilo dell'app e a un progetto già registrato; chi può usarne il medesimo profilo OS e vault può accedervi. Non inserire password, segreti o dati di clienti reali nella verifica.
 
-## Nella finestra di Studio
+## Nella finestra
 
-Apri un progetto e seleziona **Memoria del cliente** nella navigazione. Qui puoi creare un profilo, riaprire un profilo per leggerne le preferenze, correggerlo o cancellarlo. L’elenco mostra solo ID e conteggio; non legge automaticamente i testi. Non devi aprire una sessione per usare questa funzione.
+Apri un progetto e premi **I tuoi gusti**. Ogni riga è una preferenza, al massimo 12. Puoi scriverle, correggerle e salvare; svuotare il testo cancella il profilo. I pulsanti **Mi piace** e **Non fa per me** accanto ai riferimenti mostrati aggiungono una riga; quando la pagina è piena esce la più vecchia.
 
-Quando un altro processo ha già salvato una modifica, il dialogo conserva la bozza ma non scrive sulla revisione cambiata. **Scarta bozza e rileggi** carica la versione attuale; puoi poi decidere cosa riportarvi. **Annulla eliminazione** non modifica il profilo. La cancellazione usa una conferma separata e riguarda il solo progetto indicato. Cambiare progetto chiude la finestra; una risposta arrivata in ritardo non popola il nuovo progetto. Se una scrittura era già stata avviata, chiudere il dialogo non la annulla.
-
-Non inserire nomi, segreti o dati sensibili. Non ci sono profili “correnti” ereditati dalla chat, raccolta automatica o trasferimenti. Questo comando è una funzione gestionale locale, non un permesso per un agente di leggere il vault.
+Se un altro processo ha salvato nel frattempo, la finestra non scrive nulla e te lo dice: riaprila per leggere la versione attuale. **Annulla** chiude senza salvare. Le preferenze valgono solo per il progetto aperto.
 
 ## Dal terminale, su un progetto sintetico già registrato
 

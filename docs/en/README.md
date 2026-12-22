@@ -4,7 +4,7 @@ December 16, 2026 · A proposed open-source engine for Codex and Claude Code.
 
 **Start with [00-start.md](00-start.md)** for the prompt to paste into a new chat. Keep the included [visual library](../../knowledge/README.en.md) beside the docs. Commands, options and examples describe the project as planned before the code.
 
-> The program now exists: see the [main README](../../README.md) and, in Italian, [how to use it](../using-beta.md) and [what is proven](../STATO.md). Where these documents differ, those prevail.
+> The program now exists: see the [main README](../../README.md) [how to use it](using-beta.md) and [what is proven](status.md). Where these documents differ, those prevail.
 
 The technical choice is Rust for the CLI, sessions, selection, state and budgeting, with TypeScript for Playwright. The beta must work for people without design expertise. The goal is to take a complete pipeline into field testing. Extensive comparative validation follows release.
 
@@ -13,6 +13,13 @@ The technical choice is Rust for the CLI, sessions, selection, state and budgeti
 - The priorities in 01 and criteria in 20 and 25 take precedence over examples. Follow the development order in 24. Document 36 defines boundaries between phases.
 - Numerical parameters are starting proposals. Competitor observations and studies in 27–34 explain the decisions. Evaluate cited ideas before adopting them.
 - XML blocks contain instructions or sample data. CDATA sections preserve SQL, JSON and tables. Numbered documents stay short so you can load them individually.
+
+## The program today
+
+- [Guide](using-beta.md) · [State of the beta](status.md) · [Quality trial](quality-trial.md) · [State of the branch](../../HANDOFF.en.md)
+- [The instructions for the AI, in English](prompts/README.md)
+- [Checking one part of a static site](scope-redesign.md) · [Acceptance flows](acceptance-results.md) · [Memory for each client](local-memory.md)
+- Research of 20 December 2026: [aesthetics of generated interfaces](research-aesthetics.md) · [attention, understanding and trust](research-attention.md) · [which choices stand up](research-design-review.md) · [the work first, then the brand](research-work-first.md)
 
 ## Getting started and foundations
 

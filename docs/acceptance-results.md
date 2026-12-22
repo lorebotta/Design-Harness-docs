@@ -1,5 +1,7 @@
 # Come verificare i flussi di accettazione
 
+[English](en/acceptance-results.md)
+
 Usare un progetto temporaneo con dati fittizi. Il risultato è riferito al binario, al browser e alla piattaforma effettivamente provati; la presenza di questi test nel repository non equivale a una certificazione.
 
 | Caso | Controllo osservabile |

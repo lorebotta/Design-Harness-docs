@@ -1,5 +1,7 @@
 # Landing, brand e prodotti
 
+[English](../SOURCES.en.md)
+
 Schede esterne: analisi originale di descrizioni/documentazione consultate, non catture live. La pertinenza va verificata per il brief.
 
 ## Scenario

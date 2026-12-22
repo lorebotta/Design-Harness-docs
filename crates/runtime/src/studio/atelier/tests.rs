@@ -73,7 +73,11 @@ fn references_fit_the_subject_and_never_repeat() {
     urls.dedup();
     assert_eq!(urls.len(), all.len());
     for k in &all {
-        assert!(k.url.starts_with("https://") && line(&k.study), "{}", k.url);
+        assert!(
+            k.url.starts_with("https://") && line(&k.study) && line(&k.study_en),
+            "{}",
+            k.url
+        );
         assert!(!k.micro.is_empty() && k.micro.iter().all(|m| trades.contains(&m)));
     }
     for t in &trades {

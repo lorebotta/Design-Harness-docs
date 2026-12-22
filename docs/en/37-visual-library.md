@@ -21,7 +21,7 @@ Find examples by task without prompting for an aesthetic. Separate roles, omit u
 
 ## Real sites studied during the work
 
-`knowledge/references/live.json` lists published sites designed by people, chosen by looking at each one. `knowledge/references/themes.json` sorts them into families (macro) and trades (micro), with the words people use for them. Each entry holds an address, trades, one lesson and our own note on what to look at. `award` repeats the recognition read in the public Awwwards listing: SOTD, SOTM and SOTY are site of the day, month and year, HM an honourable mention, AH the project's list. Where it is missing, the choice is only ours.
+`knowledge/references/live.json` lists published sites designed by people, chosen by looking at each one. `knowledge/references/themes.json` sorts them into families (macro) and trades (micro), with the words people use for them. Each entry holds an address, trades, one lesson and our own note on what to look at, in Italian (`study`) and English (`study_en`). `award` repeats the recognition read in the public Awwwards listing: SOTD, SOTM and SOTY are site of the day, month and year, HM an honourable mention, AH the project's list. Where it is missing, the choice is only ours.
 
 The repository contains no pictures of those sites. When needed, the user's computer opens the page, respects `robots.txt`, photographs the opening and four moments of the scroll, and shows the board to the AI. A site that refuses, is slow or has changed for the worse is skipped. Boards stay in the temporary folder and never enter the result.
 

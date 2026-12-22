@@ -175,6 +175,7 @@ dependencies = [
 name = "design-harness-design"
 version = "0.1.0-beta.1"
 dependencies = [
+ "design-harness-core",
  "serde",
  "serde_json",
  "sha2",
@@ -185,6 +186,7 @@ name = "design-harness-providers"
 version = "0.1.0-beta.1"
 dependencies = [
  "base64",
+ "design-harness-core",
  "libc",
  "serde",
  "serde_json",
@@ -209,6 +211,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "uuid",
+ "windows-sys",
 ]
 
 [[package]]

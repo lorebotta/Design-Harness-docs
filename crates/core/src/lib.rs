@@ -2,6 +2,20 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// One language for everything a person reads, decided once when the program starts.
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+pub fn speak_english(yes: bool) {
+    ENGLISH.store(yes, Ordering::Relaxed);
+}
+pub fn english() -> bool {
+    ENGLISH.load(Ordering::Relaxed)
+}
+/// The two versions stay side by side, so neither can be forgotten.
+pub fn tr<'a>(italian: &'a str, in_english: &'a str) -> &'a str {
+    if english() { in_english } else { italian }
+}
 
 macro_rules! names {
   ($name:ident { $($item:ident => $value:literal),+ $(,)? }) => {

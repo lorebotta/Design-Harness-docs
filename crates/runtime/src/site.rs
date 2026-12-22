@@ -3,7 +3,12 @@
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 
-pub(super) const HELP: &str = "  site --url INDIRIZZO --text RICHIESTA --provider codex|claude|ollama --confirm   guarda il sito e prepara tre proposte\n  site --work ID                                      a che punto è\n  site --work ID --choose 1|2|3|best --confirm        costruisce la proposta e la consegna in una cartella\n  site --work ID --text MODIFICA --confirm            corregge il sito finito\n  site --work ID --reject MOTIVO --confirm            scarta tutto e riparte dal motivo\n  Con --confirm il contenuto pubblico del sito viene inviato alla tua AI.";
+pub(super) fn help() -> &'static str {
+    tr(
+        "  site --url INDIRIZZO --text RICHIESTA --provider codex|claude|ollama --confirm   guarda il sito e prepara tre proposte\n  site --work ID                                      a che punto è\n  site --work ID --choose 1|2|3|best --confirm        costruisce la proposta e la consegna in una cartella\n  site --work ID --text MODIFICA --confirm            corregge il sito finito\n  site --work ID --reject MOTIVO --confirm            scarta tutto e riparte dal motivo\n  Con --confirm il contenuto pubblico del sito viene inviato alla tua AI.",
+        "  site --url ADDRESS --text REQUEST --provider codex|claude|ollama --confirm   looks at the site and prepares three proposals\n  site --work ID                                      where the work is\n  site --work ID --choose 1|2|3|best --confirm        builds the proposal and delivers it in a folder\n  site --work ID --text CHANGE --confirm              corrects the finished site\n  site --work ID --reject REASON --confirm            discards everything and starts again from the reason\n  With --confirm the public content of the site is sent to your AI.",
+    )
+}
 
 pub(super) struct Ask<'a> {
     pub url: Option<&'a str>,
@@ -123,9 +128,10 @@ fn wanted<'a>(doc: &'a Value, choice: &str) -> R<Option<&'a Value>> {
         .map(|b| &b["id"])
         .ok_or("UNKNOWN_PROPOSAL")?;
     if !doc["chosen"].is_null() && doc["chosen"] != *id {
-        return fail(
+        return fail(tr(
             "ANOTHER_PROPOSAL_CHOSEN: hai già scelto un'altra proposta; per cambiare strada usa --reject",
-        );
+            "ANOTHER_PROPOSAL_CHOSEN: you already chose another proposal; to change direction use --reject",
+        ));
     }
     Ok(Some(id))
 }
@@ -156,9 +162,10 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
     ];
     let steps = kinds.iter().filter(|v| **v).count();
     if ask.work.is_none() && (steps != 1 || ask.text.is_none()) {
-        return fail(
+        return fail(tr(
             "REQUEST_REQUIRED: scrivi cosa vuoi con --text e, se c'è, l'indirizzo con --url",
-        );
+            "REQUEST_REQUIRED: say what you want with --text and, if there is one, the address with --url",
+        ));
     }
     if ask.work.is_some() && (steps > 1 || ask.url.is_some()) {
         return fail("ONE_STEP_AT_A_TIME");
@@ -179,7 +186,7 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
             let name = page
                 .as_deref()
                 .and_then(|p| p.split("://").nth(1)?.split('/').next())
-                .unwrap_or("Nuovo sito");
+                .unwrap_or(tr("Nuovo sito", "New site"));
             if ask.provider.is_none() {
                 return fail("PROVIDER_REQUIRED");
             }
@@ -190,7 +197,7 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
             let project = text(&made, "project_id")?.to_owned();
             let made = app::dispatch(
                 "session.create",
-                &json!({"project_id":project,"title":"Nuovo design"}),
+                &json!({"project_id":project,"title":tr("Nuovo design", "New design")}),
             )?;
             let session = text(&made, "session_id")?.to_owned();
             app::dispatch(

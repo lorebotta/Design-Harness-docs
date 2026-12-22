@@ -5,17 +5,19 @@ import path from 'node:path';
 import {spawn,spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 
-if(Number(process.versions.node.split('.')[0])!==26){console.error('Design Harness Studio richiede Node 26.');process.exit(2);}
+const t=(italian,english)=>/^it/.test(process.env.DESIGN_HARNESS_LANG||Intl.DateTimeFormat().resolvedOptions().locale)?italian:english;
+
+if(Number(process.versions.node.split('.')[0])!==26){console.error(t('Design Harness Studio richiede Node 26.','Design Harness Studio needs Node 26.'));process.exit(2);}
 const require=createRequire(import.meta.url),tag=process.platform+'-'+process.arch;
 const version='0.1.0-beta.1';
 const flags=process.argv.slice(2);
 const setup=flags[0]==='setup'&&flags[1]==='browser';
 const setupModes=new Set(['--check','--download','--json','--help','-h']);
-const browserHelp='design-harness setup browser [--check | --download] [--json]\nVerifica Chromium e la sandbox del worker. Senza --download non scarica nulla. --download chiede solo il Chromium Playwright del kit, nella cache utente. Non installa il browser della finestra.';
+const browserHelp='design-harness setup browser [--check | --download] [--json]\n'+t('Verifica Chromium e la sandbox del worker. Senza --download non scarica nulla. --download chiede solo il Chromium Playwright del kit, nella cache utente. Non installa il browser della finestra.','Checks Chromium and the worker’s sandbox. Without --download nothing is downloaded. --download fetches only the kit’s Playwright Chromium, into the user cache. It does not install the window’s browser.');
 function die(s){console.error(s);process.exit(2);}
 if(setup){
  const opt=flags.slice(2);
- if(new Set(opt).size!==opt.length||opt.some(x=>!setupModes.has(x))||(opt.includes('--check')&&opt.includes('--download')))die('Opzioni non valide. '+browserHelp);
+ if(new Set(opt).size!==opt.length||opt.some(x=>!setupModes.has(x))||(opt.includes('--check')&&opt.includes('--download')))die(t('Opzioni non valide. ','Invalid options. ')+browserHelp);
  if(opt.includes('--help')||opt.includes('-h')){
   if(opt.includes('--json'))console.log(JSON.stringify({message:browserHelp,download_attempted:false}));
   else console.log(browserHelp);
@@ -25,9 +27,9 @@ if(setup){
 let root;
 try{
  const meta=require.resolve('@design-harness-local/'+tag+'/package.json');
- if(require(meta).version!==version)die('Versione del pacchetto nativo non corrispondente; reinstalla entrambi gli archivi verificati.');
+ if(require(meta).version!==version)die(t('Versione del pacchetto nativo non corrispondente; reinstalla entrambi gli archivi verificati.','The native package is a different version; reinstall both verified archives.'));
  root=path.dirname(meta);
-}catch{die('Pacchetto nativo non disponibile per '+tag+'. Installa i due archivi locali della stessa versione per una piattaforma collaudata.');}
+}catch{die(t('Pacchetto nativo non disponibile per '+tag+'. Installa i due archivi locali della stessa versione per una piattaforma collaudata.','Native package not available for '+tag+'. Install the two local archives of the same version for a tested platform.'));}
 const bin=path.join(root,'bin','design-harness'+(process.platform==='win32'?'.exe':''));
 const assets=path.join(root,'resources');
 const env={...process.env,DESIGN_HARNESS_BIN:bin,DESIGN_HARNESS_RESOURCES:assets,DESIGN_HARNESS_BROWSER_WORKER:path.join(assets,'workers','browser','dist','worker.js')};
@@ -97,31 +99,31 @@ function setupBrowser(){
  const result=(code,reason,detail,diagnostic=null,changes={})=>{
   const out={...base,...changes,verdict:code===0?'PASS':'OPEN',reason,detail,browser:diagnostic?.browser??null};
   if(structured)console.log(JSON.stringify(out));
-  else console.log(detail+'\nIl browser della finestra di Design Harness non viene modificato.');
+  else console.log(detail+'\n'+t('Il browser della finestra di Design Harness non viene modificato.','The browser used by the Design Harness window is not changed.'));
   process.exitCode=code;
  };
  const before=doctor(env);
- if(!before)return result(3,'BROWSER_DIAGNOSTIC_UNAVAILABLE','Il controllo locale non è partito. Verifica che il kit sia completo. Nessun download effettuato.');
- if(before.browser_smoke==='passed')return result(0,'BROWSER_ALREADY_VERIFIED','Chromium del worker verificato con la sandbox. Nessun download necessario.',before,{verified:true});
- if(!requested)return result(3,'BROWSER_CHECK_OPEN','Chromium del worker non verificato. Nessun download effettuato. Se il kit è completo e manca solo Chromium, usa setup browser --download.',before);
- if(before.external_browser_configured)return result(3,'CHROMIUM_OVERRIDE_BLOCKS_SETUP','DESIGN_HARNESS_CHROMIUM è impostato: correggi o rimuovi il percorso prima di scaricare. Nessun download effettuato.',before);
- if(before.browser.candidate==='pinned_cache_candidate')return result(3,'CACHED_BROWSER_NOT_VERIFIED','Chromium è già presente ma non ha superato la prova. Controlla librerie e sandbox con doctor --check-browser. Nessuna reinstallazione.',before);
- if(before.browser.candidate!=='pinned_cache_not_found'||before.node_runtime?.supported!==true||before.resources?.worker_dependencies!==true||before.ipc?.browser_request_schema!==true||before.ipc?.browser_response_schema!==true)return result(3,'BROWSER_INSTALL_PREREQUISITE','Mancano componenti verificabili del kit oppure Node non è compatibile. Nessun download effettuato.',before);
+ if(!before)return result(3,'BROWSER_DIAGNOSTIC_UNAVAILABLE',t('Il controllo locale non è partito. Verifica che il kit sia completo. Nessun download effettuato.','The local check did not start. Make sure the kit is complete. Nothing was downloaded.'));
+ if(before.browser_smoke==='passed')return result(0,'BROWSER_ALREADY_VERIFIED',t('Chromium del worker verificato con la sandbox. Nessun download necessario.','The worker’s Chromium was verified with its sandbox. No download needed.'),before,{verified:true});
+ if(!requested)return result(3,'BROWSER_CHECK_OPEN',t('Chromium del worker non verificato. Nessun download effettuato. Se il kit è completo e manca solo Chromium, usa setup browser --download.','The worker’s Chromium is not verified. Nothing was downloaded. If the kit is complete and only Chromium is missing, use setup browser --download.'),before);
+ if(before.external_browser_configured)return result(3,'CHROMIUM_OVERRIDE_BLOCKS_SETUP',t('DESIGN_HARNESS_CHROMIUM è impostato: correggi o rimuovi il percorso prima di scaricare. Nessun download effettuato.','DESIGN_HARNESS_CHROMIUM is set: correct or remove the path before downloading. Nothing was downloaded.'),before);
+ if(before.browser.candidate==='pinned_cache_candidate')return result(3,'CACHED_BROWSER_NOT_VERIFIED',t('Chromium è già presente ma non ha superato la prova. Controlla librerie e sandbox con doctor --check-browser. Nessuna reinstallazione.','Chromium is already there but did not pass the test. Check libraries and sandbox with doctor --check-browser. Nothing was reinstalled.'),before);
+ if(before.browser.candidate!=='pinned_cache_not_found'||before.node_runtime?.supported!==true||before.resources?.worker_dependencies!==true||before.ipc?.browser_request_schema!==true||before.ipc?.browser_response_schema!==true)return result(3,'BROWSER_INSTALL_PREREQUISITE',t('Mancano componenti verificabili del kit oppure Node non è compatibile. Nessun download effettuato.','Parts of the kit that can be verified are missing, or Node is not compatible. Nothing was downloaded.'),before);
  let entry,childEnv,cache;
- try{entry=pinnedInstaller(before.browser.playwright_version);}catch{return result(3,'BROWSER_INSTALLER_NOT_IN_KIT','Il programma di installazione Playwright del kit manca o non è della versione prevista. Nessun download effettuato.',before);}
- try{childEnv=downloadEnvironment();}catch{return result(3,'BROWSER_PROXY_NOT_SUPPORTED','Il proxy configurato non può essere usato da questa procedura. Nessun download effettuato.',before);}
- try{cache=browserCache();}catch{return result(3,'USER_BROWSER_CACHE_UNAVAILABLE','La cache utente standard non è sicura o scrivibile. Rimuovi eventuali impostazioni Playwright della cache e non usare sudo. Nessun download effettuato.',before);}
+ try{entry=pinnedInstaller(before.browser.playwright_version);}catch{return result(3,'BROWSER_INSTALLER_NOT_IN_KIT',t('Il programma di installazione Playwright del kit manca o non è della versione prevista. Nessun download effettuato.','The kit’s Playwright installer is missing or is not the expected version. Nothing was downloaded.'),before);}
+ try{childEnv=downloadEnvironment();}catch{return result(3,'BROWSER_PROXY_NOT_SUPPORTED',t('Il proxy configurato non può essere usato da questa procedura. Nessun download effettuato.','This procedure cannot use the configured proxy. Nothing was downloaded.'),before);}
+ try{cache=browserCache();}catch{return result(3,'USER_BROWSER_CACHE_UNAVAILABLE',t('La cache utente standard non è sicura o scrivibile. Rimuovi eventuali impostazioni Playwright della cache e non usare sudo. Nessun download effettuato.','The standard user cache is not safe or writable. Remove any Playwright cache settings and do not use sudo. Nothing was downloaded.'),before);}
  childEnv.PLAYWRIGHT_BROWSERS_PATH=cache;
  // Fixed argv; especially no --with-deps, chmod, arbitrary package, or shell.
  const fetched=spawnSync(process.execPath,[entry,'install','chromium','--only-shell'],{
   cwd:root,env:childEnv,shell:false,timeout:480_000,
   stdio:structured?['ignore','ignore','ignore']:['ignore','inherit','inherit']
  });
- if(fetched.error||fetched.status!==0)return result(3,'BROWSER_DOWNLOAD_NOT_COMPLETED','Download non completato. Verifica connessione, spazio e permessi; non disabilitare la sandbox.',before,{download_attempted:true});
+ if(fetched.error||fetched.status!==0)return result(3,'BROWSER_DOWNLOAD_NOT_COMPLETED',t('Download non completato. Verifica connessione, spazio e permessi; non disabilitare la sandbox.','Download not completed. Check connection, space and permissions; do not disable the sandbox.'),before,{download_attempted:true});
  const after=doctor({...env,PLAYWRIGHT_BROWSERS_PATH:cache});
  const changes={download_attempted:true,download_completed:true,verified:after?.browser_smoke==='passed'};
- if(!changes.verified)return result(3,'DOWNLOADED_BROWSER_NOT_VERIFIED','Playwright ha terminato, ma Chromium non ha superato la prova locale. Controlla librerie e sandbox con doctor --check-browser.',after,changes);
- return result(0,'DOWNLOADED_BROWSER_VERIFIED','Chromium del worker installato e verificato con la sandbox.',after,changes);
+ if(!changes.verified)return result(3,'DOWNLOADED_BROWSER_NOT_VERIFIED',t('Playwright ha terminato, ma Chromium non ha superato la prova locale. Controlla librerie e sandbox con doctor --check-browser.','Playwright finished, but Chromium did not pass the local test. Check libraries and sandbox with doctor --check-browser.'),after,changes);
+ return result(0,'DOWNLOADED_BROWSER_VERIFIED',t('Chromium del worker installato e verificato con la sandbox.','The worker’s Chromium was installed and verified with its sandbox.'),after,changes);
 }
 if(setup){setupBrowser();}else{
  let [cmd,args]=[bin,flags];
@@ -130,6 +132,6 @@ if(setup){setupBrowser();}else{
  }
  const p=spawn(cmd,args,{stdio:'inherit',env,shell:false});
  for(const s of ['SIGINT','SIGTERM'])process.on(s,()=>p.kill(s));
- p.once('error',()=>{console.error('Impossibile avviare il componente locale. Verifica piattaforma, installazione e permessi.');process.exitCode=2;});
+ p.once('error',()=>{console.error(t('Impossibile avviare il componente locale. Verifica piattaforma, installazione e permessi.','The local component could not be started. Check platform, installation and permissions.'));process.exitCode=2;});
  p.once('exit',(code,s)=>{process.exitCode=code??(s==='SIGINT'?130:2);});
 }

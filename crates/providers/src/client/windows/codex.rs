@@ -139,15 +139,23 @@ fn refused(code: &str) -> ProviderError {
     err(
         code,
         match code {
-            "CODEX_CHATGPT_REQUIRED" => "Accedi a Codex con il tuo account ChatGPT e riprova.",
-            "CODEX_MODEL_UNAVAILABLE" => {
-                "Il modello o il livello scelto non è disponibile nel tuo Codex."
-            }
-            "CODEX_PLAN_UNAVAILABLE" => {
-                "La quota inclusa nel piano non è disponibile. Nessun credito extra è stato usato."
-            }
+            "CODEX_CHATGPT_REQUIRED" => tr(
+                "Accedi a Codex con il tuo account ChatGPT e riprova.",
+                "Sign in to Codex with your ChatGPT account and try again.",
+            ),
+            "CODEX_MODEL_UNAVAILABLE" => tr(
+                "Il modello o il livello scelto non è disponibile nel tuo Codex.",
+                "The chosen model or level is not available in your Codex.",
+            ),
+            "CODEX_PLAN_UNAVAILABLE" => tr(
+                "La quota inclusa nel piano non è disponibile. Nessun credito extra è stato usato.",
+                "The usage included in your plan is not available. No extra credit was used.",
+            ),
             "CODEX_CANCELLED" => "Richiesta a Codex fermata.",
-            _ => "Richiesta a Codex interrotta. Nessun altro modello o canale è stato usato.",
+            _ => tr(
+                "Richiesta a Codex interrotta. Nessun altro modello o canale è stato usato.",
+                "The request to Codex was interrupted. No other model or channel was used.",
+            ),
         },
     )
 }

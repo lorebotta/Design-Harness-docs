@@ -1,5 +1,7 @@
 # Provenienza e limiti del riuso
 
+[English](PROVENANCE.en.md)
+
 I nomi, link e descrizioni dei lavori esterni identificano le fonti originali. Le schede in italiano contengono analisi e proposte originali, non materiale grafico ripubblicato. Nessuna licenza del sito o dei suoi asset è stata presunta. Lo stato `metadata` non autorizza scraping, copie o utilizzo del marchio. Verificare diritti e condizioni correnti prima di ogni acquisizione o contributo.
 
 Le fixture HTML, i semplici SVG incorporati e i PNG renderizzati sono esempi originali generati per questo progetto. Nomi e dati sono dimostrativi, non testimonianze. Le fixture che usano famiglie di sistema non incorporano file font. Il pacchetto desktop include invece IBM Plex Sans Regular e Bold e Lora Regular con i rispettivi testi OFL in `apps/desktop/public/fonts/`. `owned` indica asset creati nel contesto del progetto, non una certificazione di titolarità legale esclusiva su output AI. L'intenzione è distribuire il codice e gli esempi originali con Apache-2.0 insieme al futuro repository, previa conferma del maintainer; preservare diritti di terzi e attribuzioni. Non applicare Apache-2.0 ai siti citati. La proposta non concede una licenza. Prima del rilascio del software, confermare i termini e completare LICENSE e THIRD_PARTY_NOTICES.

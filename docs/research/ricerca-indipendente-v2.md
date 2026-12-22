@@ -1,4 +1,6 @@
 # Prima il lavoro, poi il marchio: ridisegnare l'app e ciò che produce
+
+[English](../en/research-work-first.md)
 **Ricerca indipendente, 20 dicembre 2026. Due superfici; nessuna graduatoria del gusto.**
 
 La decisione è diversa per i due prodotti. **Nell'app, lasciare più spazio al lavoro e meno alle istruzioni sul lavoro. Nei risultati, far dipendere la composizione da ciò che serve a chi visita il sito in quello stato.** Non trasferire ai siti generati la stessa identità grafica scelta per l'app desktop. Per una persona che usa Windows, “premium” non dovrebbe significare piccoli testi grigi, controlli nuovi da imparare o finestre che coprono il documento. E un'app ordinata non prova che generi un bel sito.

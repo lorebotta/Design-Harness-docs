@@ -1,5 +1,7 @@
 # Design Harness · local beta archives
 
+[Italian guide for Linux](LEGGIMI.md)
+
 These packages are built locally. No install or build step publishes them or enables a paid service. A compatible native CLI is supplied in the platform archive; a Rust compiler is not needed to install it. The launcher and platform archive must have the same version.
 
 ## Install on a tested target
@@ -42,7 +44,7 @@ python packaging/windows-portable.py --kit KIT --node "C:/Program Files/nodejs/n
 python tests/acceptance/check-windows-zip.py DesignHarness.zip --shell-source .
 ```
 
-The assembler checks Node's hash, PE architecture, imported DLLs, legal notices, archive names and every member it wrote; the last command extracts the ZIP again and compares it with its own inventory and with the source. Nothing is signed and nothing is installed globally. The guide inside the ZIP is [LEGGIMI-WINDOWS.md](LEGGIMI-WINDOWS.md).
+The assembler checks Node's hash, PE architecture, imported DLLs, legal notices, archive names and every member it wrote; the last command extracts the ZIP again and compares it with its own inventory and with the source. Nothing is signed and nothing is installed globally. The guides inside the ZIP are [README-WINDOWS.md](README-WINDOWS.md) and [LEGGIMI-WINDOWS.md](LEGGIMI-WINDOWS.md).
 
 `package-local.mjs --cross-windows-x64` can still assemble the two archives on Linux; that proves nothing about running on Windows. For it, prepare the *same* board lock separately with `npm ci --os=win32 --cpu=x64 --ignore-scripts --no-audit --no-fund` using a copy of the manifest and lock. Set `DESIGN_HARNESS_BOARDS_TARGET_DEPS` to its absolute node_modules directory. The cross-build reads, but never executes, the locked Windows canvas binary; compile using the host compiler.
 

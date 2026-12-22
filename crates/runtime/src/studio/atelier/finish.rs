@@ -545,9 +545,24 @@ impl Job<'_> {
             return self.outcome(&run, &checks, "kept");
         }
         for (field, spare) in [
-            (&mut look.problem, "Controlli del browser non superati."),
-            (&mut look.effect, "La pagina non funziona bene per tutti."),
-            (&mut look.preserve, "L'aspetto scelto."),
+            (
+                &mut look.problem,
+                tr(
+                    "Controlli del browser non superati.",
+                    "Browser checks not passed.",
+                ),
+            ),
+            (
+                &mut look.effect,
+                tr(
+                    "La pagina non funziona bene per tutti.",
+                    "The page does not work well for everyone.",
+                ),
+            ),
+            (
+                &mut look.preserve,
+                tr("L'aspetto scelto.", "The look that was chosen."),
+            ),
         ] {
             if !line(field) {
                 *field = spare.into();
@@ -580,8 +595,12 @@ impl Job<'_> {
         let look = Look {
             verdict: "revise".into(),
             problem: note,
-            effect: "Richiesta della persona.".into(),
-            preserve: "Tutto ciò che la richiesta non nomina.".into(),
+            effect: tr("Richiesta della persona.", "The person's request.").into(),
+            preserve: tr(
+                "Tutto ciò che la richiesta non nomina.",
+                "Everything the request does not mention.",
+            )
+            .into(),
         };
         let mut found = checks.clone();
         found.extend(draft.shot.defects.iter().cloned());
@@ -615,7 +634,14 @@ impl Job<'_> {
             Ok(next) => next,
             Err(e) => {
                 // The first version is complete: a failed correction never hides it.
-                self.back(run, None, "La correzione non è arrivata in fondo.")?;
+                self.back(
+                    run,
+                    None,
+                    tr(
+                        "La correzione non è arrivata in fondo.",
+                        "The correction did not reach the end.",
+                    ),
+                )?;
                 self.outcome(run, checks, "unreviewed")?;
                 return Err(e);
             }
@@ -626,7 +652,10 @@ impl Job<'_> {
             self.back(
                 run,
                 Some(&fresh),
-                "La correzione ha superato meno controlli.",
+                tr(
+                    "La correzione ha superato meno controlli.",
+                    "The correction passed fewer checks.",
+                ),
             )?;
             return self.outcome(run, checks, "restored");
         }
@@ -709,7 +738,7 @@ impl Job<'_> {
         };
         Ok(Decision {
             board_id: winner,
-            reason: "Le due proposte migliori si equivalgono: ho scelto quella con meno difetti misurati.".into(),
+            reason: tr("Le due proposte migliori si equivalgono: ho scelto quella con meno difetti misurati.", "The two best proposals are equally good: I chose the one with fewer measured defects.").into(),
             confirmed: false,
         })
     }

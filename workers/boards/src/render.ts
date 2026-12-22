@@ -24,12 +24,12 @@ async function render(input: string, output: string) {
     const file = 'original.' + request.data.format
     const data = readLocal(dir, file, 16 * 1024 * 1024)
     if (request.data.format === 'jpeg' && (data.length < 4 || data.readUInt16BE(data.length - 2) !== 0xffd9)) {
-      throw new BoardError('JPEG incompleto')
+      throw new BoardError('Incomplete JPEG')
     }
     const pixels = rasterPixels(file, data)
     const image = await loadImage(data)
     const { width, height } = image
-    if (width * height !== pixels || width > 8192 || height > 8192) throw new BoardError('Dimensioni immagine incoerenti')
+    if (width * height !== pixels || width > 8192 || height > 8192) throw new BoardError('Inconsistent image size')
     const canvas = createCanvas(width, height)
     canvas.getContext('2d').drawImage(image, 0, 0)
     publish(output, canvas.toBuffer('image/png'))
@@ -39,12 +39,12 @@ async function render(input: string, output: string) {
     const request = derivative.safeParse(raw)
     if (!request.success) throw new BoardError('BOARD_STRUCTURE')
     const { width, height, focusX, focusY, brightness } = request.data
-    if (width * height > 16_000_000) throw new BoardError('Troppi pixel')
+    if (width * height > 16_000_000) throw new BoardError('Too many pixels')
     const file = 'original.png'
     const data = readLocal(dir, file, 16 * 1024 * 1024)
     const pixels = rasterPixels(file, data)
     const image = await loadImage(data)
-    if (image.width * image.height !== pixels) throw new BoardError('Dimensioni immagine incoerenti')
+    if (image.width * image.height !== pixels) throw new BoardError('Inconsistent image size')
     const canvas = createCanvas(width, height)
     const ctx = canvas.getContext('2d')
     ctx.imageSmoothingEnabled = true
@@ -74,10 +74,10 @@ async function render(input: string, output: string) {
 try {
   const [, , input, output] = process.argv
   if (process.argv.length !== 4 || !input || !/^[^:]+\.png$/i.test(basename(output))) {
-    throw new BoardError('Uso: node src/render.ts <cartella-ingresso> <output.png>')
+    throw new BoardError('Usage: node src/render.ts <input-folder> <output.png>')
   }
   console.log(JSON.stringify(await render(input, output)))
 } catch (error) {
-  console.error(error instanceof BoardError ? error.message : error instanceof SyntaxError ? 'JSON non valido' : 'Errore di lettura o rendering')
+  console.error(error instanceof BoardError ? error.message : error instanceof SyntaxError ? 'Invalid JSON' : 'Reading or rendering error')
   process.exitCode = 1
 }
