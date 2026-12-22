@@ -38,7 +38,9 @@ async function act(button,work){
 }
 async function start(command){
   await studio({revision:doc.revision,confirm:true,...command});
-  since=Date.now();await refresh();
+  // The work has started even if the next look at it fails: keep following it.
+  since=Date.now();doc={...doc,job:{action:command.action,running:true,error:null}};
+  await refresh().catch(()=>draw());
 }
 
 function follow(){

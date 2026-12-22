@@ -140,11 +140,13 @@ struct Project {
 impl Project {
     fn store(&self) -> R<Store> {
         let data = home()?.join("vaults");
-        for n in 0..15 {
+        // Work, window and terminal share one lock: on a slow disk a turn takes seconds.
+        const TURNS: u32 = 200;
+        for n in 1..=TURNS {
             match Store::open(&data, &self.root) {
                 Ok(s) if s.project_id() == self.key => return Ok(s),
                 Ok(_) => return fail("PROJECT_IDENTITY_CHANGED"),
-                Err(e) if n < 14 && e.to_string() == "PROJECT_BUSY" => {
+                Err(e) if n < TURNS && e.to_string() == "PROJECT_BUSY" => {
                     std::thread::sleep(std::time::Duration::from_millis(40))
                 }
                 Err(e) => return Err(e.into()),

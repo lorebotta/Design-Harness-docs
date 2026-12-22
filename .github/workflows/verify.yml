@@ -75,7 +75,7 @@ jobs:
       - run: npm --prefix apps/desktop test
       - run: npm --prefix workers/browser test
       - run: npm --prefix workers/boards run check && npm --prefix workers/boards test
-      - run: node --test tests/studio.mjs tests/derivatives.mjs
+      - run: node --test tests/studio.mjs tests/derivatives.mjs tests/window.mjs
       - run: node tests/independent-gates.mjs
       - run: node tests/acceptance/run-cli.mjs --external-assets
       - name: The whole path with recorded answers, no AI account
