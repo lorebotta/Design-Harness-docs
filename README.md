@@ -57,7 +57,7 @@ You receive the site ready to upload, `DESIGN.md` with the decisions, the design
 - It delivers one static page. Carts, logins, forms and back ends stay on your current site and the links lead there.
 - Claude Code and Ollama are connected but no real site has been finished with them yet.
 - Only twelve typeface families: with use, two sites may end up sounding alike.
-- Tried on Windows 11, also as a [folder to unzip](packaging/LEGGIMI-WINDOWS.md) without installing Node or Rust. Linux needs another run after the latest changes. macOS is not supported.
+- Tried on Windows 11, also as a [folder to unzip](packaging/LEGGIMI-WINDOWS.md) without installing Node or Rust. On Linux the automatic checks pass, from the code to the installed kit, but nobody has used it there yet. macOS is not supported.
 - Use it only on sites and material you have rights to.
 
 ## Run from source

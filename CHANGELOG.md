@@ -6,5 +6,6 @@
 - **Second drawing:** each author looks at a photograph of its own page and draws it again.
 - **Windows:** the beta runs from an unzipped folder without Node or Rust.
 - **Fixed:** the first window ever opened showed every AI as "not found" and could not start.
+- **Fixed:** on Windows accounts whose temporary folder has an abbreviated name (`MARIOR~1`), photos were refused.
 
 This version introduces the Rust coordinator, SQLite projects and journal, opt-in provider adapters, browser verification and a local desktop workspace. Generated directions carry the original brief, can be compared on matched evidence, and require explicit application. See [implementation status](docs/STATO.md) and [rights](LICENSE-CODE).

@@ -437,6 +437,15 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     Ok((ver.exit_code(), v))
 }
 pub fn run_cli(argv: Vec<OsString>) -> i32 {
+    // Windows abbreviates TEMP when the user name is long or has a space
+    // (C:\Users\MARIOR~1): the workers take that for a link and refuse it.
+    #[cfg(windows)]
+    if let Ok(full) = std::env::temp_dir().canonicalize() {
+        let full = full.to_string_lossy();
+        let _ = tempfile::env::override_temp_dir(std::path::Path::new(
+            full.strip_prefix(r"\\?\").unwrap_or(&full),
+        ));
+    }
     let args: Result<Vec<String>, _> = argv.into_iter().map(OsString::into_string).collect();
     let Ok(args) = args else {
         eprintln!("Argomento non UTF-8");

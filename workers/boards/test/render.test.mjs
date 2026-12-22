@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, linkSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, linkSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crc32 } from 'node:zlib'
@@ -13,7 +13,7 @@ const crop = { operation: 'derive', width: 64, height: 64, focusX: 0.5, focusY: 
 const picture = (width = 8, height = 8, type = 'image/png') => createCanvas(width, height).toBuffer(type)
 
 function fixture(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'board-'))
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'board-')))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const output = join(dir, 'result.png')
   function run(description) {

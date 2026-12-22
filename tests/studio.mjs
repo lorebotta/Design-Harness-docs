@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 
 function setup(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'harness-studio-'));
+  const dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'harness-studio-')));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const root = join(dir, 'cliente è');
   mkdirSync(root);

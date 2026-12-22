@@ -10,11 +10,11 @@
 | Ollama | Protocollo provato con risposte registrate | Manca una prova con un modello che legge le immagini |
 | Leggere il sito da rifare | Testi, foto, logo e schermate raccolti da soli su cinque siti | Funziona sulle pagine pubbliche. Rispetta `robots.txt` |
 | Proposte diverse fra loro | Confronto automatico di struttura e aspetto prima della critica | Funziona |
-| Percorso completo senza spendere token | Prova con risposte registrate, da indirizzo a cartella esportata | Superata su Windows |
+| Percorso completo senza spendere token | Prova con risposte registrate, da indirizzo a cartella esportata | Superata su Windows e Linux |
 | Cinque percorsi d'uso T1–T5 | [Prove nel browser vero](acceptance-results.md) | Superate su Windows |
 | Finestra | Un sito vero dall'indirizzo alla cartella con i soli pulsanti; vista a 1440, 390 e 320 pixel | Funziona. Manca una prova con tecnologie assistive |
 | Pacchetto Windows | Costruito, estratto e avviato su Windows 11 senza Rust né Node nel percorso; installazione, aggiornamento e rimozione | Funziona. Non è firmato |
-| Linux | Prove preparate per GitHub, mai eseguite dopo le ultime modifiche | Da verificare |
+| Linux | Tutte le prove automatiche su GitHub, dal codice al kit installato, il 22 dicembre 2026; nessun sito vero fatto da una persona | Prove superate |
 | Vecchi progetti | Copie di due archivi reali aperte con scelte e rifiuti intatti | Funziona |
 | Modifica diretta di un progetto esistente | Nessuna in questa versione | Non disponibile. Il sito nuovo arriva in una cartella separata |
 | macOS | Nessuna | Non supportato |
