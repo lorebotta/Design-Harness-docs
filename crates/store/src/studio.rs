@@ -124,10 +124,17 @@ impl Store {
     }
     /// Blinded stills have no known compositing backdrop. Reject any translucent
     /// normalized sample rather than interpreting it as an observable difference.
-    pub fn studio_opaque_capture_pixel_digest(bytes: &[u8], expected: (u32, u32)) -> Result<String> {
+    pub fn studio_opaque_capture_pixel_digest(
+        bytes: &[u8],
+        expected: (u32, u32),
+    ) -> Result<String> {
         Self::studio_pixel_digest_inner(bytes, expected, true)
     }
-    fn studio_pixel_digest_inner(bytes: &[u8], expected: (u32, u32), opaque: bool) -> Result<String> {
+    fn studio_pixel_digest_inner(
+        bytes: &[u8],
+        expected: (u32, u32),
+        opaque: bool,
+    ) -> Result<String> {
         let invalid = Error::Guard("INVALID_STUDIO_PIXEL_CAPTURE");
         guard(bytes.len() <= 32 * 1024 * 1024, "VISUAL_TOO_LARGE")?;
         let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
@@ -642,8 +649,8 @@ impl Store {
                         r.get::<_, String>(0)?,
                         r.get::<_, bool>(1)?,
                         r.get::<_, String>(2)?,
-                        r.get::<_, u64>(3)?,
-                        r.get::<_, u64>(4)?,
+                        r.get::<_, i64>(3)?,
+                        r.get::<_, i64>(4)?,
                     ))
                 },
             )?
@@ -659,7 +666,9 @@ impl Store {
         } else {
             (second, first)
         };
-        let read = |hash: &str, bytes: u64| -> Result<Value> {
+        let size = |n: i64| u64::try_from(n).map_err(|_| Error::Guard("STUDIO_AUDIT_SIZE"));
+        let read = |hash: &str, bytes: i64| -> Result<Value> {
+            let bytes = size(bytes)?;
             guard(
                 (1..=STUDIO_AUDIT_BYTES).contains(&bytes),
                 "STUDIO_AUDIT_SIZE",
@@ -673,7 +682,7 @@ impl Store {
         };
         let rendered = read(&render.2, render.3)?;
         let audited = read(&audit.2, audit.3)?;
-        if !opening_pair_matches(&audited, &rendered, &audit.0, capture, audit.4) {
+        if !opening_pair_matches(&audited, &rendered, &audit.0, capture, size(audit.4)?) {
             return Ok(None);
         }
         Ok(opening_findings(&audited, &audit.0, capture))
@@ -752,7 +761,11 @@ mod opening_audit_tests {
         std::fs::create_dir(&project)?;
         let mut s = Store::open(&root.path().join("vaults"), &project)?;
         let sid = s.add_session("synthetic binding proof")?;
-        s.save_studio(&sid, 0, &json!({"revision":1}))?;
+        s.save_studio(
+            &sid,
+            0,
+            &json!({"revision":1,"brief":"Synthetic binding proof"}),
+        )?;
         let html = b"<p>Synthetic evidence, not a browser run.</p>";
         let entry = core::digest(html);
         let run = s.start_studio_verification(

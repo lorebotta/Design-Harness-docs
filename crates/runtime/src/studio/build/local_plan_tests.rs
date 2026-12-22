@@ -21,7 +21,12 @@ fn steps() -> Value {
 fn local_plan_requires_explicit_same_selected_round_and_new_options() -> R<()> {
     let original = selected();
     let mut existing = original.clone();
-    for value in [Value::Null, json!({"invalid":"legacy"}), json!({"steps":[]}), json!({"steps":steps()})] {
+    for value in [
+        Value::Null,
+        json!({"invalid":"legacy"}),
+        json!({"steps":[]}),
+        json!({"steps":steps()}),
+    ] {
         existing["options"]["test_plan"] = value;
         assert!(!local_plan_start(&existing));
         let doc = serde_json::from_value(existing.clone())?;
@@ -32,7 +37,12 @@ fn local_plan_requires_explicit_same_selected_round_and_new_options() -> R<()> {
     assert!(local_plan_start(&original));
     assert!(check_local_plan(&doc, 4, 2, "one", &steps(), true).is_ok());
     assert!(doc.options.get("test_plan").is_none());
-    for (revision, round, board, confirm) in [(3,2,"one",true),(4,1,"one",true),(4,2,"elsewhere",true),(4,2,"one",false)] {
+    for (revision, round, board, confirm) in [
+        (3, 2, "one", true),
+        (4, 1, "one", true),
+        (4, 2, "elsewhere", true),
+        (4, 2, "one", false),
+    ] {
         assert!(check_local_plan(&doc, revision, round, board, &steps(), confirm).is_err());
     }
     for key in ["selected_by", "chosen", "state"] {
@@ -40,8 +50,12 @@ fn local_plan_requires_explicit_same_selected_round_and_new_options() -> R<()> {
         bad[key] = json!("unsupported");
         assert!(!local_plan_start(&bad));
     }
-    for r in [json!({"status":"running"}), json!({"status":"unknown"}), json!({"status":"cancelled","reserved_seconds":1}),
-        json!({"status":"open","reason":"EXPLORATION_WORKER_UNCONFIRMED"})] {
+    for r in [
+        json!({"status":"running"}),
+        json!({"status":"unknown"}),
+        json!({"status":"cancelled","reserved_seconds":1}),
+        json!({"status":"open","reason":"EXPLORATION_WORKER_UNCONFIRMED"}),
+    ] {
         let mut pending = original.clone();
         pending["explorations"] = json!([r]);
         assert!(!local_plan_start(&pending));
@@ -62,7 +76,10 @@ fn guided_plan_is_a_safe_subset_of_supported_worker_steps_and_keeps_cli_plan_sem
     ] {
         assert!(validate_local_plan(&bad).is_err());
     }
-    assert!(validate_plan(&json!([steps()[0].clone(), {"action":"expectURL","value":"/esito"}])).is_ok());
+    assert!(
+        validate_plan(&json!([steps()[0].clone(), {"action":"expectURL","value":"/esito"}]))
+            .is_ok()
+    );
 }
 
 #[test]
@@ -72,16 +89,24 @@ fn new_local_plan_commits_one_private_revision_and_never_queues_a_run() -> R<()>
     let vaults = tmp.path().join("vaults");
     std::fs::create_dir(&root)?;
     let mut store = Store::open(&vaults, &root)?;
-    let project = Project { root: root.canonicalize()?, key: store.project_id().into() };
+    let project = Project {
+        root: root.canonicalize()?,
+        key: store.project_id().into(),
+    };
     let session = store.add_session("Piano locale fittizio")?;
     let mut initial = selected();
     initial["project_id"] = json!(project.key);
     initial["session_id"] = json!(session);
     initial["revision"] = json!(1);
-    initial["studies"] = json!([{"id":"example","question":"Rendere chiaro il formato","query":{},"sources":[]}]);
+    initial["studies"] =
+        json!([{"id":"example","question":"Rendere chiaro il formato","query":{},"sources":[]}]);
     store.save_studio(&session, 0, &initial)?;
     let command = |revision, steps| Command::PlanLocal {
-        revision, round: 2, board_id: "one".into(), steps, confirm: true,
+        revision,
+        round: 2,
+        board_id: "one".into(),
+        steps,
+        confirm: true,
     };
     let start = stored(&store, &session)?.unwrap();
     let saved = handle(&project, store, start, command(1, steps()))?;
@@ -96,9 +121,15 @@ fn new_local_plan_commits_one_private_revision_and_never_queues_a_run() -> R<()>
     let mut edited = steps();
     edited[1]["value"] = json!("Un altro risultato");
     let rejected = handle(&project, store, current, command(2, edited));
-    assert_eq!(rejected.unwrap_err().to_string(), "LOCAL_PLAN_NOT_AVAILABLE");
+    assert_eq!(
+        rejected.unwrap_err().to_string(),
+        "LOCAL_PLAN_NOT_AVAILABLE"
+    );
     let store = Store::open(&vaults, &root)?;
-    assert_eq!(store.studio(&session)?.unwrap()["options"]["test_plan"]["steps"], steps());
+    assert_eq!(
+        store.studio(&session)?.unwrap()["options"]["test_plan"]["steps"],
+        steps()
+    );
     assert!(store.runs(&session)?.is_empty());
     assert_eq!(std::fs::read_dir(root)?.count(), 0);
     Ok(())

@@ -39,7 +39,7 @@ function fixture(){
  c=vm.createContext({
    $,dom,document:dom,p:'P',s:'A',model:snapshot('P','A'),modal:null,
    tokenReady:true,epoch:0,fingerprint:null,selectedPreview:null,comparePair:[],busy:false,toastTimer:null,
-   gallery:{clearLibraryCriterion(){},previewSite(...args){previews.push(args);}},
+   gallery:{clearLocalDrafts(){},clearLibraryCriterion(){},previewSite(...args){previews.push(args);}},
    clientMemory:{setProject(){}},clearTimeout(){},clearFatal(){},closeRail(){},guardRejectDialog:()=>true,
    el:(tag)=>new El(tag),note:t=>t,URL,TextEncoder,btn:()=>new El('button'),show(_title,_nodes,_label,onSubmit){c.modal={onSubmit};},
    field(_title,_name,kind,value=''){const e=new El('label');const input=new El(kind==='select'?'select':kind==='textarea'?'textarea':'input');input.value=value;e.append(input);return e;},

@@ -116,7 +116,9 @@ fn deletion_gate_precedes_project_lookup_and_rejects_non_boolean_confirmation() 
         }
         let bytes = serde_json::to_vec(&req).unwrap();
         assert_eq!(
-            command(project_key, bytes.as_slice()).unwrap_err().to_string(),
+            command(project_key, bytes.as_slice())
+                .unwrap_err()
+                .to_string(),
             expected
         );
         assert_eq!(manage(project_key, &req).unwrap_err().to_string(), expected);
@@ -135,7 +137,9 @@ fn deletion_gate_precedes_project_lookup_and_rejects_non_boolean_confirmation() 
     let bytes = serde_json::to_vec(&confirmed).unwrap();
     // True proceeds to the pre-existing project check, never to a real project in this test.
     assert_eq!(
-        command(project_key, bytes.as_slice()).unwrap_err().to_string(),
+        command(project_key, bytes.as_slice())
+            .unwrap_err()
+            .to_string(),
         "INVALID_PROJECT_ID"
     );
     assert_eq!(

@@ -243,8 +243,10 @@ pub(super) fn local_plan_start(doc: &Value) -> bool {
             .is_some_and(|v| !v.contains_key("test_plan"))
         && doc["explorations"].as_array().is_some_and(|v| {
             v.iter().all(|r| {
-                matches!(r["status"].as_str(), Some("completed" | "cancelled" | "open"))
-                    && r.get("reserved_seconds").is_none()
+                matches!(
+                    r["status"].as_str(),
+                    Some("completed" | "cancelled" | "open")
+                ) && r.get("reserved_seconds").is_none()
                     && !matches!(
                         r["reason"].as_str(),
                         Some("EXPLORATION_WORKER_UNCONFIRMED" | "EXPLORATION_LEASE_UNAVAILABLE")
@@ -262,9 +264,9 @@ fn validate_local_plan(steps: &Value) -> R<()> {
     validate_plan(steps)?;
     let rows = steps.as_array().ok_or("INVALID_TEST_PLAN")?;
     let line = |value: &Value| {
-        value.as_str().is_some_and(|s| {
-            !s.is_empty() && s.trim() == s && !s.chars().any(char::is_control)
-        })
+        value
+            .as_str()
+            .is_some_and(|s| !s.is_empty() && s.trim() == s && !s.chars().any(char::is_control))
     };
     require(
         rows.len() == 2
@@ -276,7 +278,16 @@ fn validate_local_plan(steps: &Value) -> R<()> {
             )
             && matches!(
                 rows[1]["role"].as_str(),
-                Some("button" | "link" | "heading" | "status" | "dialog" | "region" | "textbox" | "tab")
+                Some(
+                    "button"
+                        | "link"
+                        | "heading"
+                        | "status"
+                        | "dialog"
+                        | "region"
+                        | "textbox"
+                        | "tab"
+                )
             )
             && rows.iter().all(|v| line(&v["name"]))
             && (rows[1]["action"] != "expectExactText" || line(&rows[1]["value"])),

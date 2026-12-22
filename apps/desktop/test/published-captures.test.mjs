@@ -35,6 +35,7 @@ class Elem {
  constructor(tag){this.tag=tag;this.className='';this.textContent='';this.children=[];this.handlers=new Map();this.attrs={};this.open=false;this.value='';}
  append(...n){this.children.push(...n);}replaceChildren(...n){this.children=n;}setAttribute(k,v){this.attrs[k]=v;}removeAttribute(k){delete this.attrs[k];}focus(){globalThis.document.activeElement=this;}
  addEventListener(k,f){this.handlers.set(k,f);}dispatch(k){return this.handlers.get(k)?.();}
+ get options(){return [...this.tree()].filter(c=>c.tag==='option');}
  *tree(){yield this;for(const c of this.children)yield* c.tree();}
 }
 test('view unit: only local images on explicit opening, filters, keyboard-native disclosures, real credits, no textual fake on decode failure',async t=>{
@@ -56,7 +57,7 @@ test('view unit: only local images on explicit opening, filters, keyboard-native
  const creativeCredits=find('details').filter(el=>el.className==='pc-credit');
  assert.ok(find('p',creativeCredits[0]).some(p=>p.textContent.includes('CC BY 3.0')&&p.textContent.includes('formato PNG')));
  assert.ok(find('p',creativeCredits[1]).some(p=>p.textContent.includes('CC BY-SA 4.0')&&p.textContent.includes('PNG originale, non modificato')));
- const search=find('input')[0],form=find('form')[0],sector=find('select')[1],detail=find('select')[2];
+ const search=find('input')[0],form=find('form')[0],sector=find('select')[1],detail=find('select')[4];
  filter.value='';sector.value='sector.civic';detail.value='layout.table';detail.dispatch('change');await tick();assert.deepEqual(find('h3').map(el=>el.textContent),['Pulse']);
  const submit=()=>form.handlers.get('submit')({preventDefault(){}});
  const before=requests.length;search.value='Fitness';submit();await tick();assert.equal(find('figure').length,0);assert.equal(requests.length,before);assert.ok(find('p').some(p=>p.textContent.includes('Nessuna schermata corrisponde')));
@@ -75,7 +76,7 @@ test('real bridge on a corrupted private copy refuses bytes and emits no picture
  const app=fileURLToPath(new URL('../',import.meta.url));
  await mkdir(join(temp,'public/published'),{recursive:true});
  for(const name of ['server.mjs','preview.mjs','package.json','public/published/catalog.js','public/studio-plan.js','draft-pair.mjs'])await copyFile(join(app,name),join(temp,name));
- await symlink(join(app,'node_modules'),join(temp,'node_modules'),'dir');
+ await symlink(join(app,'node_modules'),join(temp,'node_modules'),process.platform==='win32'?'junction':'dir');
  const original=captures[0],bytes=await readFile(join(app,'public/published',original.file));bytes[30]^=1;
  await writeFile(join(temp,'public/published',original.file),bytes);
  const copy=await import(pathToFileURL(join(temp,'server.mjs')).href);

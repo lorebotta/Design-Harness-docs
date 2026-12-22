@@ -532,10 +532,22 @@ mod local_preference_tests {
         );
 
         for wrong_scope in [
-            LocalResearchScope { state: "other-state", ..SCOPE },
-            LocalResearchScope { session: "session-b", ..SCOPE },
-            LocalResearchScope { assignment: "research-two", ..SCOPE },
-            LocalResearchScope { project: "elsewhere", ..SCOPE },
+            LocalResearchScope {
+                state: "other-state",
+                ..SCOPE
+            },
+            LocalResearchScope {
+                session: "session-b",
+                ..SCOPE
+            },
+            LocalResearchScope {
+                assignment: "research-two",
+                ..SCOPE
+            },
+            LocalResearchScope {
+                project: "elsewhere",
+                ..SCOPE
+            },
         ] {
             assert_eq!(choose(&sources, &query, wrong_scope, true, &pair), baseline);
         }
@@ -573,8 +585,16 @@ mod local_preference_tests {
         relation_only.task = wrong_task.task.clone();
         relation_only.behavior = wrong_action.behavior.clone();
         for other in [
-            wrong_task, wrong_action, weaker, denied, other_project, changed_image,
-            aliased, different_role, holdout, relation_only,
+            wrong_task,
+            wrong_action,
+            weaker,
+            denied,
+            other_project,
+            changed_image,
+            aliased,
+            different_role,
+            holdout,
+            relation_only,
         ] {
             let sources = [other, a.clone()];
             let baseline = select(&sources, &query, SCOPE.project, false, 1).unwrap();
@@ -583,15 +603,25 @@ mod local_preference_tests {
         }
 
         let sources = [b.clone(), a.clone()];
-        for inactive in [Query { task: String::new(), ..query.clone() }, Query {
-            task: "Trova ingresso".into(), ..query.clone()
-        }] {
+        for inactive in [
+            Query {
+                task: String::new(),
+                ..query.clone()
+            },
+            Query {
+                task: "Trova ingresso".into(),
+                ..query.clone()
+            },
+        ] {
             assert_eq!(
                 choose(&sources, &inactive, SCOPE, true, &pair),
                 select(&sources, &inactive, SCOPE.project, false, 1).unwrap()
             );
         }
-        let no_match = Query { task: "Disponibilità".into(), ..Query::default() };
+        let no_match = Query {
+            task: "Disponibilità".into(),
+            ..Query::default()
+        };
         assert!(choose(&sources, &no_match, SCOPE, true, &pair).is_empty());
     }
 }

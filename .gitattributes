@@ -1,5 +1,5 @@
-# The catalog hashes exact HTML and graph bytes on every platform.
-knowledge/**/*.html text eol=lf
-knowledge/**/*.json text eol=lf
-knowledge/**/*.jsonl text eol=lf
-knowledge/**/*.png binary
+# Tests read sources by line and the catalog hashes exact bytes: same endings on every platform.
+* text=auto eol=lf
+*.png binary
+*.ttf binary
+*.woff2 binary
