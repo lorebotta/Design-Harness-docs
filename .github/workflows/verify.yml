@@ -37,12 +37,14 @@ jobs:
       - name: Install the pinned Node
         run: |
           set -euo pipefail
+          trap 'echo "::error::$BASH_COMMAND"' ERR
           f="node-v$NODE_VERSION-${{ matrix.archive }}"
           cd "$RUNNER_TEMP"
           curl --proto '=https' --tlsv1.2 --fail --retry 2 -o "$f" "https://nodejs.org/dist/v$NODE_VERSION/$f"
           printf '%s  %s\n' "${{ matrix.sha }}" "$f" | sha256sum --check -
           case "$f" in
-            *.zip) unzip -q "$f"; cygpath -w "$PWD/${f%.zip}" >> "$GITHUB_PATH" ;;
+            # Windows' own tar opens zip files; Git Bash does not always have unzip.
+            *.zip) "$SYSTEMROOT/System32/tar.exe" -xf "$f"; cygpath -w "$PWD/${f%.zip}" >> "$GITHUB_PATH" ;;
             *) tar -xJf "$f"; echo "$PWD/${f%.tar.xz}/bin" >> "$GITHUB_PATH" ;;
           esac
       - name: Install the pinned Rust

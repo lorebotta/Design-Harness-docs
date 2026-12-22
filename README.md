@@ -10,7 +10,7 @@ It runs on your computer and uses the AI you already have: Codex with a ChatGPT 
 
 > **Beta source, no release published yet.** The whole path works on Windows 11 with Codex. Read [what is proven and what is not](docs/STATO.md) (Italian).
 
-![The first window: the address of the site and what you want](assets/window.png)
+<img src="assets/window.png" width="620" alt="The first window asks for the address of the site, what you want and which AI to use">
 
 **In italiano** · Scrivi «rifammi il design del mio sito» e incolla l'indirizzo. Design Harness guarda il sito, prepara tre proposte come pagine vere che restano riconoscibili come il tuo marchio, te ne consiglia una e costruisce quella che scegli. Usa l'AI che hai già e lavora sul tuo computer. [Guida completa](docs/using-beta.md) · [Stato della beta](docs/STATO.md) · [Prove di qualità](docs/prova-qualita.md)
 
@@ -33,7 +33,7 @@ The only judge of beauty so far is one person, the owner of this project. On 22 
 
 | Round | What changed | Judgement |
 |---|---|---|
-| **First**, five sites compared blind with the same AI used alone | – | Not good enough yet |
+| **First**, five sites compared blind with the same AI used alone | The original method: a short list of references, each proposal drawn once | Not good enough yet |
 | **Second**, a bell foundry and a Pilates studio | 220 references seen large and while scrolling; every proposal redrawn once by its author | Foundry: liked a lot. Studio: all three refused, they no longer looked like that business |
 | **Third**, the studio again from zero | The brand is described first, the author sees the current site, an unrecognisable page cannot be advised | Accepted, without enthusiasm |
 
