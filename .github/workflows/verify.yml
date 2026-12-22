@@ -37,7 +37,6 @@ jobs:
       - name: Install the pinned Node
         run: |
           set -euo pipefail
-          trap 'echo "::error::$BASH_COMMAND"' ERR
           f="node-v$NODE_VERSION-${{ matrix.archive }}"
           cd "$RUNNER_TEMP"
           curl --proto '=https' --tlsv1.2 --fail --retry 2 -o "$f" "https://nodejs.org/dist/v$NODE_VERSION/$f"
@@ -58,6 +57,7 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo build --release --locked -p design-harness-cli
       - name: Prepare the workers, the window and the pinned browser
+        id: ready
         run: |
           set -euo pipefail
           for d in workers/browser workers/boards apps/desktop; do npm --prefix "$d" ci --ignore-scripts --no-audit --no-fund; done
@@ -74,22 +74,31 @@ jobs:
             echo "DESIGN_HARNESS_RESOURCES=$root"
             echo "DESIGN_HARNESS_BIN=$root/target/release/design-harness$suffix"
           } >> "$GITHUB_ENV"
-      - run: npm --prefix apps/desktop test
-      - run: npm --prefix workers/browser test
-      - run: npm --prefix workers/boards run check && npm --prefix workers/boards test
-      - run: node --test tests/studio.mjs tests/derivatives.mjs tests/window.mjs
-      - run: node tests/independent-gates.mjs
-      - run: node tests/acceptance/run-cli.mjs --external-assets
+      - run: bash tools/ci.sh 'npm --prefix apps/desktop test'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      - run: bash tools/ci.sh 'npm --prefix workers/browser test'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      - run: bash tools/ci.sh 'npm --prefix workers/boards run check && npm --prefix workers/boards test'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      - run: bash tools/ci.sh 'node --test tests/studio.mjs tests/derivatives.mjs tests/window.mjs'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      - run: bash tools/ci.sh 'node tests/independent-gates.mjs'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+      - run: bash tools/ci.sh 'node tests/acceptance/run-cli.mjs --external-assets'
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
       - name: The whole path with recorded answers, no AI account
-        run: cargo test --locked -p design-harness-runtime --lib -- --ignored from_an_address
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: bash tools/ci.sh 'cargo test --locked -p design-harness-runtime --lib -- --ignored from_an_address'
       - run: python3 tools/verify_seed.py
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
       - name: Build the offline kit, install it fresh, remove it
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: |
           set -euo pipefail
           kit="$RUNNER_TEMP/design-harness-kit"
           if [ "$RUNNER_OS" = Windows ]; then kit="$(cygpath -m "$kit")"; fi
           node packaging/package-local.mjs --binary "$DESIGN_HARNESS_BIN" --out "$kit"
-          python -B tests/acceptance/check-package.py "$kit"
-          python -B tests/acceptance/shipped-materials.py "$kit"/*-x64-0*.tgz
-          node tests/acceptance/install-smoke.mjs "$kit"
+          export kit
+          bash tools/ci.sh 'python -B tests/acceptance/check-package.py "$kit"'
+          bash tools/ci.sh 'python -B tests/acceptance/shipped-materials.py "$kit"/*-x64-0*.tgz'
+          bash tools/ci.sh 'node tests/acceptance/install-smoke.mjs "$kit"'
