@@ -1,0 +1,163 @@
+[
+ {
+  "family": "Archivo",
+  "note": "Grottesco da giornale. Larghezza variabile (font-stretch 62%–125%): stretto e nero per titoli compressi, largo per insegne.",
+  "licence": "Archivo-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/archivo",
+  "faces": [
+   {
+    "file": "Archivo.ttf",
+    "sha256": "0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053",
+    "css": "font-weight:100 900;font-stretch:62% 125%"
+   }
+  ]
+ },
+ {
+  "family": "Hanken Grotesk",
+  "note": "Senza grazie limpido e neutro, ottimo per testi e interfacce accanto a un titolo con carattere.",
+  "licence": "HankenGrotesk-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/hankengrotesk",
+  "faces": [
+   {
+    "file": "HankenGrotesk.ttf",
+    "sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+    "css": "font-weight:100 900"
+   }
+  ]
+ },
+ {
+  "family": "Familjen Grotesk",
+  "note": "Senza grazie nordico con tagli insoliti. Caldo e un po' eccentrico a corpi grandi.",
+  "licence": "FamiljenGrotesk-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/familjengrotesk",
+  "faces": [
+   {
+    "file": "FamiljenGrotesk.ttf",
+    "sha256": "2d25fc41321a04561fab20a90fc8bc9ed4d1c0743fe8ba76cc51cd3632138b80",
+    "css": "font-weight:400 700"
+   }
+  ]
+ },
+ {
+  "family": "Bricolage Grotesque",
+  "note": "Grottesco irregolare e vivace, con larghezza variabile. Voce amichevole e artigianale.",
+  "licence": "BricolageGrotesque-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque",
+  "faces": [
+   {
+    "file": "BricolageGrotesque.ttf",
+    "sha256": "413e7357809ddd12fd80a96a8a396de0e401638d4acd3cb3e37532f0472ac682",
+    "css": "font-weight:200 800;font-stretch:75% 100%"
+   }
+  ]
+ },
+ {
+  "family": "Big Shoulders",
+  "note": "Molto stretto e alto, da insegna industriale. Solo per titoli enormi, numeri, maiuscole.",
+  "licence": "BigShoulders-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bigshoulders",
+  "faces": [
+   {
+    "file": "BigShoulders.ttf",
+    "sha256": "4b4b24aa6f799aa73cdcd5b6fa840cbcbbb38b81fa9fa82c25126a4530c1ba44",
+    "css": "font-weight:100 900"
+   }
+  ]
+ },
+ {
+  "family": "Newsreader",
+  "note": "Serif da lettura con misura ottica. Autorevole e leggibile nei testi lunghi, sottile a corpi grandi.",
+  "licence": "Newsreader-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/newsreader",
+  "faces": [
+   {
+    "file": "Newsreader.ttf",
+    "sha256": "8a08d13f8a6c0d51be379a60af84f945f65369a67e509ee3c3bdcc421254d7c1",
+    "css": "font-weight:200 800"
+   },
+   {
+    "file": "Newsreader-Italic.ttf",
+    "sha256": "796668611f80b64d5adf182fde3b6f29ed83b4e7cbec7b96937e84ac01364792",
+    "css": "font-weight:200 800;font-style:italic"
+   }
+  ]
+ },
+ {
+  "family": "Besley",
+  "note": "Egiziano ottocentesco robusto. Tono da stampa popolare, etichette, botteghe.",
+  "licence": "Besley-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/besley",
+  "faces": [
+   {
+    "file": "Besley.ttf",
+    "sha256": "71f352d8859c787631a0978161d48497a72caa69dcae6996d6712a564df86c1e",
+    "css": "font-weight:400 900"
+   }
+  ]
+ },
+ {
+  "family": "Bodoni Moda",
+  "note": "Contrasto altissimo. Moda, teatro, eleganza italiana. Solo a corpi grandi.",
+  "licence": "BodoniModa-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/bodonimoda",
+  "faces": [
+   {
+    "file": "BodoniModa.ttf",
+    "sha256": "550f5e34ee0a828d7941b1fe9bc58b34e5260d3f33a61532e6d0a0114e79a5cf",
+    "css": "font-weight:400 900"
+   }
+  ]
+ },
+ {
+  "family": "Young Serif",
+  "note": "Serif pieno e morbido, un solo peso. Titoli caldi e concreti, cibo, casa.",
+  "licence": "YoungSerif-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/youngserif",
+  "faces": [
+   {
+    "file": "YoungSerif-Regular.ttf",
+    "sha256": "42bb2602364b28569fdce5eeb6ab3d81cf8090ba81b211f1229ed69f33155523",
+    "css": "font-weight:400"
+   }
+  ]
+ },
+ {
+  "family": "Libre Caslon Display",
+  "note": "Caslon finissimo per titoli molto grandi. Un solo peso, voce colta e discreta.",
+  "licence": "LibreCaslonDisplay-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/librecaslondisplay",
+  "faces": [
+   {
+    "file": "LibreCaslonDisplay-Regular.ttf",
+    "sha256": "2340c497181e9446fcbb235e1c3780558dc62879ffe0ef47906d3f7f35cf5f35",
+    "css": "font-weight:400"
+   }
+  ]
+ },
+ {
+  "family": "Faculty Glyphic",
+  "note": "Lettera incisa, con terminali svasati. Un solo peso. Istituzioni, cura, pietra.",
+  "licence": "FacultyGlyphic-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/facultyglyphic",
+  "faces": [
+   {
+    "file": "FacultyGlyphic-Regular.ttf",
+    "sha256": "27010aebf4430da073b75b8877bc3d3e35bd24d2e4f9403d34418abe94c3d31f",
+    "css": "font-weight:400"
+   }
+  ]
+ },
+ {
+  "family": "Martian Mono",
+  "note": "Monospazio largo e squadrato. Tecnica, dati, orari, etichette quando il soggetto lo giustifica.",
+  "licence": "MartianMono-OFL.txt",
+  "source": "https://github.com/google/fonts/tree/main/ofl/martianmono",
+  "faces": [
+   {
+    "file": "MartianMono.ttf",
+    "sha256": "c3467843ec1c2574b05fbcfd7147c7bfbcf63ddca8fc2bcb9d117f1bfb1b22e7",
+    "css": "font-weight:100 800;font-stretch:75% 112.5%"
+   }
+  ]
+ }
+]

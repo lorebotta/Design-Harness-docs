@@ -55,9 +55,9 @@ fn package(s: &Store, snapshot: &Snapshot) -> R<(BTreeMap<String, Vec<u8>>, Valu
     for (name, text) in notices {
         entries.insert(
             name.clone(),
-            json!({"role":"license-notice","sha256":digest(text),"bytes":text.len()}),
+            json!({"role":"license-notice","sha256":digest(&text),"bytes":text.len()}),
         );
-        files.insert(name, text.to_vec());
+        files.insert(name, text);
     }
     let receipt = json!({"format":"design-harness/studio-bundle/1","entry":"index.html",
         "manifest_sha256":digest(&serde_json::to_vec(&entries)?),"files":entries});

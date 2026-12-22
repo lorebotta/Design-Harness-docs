@@ -182,6 +182,31 @@ test('La ricerca estesa autorizzata segue fino a tre pagine pertinenti dello ste
   assert.equal(visits.length,5);
 });
 
+test('Le regole robots seguono RFC 9309: caratteri jolly, precedenza, pause e reindirizzamenti',async()=>{
+  const {robots}=await import('../research.mjs');
+  const resolve=async()=>[{address:'93.184.216.34'}];
+  const read=(replies)=>robots(new URL(page),resolve,(u,_,receive)=>{
+    const {status=200,type='text/plain',body='',location}=replies[u.href]??{status:500};
+    receive({statusCode:status,headers:{'content-type':type,location},destroy(){},async *[Symbol.asyncIterator](){yield Buffer.from(body)}});
+    return {on(){}};
+  });
+  const file='https://studio.example.org/robots.txt',at=p=>'https://studio.example.org'+p;
+  // The shape every large shop platform publishes: only parametrised pages are closed.
+  const shop=await read({[file]:{body:'User-agent: *\nDisallow: /*?q=\nDisallow: /cart\nDisallow: /*.pdf$\nDisallow: /private/*/edit\nAllow: /cart/help\nSitemap: x\nnot a rule'}});
+  for(const [path,ok] of [['/',true],['/products',true],['/search?q=a',false],['/cart/1',false],['/cart/help',true],
+    ['/menu.pdf',false],['/menu.pdf.html',true],['/private/a/edit',false],['/private/a',true]])assert.equal(shop(at(path)),ok,path);
+  assert.equal(shop.slow,false);
+  const tie=await read({[file]:{body:'User-agent: *\nDisallow: /a\nAllow: /a\nCrawl-delay: 5'}});
+  assert.equal(tie(at('/a')),true);assert.equal(tie.slow,true);
+  assert.equal((await read({[file]:{body:'User-agent: other\nDisallow: /'}}))(at('/')),true);
+  assert.equal((await read({[file]:{status:410}}))(at('/')),true);
+  const moved='https://www.studio-example.org/robots.txt';
+  assert.equal((await read({[file]:{status:301,location:moved},[moved]:{body:'User-agent: *\nDisallow: /'}}))(at('/')),false);
+  for(const location of ['http://studio.example.org/robots.txt','https://127.0.0.1/',file])
+    await assert.rejects(read({[file]:{status:302,location}}),/RESEARCH_ROBOTS/);
+  await assert.rejects(read({[file]:{status:403}}),/RESEARCH_ROBOTS/);
+});
+
 test('Una sola richiesta GET senza reindirizzamenti o risorse secondarie',async()=>{
   let called=0;
   const resolve=async()=>[{address:'93.184.216.34'}];

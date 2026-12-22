@@ -15,10 +15,12 @@ enum Engine {
     Compact,
     Qwen3Vl,
     CodexSol,
+    /// The person's own client, through the ordinary provider adapters.
+    Client,
 }
 impl Engine {
     fn external(self) -> bool {
-        matches!(self, Self::CodexSol)
+        matches!(self, Self::CodexSol | Self::Client)
     }
     // Only the Qwen board contract already requires a font for these actions.
     // An abstract manual or Compact board remains valid without one.
@@ -35,7 +37,7 @@ impl Engine {
         match self {
             Self::Compact => MAX_CONTEXT,
             Self::Qwen3Vl => qwen::CONTEXT,
-            Self::CodexSol => 65536,
+            Self::CodexSol | Self::Client => 65536,
         }
     }
 }
@@ -73,6 +75,9 @@ pub(super) struct Run {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reserved_seconds: Option<u64>,
     reason: Option<String>,
+    /// What is happening now, for the person who waits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    step: Option<String>,
     // Legacy profiles have no ownership marker: do not infer a process died.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     lease_version: Option<u8>,
@@ -92,6 +97,27 @@ impl Run {
                 self.reason.as_deref(),
                 Some("EXPLORATION_WORKER_UNCONFIRMED" | "EXPLORATION_LEASE_UNAVAILABLE")
             )
+    }
+
+    pub(super) fn stage(&mut self, step: &str) -> R<()> {
+        self.step = Some(step.into());
+        Ok(())
+    }
+    pub(super) fn reserve(&mut self, receipt: Value) -> usize {
+        self.receipts.push(receipt);
+        self.receipts.len() - 1
+    }
+    pub(super) fn receipt(&mut self, at: usize) -> R<&mut Value> {
+        self.receipts
+            .get_mut(at)
+            .ok_or_else(|| "MISSING_RESERVATION".into())
+    }
+    fn interrupt(&mut self) {
+        for record in &mut self.receipts {
+            if record["status"] == "reserved" {
+                record["status"] = json!("interrupted");
+            }
+        }
     }
 
     pub(super) fn has_session_lease(&self) -> bool {
@@ -122,7 +148,7 @@ impl Run {
     }
 }
 
-fn last<'a>(doc: &'a mut Studio, id: &str) -> R<&'a mut Run> {
+pub(super) fn last<'a>(doc: &'a mut Studio, id: &str) -> R<&'a mut Run> {
     doc.explorations
         .last_mut()
         .filter(|r| r.id == id && r.running())
@@ -147,13 +173,7 @@ pub(super) fn stop(p: &Project, s: &mut Store, mut doc: Studio, id: &str) -> R<V
     run.status = "cancelled".into();
     // Keep the reservation until the worker acknowledges its cancellation.
     run.reserved_seconds = Some(run.request.max_seconds.into());
-    if let Some(record) = run
-        .receipts
-        .last_mut()
-        .filter(|r| r["status"] == "reserved")
-    {
-        record["status"] = json!("interrupted");
-    }
+    run.interrupt();
     doc.commit(s)
 }
 
@@ -184,11 +204,17 @@ pub(super) fn recover(p: &Project, s: &mut Store, doc: &mut Studio) -> R<Option<
     };
     let outstanding = run
         .receipts
-        .last()
-        .is_some_and(|r| matches!(r["status"].as_str(), Some("reserved" | "interrupted")));
-    // Only the directly owned Linux CPU worker has kernel parent-death containment.
-    // On other hosts a lost controller cannot attest that the inference ended.
-    let uncertain = outstanding && (!cfg!(target_os = "linux") || run.request.engine.external());
+        .iter()
+        .any(|r| matches!(r["status"].as_str(), Some("reserved" | "interrupted")));
+    // The directly owned Linux CPU worker has kernel parent-death containment and
+    // the Windows client lives in a job that closes with its controller. Elsewhere
+    // a lost controller cannot attest that the inference ended.
+    let contained = if run.request.engine == Engine::Client {
+        cfg!(windows)
+    } else {
+        cfg!(target_os = "linux") && !run.request.engine.external()
+    };
+    let uncertain = outstanding && !contained;
     if run.running() {
         run.status = "open".into();
     } else if !uncertain && run.reason.as_deref() == Some("EXPLORATION_INTERRUPTED") {
@@ -203,25 +229,25 @@ pub(super) fn recover(p: &Project, s: &mut Store, doc: &mut Studio) -> R<Option<
         .into(),
     );
     run.reserved_seconds = Some(u64::from(run.request.max_seconds));
-    if let Some(record) = run
-        .receipts
-        .last_mut()
-        .filter(|r| r["status"] == "reserved")
-    {
-        record["status"] = json!("interrupted");
-    }
+    run.interrupt();
     doc.save_frame(s, None)?;
     Ok(uncertain.then_some(UNKNOWN))
 }
 
-fn budget(doc: &Studio, req: &Request) -> R<()> {
-    let profile: Profile = doc.options["profile"]
+fn ceilings(doc: &Studio) -> R<(Profile, Limits)> {
+    let profile = doc.options["profile"]
         .as_str()
         .unwrap_or("studio")
         .parse()
         .map_err(|_| "INVALID_PROFILE")?;
-    let limits: Limits =
-        serde_json::from_value(doc.options.get("limits").cloned().unwrap_or(json!({})))?;
+    let limits = serde_json::from_value(doc.options.get("limits").cloned().unwrap_or(json!({})))?;
+    Ok((profile, limits))
+}
+
+fn budget(doc: &Studio, req: &Request) -> R<()> {
+    let (profile, limits) = ceilings(doc)?;
+    // The person's client has its own entry, with its own consent.
+    require(req.engine != Engine::Client, "STUDY_BUDGET")?;
     if req.engine.external() {
         require(
             doc.options["allow_remote"] == true
@@ -277,7 +303,19 @@ fn budget(doc: &Studio, req: &Request) -> R<()> {
                 .contains(&req.max_new_tokens),
         "STUDY_BUDGET",
     )?;
-    // Previous calls stay charged even after rejection or interruption.
+    spend(doc, req)
+}
+
+/// Previous calls stay charged even after rejection or interruption.
+fn spend(doc: &Studio, req: &Request) -> R<()> {
+    let (profile, limits) = ceilings(doc)?;
+    if req.engine == Engine::Client {
+        // Official clients report usage after the call; a hard cap would be a false promise.
+        require(
+            limits.tokens.is_none() && limits.cost_micros.is_none(),
+            "UNSUPPORTED_HARD_LIMIT",
+        )?;
+    }
     let mut used = Usage {
         elapsed_secs: doc.delegation_reserved_seconds,
         cost_micros: Some(0),
@@ -403,7 +441,7 @@ fn diagnosis(value: &Value) -> Value {
     json!({"width":layout["width"],"height":layout["height"],"boxes":boxes})
 }
 
-fn load(s: &Store, sid: &str) -> R<Studio> {
+pub(super) fn load(s: &Store, sid: &str) -> R<Studio> {
     let doc: Studio = serde_json::from_value(s.studio(sid)?.ok_or("STUDIO_NOT_OPEN")?)?;
     require(
         doc.project_id == s.project_id() && doc.session_id == sid,
@@ -582,6 +620,7 @@ pub(super) fn start(
         elapsed_seconds: 0,
         reserved_seconds: None,
         reason: None,
+        step: None,
     });
     doc.commit(&mut s)?;
     drop(s);
@@ -871,8 +910,62 @@ pub(super) fn start(
         workflow::execute(p, &run)?;
         return workspace(&p.store()?, &sid);
     }
+    settle(p, &sid, &id, start, &cancel, work)
+}
+
+/// Take the session and reserve the whole run before any work begins.
+pub(super) fn begin(
+    p: &Project,
+    s: &mut Store,
+    doc: &mut Studio,
+    max_calls: u32,
+    max_seconds: u32,
+) -> R<(fs::File, String, PathBuf)> {
+    let request = Request {
+        revision: doc.revision,
+        engine: Engine::Client,
+        codex_materials: vec![],
+        study_id: None,
+        review: None,
+        extend: None,
+        develop: None,
+        max_studies: 0,
+        max_calls,
+        max_seconds,
+        max_new_tokens: 0,
+    };
+    let first_lease = !doc.explorations.iter().any(|r| r.lease_version.is_some());
+    let owner = recovery::try_session(p, &doc.session_id, first_lease)?
+        .ok_or("EXPLORATION_STILL_CLOSING")?;
+    spend(doc, &request)?;
+    let id = new_id();
+    let cancel = sentinel(p, &id)?;
+    doc.explorations.push(Run {
+        id: id.clone(),
+        status: "running".into(),
+        lease_version: Some(1),
+        request,
+        receipts: vec![],
+        elapsed_seconds: 0,
+        reserved_seconds: None,
+        reason: None,
+        step: None,
+    });
+    doc.save_frame(s, None)?;
+    Ok((owner, id, cancel))
+}
+
+/// Close a run once: acknowledge a stop, or record how the work ended.
+pub(super) fn settle(
+    p: &Project,
+    sid: &str,
+    id: &str,
+    start: Instant,
+    cancel: &Path,
+    work: R<()>,
+) -> R<Value> {
     let mut s = p.store()?;
-    let mut end = load(&s, &sid)?;
+    let mut end = load(&s, sid)?;
     if let Some(stopped) = end
         .explorations
         .iter_mut()
@@ -887,7 +980,7 @@ pub(super) fn start(
         }
         return public(&s, serde_json::to_value(end)?);
     }
-    let run = last(&mut end, &id)?;
+    let run = last(&mut end, id)?;
     run.elapsed_seconds = start.elapsed().as_secs() + 1;
     run.status = if work.is_ok() { "completed" } else { "open" }.into();
     if let Err(e) = work {
@@ -918,13 +1011,26 @@ pub(super) fn start(
                 "LOCAL_EXPLORATION_FAILED".into()
             },
         );
-        if let Some(record) = run.receipts.last_mut()
-            && record["status"] == "reserved"
-        {
-            record["status"] = json!("interrupted");
-        }
+        run.interrupt();
     }
     end.commit(&mut s)
+}
+
+/// A stable code for storage and screens; private details of a failure stay out.
+pub(super) fn reason(error: &str) -> String {
+    let code = error.strip_prefix("WORKER: ").unwrap_or(error);
+    if !code.is_empty()
+        && code.len() <= 96
+        && code
+            .bytes()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == b'_')
+    {
+        code.to_owned()
+    } else if code.starts_with("STATIC_PREVIEW_OPEN") {
+        "EXTERNAL_RESOURCE".into()
+    } else {
+        "WORK_FAILED".into()
+    }
 }
 #[cfg(test)]
 mod tests {

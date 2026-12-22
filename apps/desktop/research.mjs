@@ -151,7 +151,7 @@ export function collect(page, html, related) {
     leads.filter(x=>x.kind===kind).slice(0,kind==='photo'?128:8));
 }
 
-async function fetchOne(u,resolve,request,image,robots=false) {
+async function fetchOne(u,resolve,request,image,robots=false,hops=3) {
   // One DNS resolution. Use a public IPv4 address from this answer for the
   // socket, retaining the requested hostname for TLS and Host.
   const answers=await resolve(u.hostname,{family:4,all:true});
@@ -163,10 +163,16 @@ async function fetchOne(u,resolve,request,image,robots=false) {
       headers:{Accept:image?'image/jpeg,image/png,image/webp':robots?'text/plain':'text/html','Accept-Encoding':'identity','User-Agent':'DesignHarness/0.1 (public page research)'}
     },ok).on('error',fail);
   });
-  if(robots&&response.statusCode===404){response.destroy();return Buffer.alloc(0);}
+  if(robots&&[404,410].includes(response.statusCode)){response.destroy();return Buffer.alloc(0);}
+  if(robots&&hops&&[301,302,307,308].includes(response.statusCode)){
+    response.destroy();
+    const next=URL.parse(response.headers.location,u);
+    publicPage(next?.href??'');
+    return fetchOne(next,resolve,request,false,true,hops-1);
+  }
   const limit=image?16*1024*1024:robots?512*1024:2**21;
   const type=response.headers['content-type']||'';
-  const accepted=image?/^image\/(?:png|jpeg|webp)(?:;|$)/i:robots?/^text\/plain(?:;|$)/i:/^text\/html(?:;|$)/i;
+  const accepted=image?/^image\/(?:png|jpeg|webp)(?:;|$)/i:robots?/^text\//i:/^text\/html(?:;|$)/i;
   if (response.statusCode!==200 || !accepted.test(type)
       || Number(response.headers['content-length'])>limit || (response.headers['content-encoding']||'identity')!=='identity') {
     response.destroy();
@@ -195,18 +201,29 @@ export async function inspect(page,resolve=lookup,request=get,related) {
     items:collect(u.href,body.toString('utf8'),related)};
 }
 
-// Conservative subset for a single hop. Keep the union of applicable denials,
-// never override with Allow. Stop at the first wildcard rather than constructing
-// a regular expression from untrusted input.
+// RFC 9309 matching: the longest matching rule decides and Allow wins a tie.
+// Groups for everyone and for this program both apply. Rules come from the site,
+// so wildcards are matched by plain search, never compiled into an expression.
+function matches(rule,path){
+  const end=rule.endsWith('$'),parts=(end?rule.slice(0,-1):rule).split('*');
+  if(!path.startsWith(parts[0]))return false;
+  let at=parts[0].length;
+  for(const part of parts.slice(1,-1)){
+    const found=path.indexOf(part,at);
+    if(found<0)return false;
+    at=found+part.length;
+  }
+  if(parts.length===1)return !end||path.length===at;
+  const last=parts.at(-1);
+  return end?path.length-last.length>=at&&path.endsWith(last):path.indexOf(last,at)>=0;
+}
+const plain=s=>{try{return decodeURIComponent(s);}catch{return s;}};
 function exclusions(bytes){
-  const lines=new TextDecoder('utf-8',{fatal:true}).decode(bytes).split(/[\r\n]+/);
-  const forbidden=[];
-  let applicable=false,started=false;
-  for(const raw of lines){
-    const line=raw.split('#',1)[0].trim();
-    if(!line)continue;
-    const sep=line.indexOf(':');
-    if(sep<0)throw Error('RESEARCH_ROBOTS');
+  const rules=[];
+  let applicable=false,started=false,slow=false;
+  for(const raw of new TextDecoder().decode(bytes).split(/[\r\n]+/)){
+    const line=raw.split('#',1)[0],sep=line.indexOf(':');
+    if(sep<0)continue;
     const key=line.slice(0,sep).trim().toLowerCase(),value=line.slice(sep+1).trim();
     if(key==='user-agent'){
       if(started)applicable=false;
@@ -214,25 +231,37 @@ function exclusions(bytes){
       if(value==='*'||value.toLowerCase()==='designharness')applicable=true;
     }else if(['allow','disallow','crawl-delay'].includes(key)){
       started=true;
-      if(!applicable||!value||key==='allow')continue;
-      if(key==='crawl-delay')throw Error('RESEARCH_ROBOTS');
-      forbidden.push(decodeURIComponent(value).split(/[$*]/,1)[0]);
+      if(!applicable||!value)continue;
+      if(key==='crawl-delay')slow=true;
+      else if(rules.length<2000)rules.push([key==='allow',plain(value)]);
     }
   }
-  return url=>!forbidden.some(s=>decodeURIComponent(new URL(url).pathname).startsWith(s));
+  const allowed=url=>{
+    const u=new URL(url),path=plain(u.pathname+u.search);
+    let best=[true,''];
+    for(const rule of rules)
+      if((rule[1].length>best[1].length||rule[1].length===best[1].length&&rule[0])&&matches(rule[1],path))best=rule;
+    return best[0];
+  };
+  // A site that asks for pauses between requests gets one page read, not four.
+  allowed.slow=slow;
+  return allowed;
+}
+
+export async function robots(root,resolve=lookup,request=get){
+  try{return exclusions(await fetchOne(new URL('/robots.txt',root),resolve,request,false,true));}
+  catch{throw Error('RESEARCH_ROBOTS');}
 }
 
 export async function inspectSite(page,resolve=lookup,request=get){
   const root=publicPage(page);
   if(channel(root))throw Error('PUBLIC_PAGE_REQUIRED');
-  let allowed;
-  try{allowed=exclusions(await fetchOne(new URL('/robots.txt',root),resolve,request,false,true));}
-  catch{throw Error('RESEARCH_ROBOTS');}
+  const allowed=await robots(root,resolve,request);
   if(!allowed(root))throw Error('RESEARCH_ROBOTS');
   const related=new Set();
   const first=await inspect(root.href,resolve,request,related);
   const reports=[first];
-  for(const url of [...related].filter(allowed).slice(0,3)){
+  for(const url of [...related].filter(allowed).slice(0,allowed.slow?0:3)){
     try { reports.push(await inspect(url,resolve,request)); }
     catch { (first.unavailable??=[]).push(url); }
   }

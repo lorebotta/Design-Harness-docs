@@ -21,6 +21,35 @@ const SHELL: [(&str, &str, &str); 3] = [
     ),
 ];
 
+/// Open families for generated sites. The coordinator writes their CSS, so an
+/// author names a family and never guesses a file.
+#[derive(Deserialize)]
+pub(super) struct Family {
+    pub family: String,
+    pub note: String,
+    licence: String,
+    pub faces: Vec<Face>,
+}
+#[derive(Deserialize)]
+pub(super) struct Face {
+    pub file: String,
+    sha256: String,
+    pub css: String,
+}
+pub(super) fn families() -> &'static [Family] {
+    static ALL: std::sync::LazyLock<Vec<Family>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../knowledge/fonts/families.json"))
+            .expect("shipped font list")
+    });
+    &ALL
+}
+fn open_face(name: &str) -> Option<(&'static Family, &'static Face)> {
+    families()
+        .iter()
+        .flat_map(|f| f.faces.iter().map(move |face| (f, face)))
+        .find(|(_, face)| face.file == name)
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
@@ -74,6 +103,10 @@ pub(super) fn dispatch(s: &mut Store, cmd: &Value) -> R<Value> {
             if SHELL
                 .iter()
                 .any(|(face, hash, _)| name.eq_ignore_ascii_case(face) || sha256 == *hash)
+                || families()
+                    .iter()
+                    .flat_map(|f| &f.faces)
+                    .any(|f| name.eq_ignore_ascii_case(&f.file) || sha256 == f.sha256)
             {
                 return fail("RESERVED_FONT");
             }
@@ -115,7 +148,7 @@ pub(super) fn site_names(s: &Store, names: &[String], bundled_only: bool) -> R<V
     let mut site = Vec::new();
     let mut custom = None;
     for name in names {
-        if SHELL.iter().any(|(face, _, _)| face == name) {
+        if SHELL.iter().any(|(face, _, _)| face == name) || open_face(name).is_some() {
             site.push(name.clone());
             continue;
         }
@@ -150,12 +183,23 @@ pub(super) fn load(s: &Store, name: &str, for_site: bool) -> R<Vec<u8>> {
         }
         return Ok(bytes);
     }
+    if let Some((_, face)) = open_face(name) {
+        let bytes = bounded(&resources()?.join("knowledge/fonts").join(name), MAX_FONT)?;
+        if digest(&bytes) != face.sha256 {
+            return fail("FONT_CHANGED");
+        }
+        return Ok(bytes);
+    }
     Ok(s.studio_font(name, for_site)?)
 }
 
 // Only app-bundled faces carry an auditable redistributable licence here.
 // The imported face's permission to embed on the project site is not proof.
-pub(super) fn redistribution_notice(name: &str, hash: &str) -> R<(&'static str, &'static [u8])> {
+pub(super) fn redistribution_notice(name: &str, hash: &str) -> R<(&'static str, Vec<u8>)> {
+    if let Some((family, _)) = open_face(name).filter(|(_, face)| face.sha256 == hash) {
+        let path = resources()?.join("knowledge/fonts").join(&family.licence);
+        return Ok((&family.licence, bounded(&path, 64 * 1024)?));
+    }
     let Some((_, _, origin)) = SHELL
         .iter()
         .find(|(face, digest, _)| *face == name && *digest == hash)
@@ -165,11 +209,11 @@ pub(super) fn redistribution_notice(name: &str, hash: &str) -> R<(&'static str, 
     Ok(match *origin {
         "IBM Corp." => (
             "IBM-Plex-OFL.txt",
-            include_bytes!("../../../apps/desktop/public/fonts/IBM-Plex-OFL.txt"),
+            include_bytes!("../../../apps/desktop/public/fonts/IBM-Plex-OFL.txt").to_vec(),
         ),
         "The Lora Project Authors" => (
             "Lora-OFL.txt",
-            include_bytes!("../../../apps/desktop/public/fonts/Lora-OFL.txt"),
+            include_bytes!("../../../apps/desktop/public/fonts/Lora-OFL.txt").to_vec(),
         ),
         _ => return fail("STUDIO_EXPORT_UNVERIFIED_FONT"),
     })
@@ -196,6 +240,27 @@ mod tests {
         }
         assert!(load(&s, "", false).is_err());
         assert!(load(&s, "lora_400regular.ttf", false).is_err());
+    }
+
+    #[test]
+    fn open_families_ship_exact_files_and_licences() {
+        let project = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        let s = Store::open(data.path(), project.path()).unwrap();
+        assert!(families().len() >= 10);
+        for face in families().iter().flat_map(|f| &f.faces) {
+            let bytes = load(&s, &face.file, true).unwrap();
+            let (_, text) = redistribution_notice(&face.file, &digest(&bytes)).unwrap();
+            assert!(
+                String::from_utf8(text)
+                    .unwrap()
+                    .contains("SIL OPEN FONT LICENSE")
+            );
+            assert_eq!(
+                site_names(&s, std::slice::from_ref(&face.file), true).unwrap(),
+                [face.file.clone()]
+            );
+        }
     }
 
     #[test]

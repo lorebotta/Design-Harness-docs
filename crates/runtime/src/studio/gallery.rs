@@ -334,8 +334,14 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
                     || study.sources.iter().any(|v| v.role == Role::ApprovedMockup),
                 "MORE_DIRECTIONS_REQUIRED",
             )?;
+            // A real page already shows both widths; drawn boards need every view.
+            let needed = if b.layouts.contains_key("page") {
+                &VIEWS[..2]
+            } else {
+                &VIEWS[..]
+            };
             require(
-                VIEWS.iter().all(|key| b.frames.contains_key(*key)),
+                needed.iter().all(|key| b.frames.contains_key(*key)),
                 "FINALIST_INCOMPLETE",
             )?;
             validate_study(s, study)?;
@@ -376,6 +382,9 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
             // verification. Earlier versions retain their bound run config.
             if let Some(options) = doc.options.as_object_mut() {
                 options.remove("test_plan");
+            }
+            if let Some(state) = &mut doc.atelier {
+                state.reject();
             }
             doc.round += 1;
             doc.state = Stage::Research;

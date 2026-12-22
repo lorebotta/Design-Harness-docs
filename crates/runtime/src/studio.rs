@@ -9,6 +9,7 @@ use design_harness_store::Visual;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod atelier;
 mod build;
 mod bundle;
 mod continuity;
@@ -107,6 +108,8 @@ struct Studio {
     surveys: Vec<survey::Report>,
     #[serde(default)]
     required_materials: Vec<MaterialKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    atelier: Option<atelier::State>,
     #[serde(default)]
     explorations: Vec<explore::Run>,
     studies: Vec<Study>,
@@ -135,6 +138,7 @@ struct Studio {
 enum Command {
     Get,
     Explore(explore::Request),
+    Propose(atelier::Order),
     StopExploration {
         id: String,
     },
@@ -417,6 +421,7 @@ pub(super) fn open(p: &Project, sid: &str, brief: &str, mode: Mode, options: &Va
         round: 1,
         surveys: vec![],
         required_materials: vec![],
+        atelier: None,
         explorations: vec![],
         studies: vec![],
         boards: vec![],
@@ -630,6 +635,7 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
     match action {
         Command::Get => public(&s, serde_json::to_value(doc)?),
         Command::Explore(request) => explore::execute(p, s, doc, request),
+        Command::Propose(order) => atelier::propose(p, s, doc, order),
         Command::ArmDelegation {
             revision,
             confirm,
