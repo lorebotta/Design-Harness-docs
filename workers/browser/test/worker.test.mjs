@@ -185,6 +185,11 @@ test('five real browser paths on original local fixtures + deliberately broken T
  await writeFile(path.join(h.site,'catalog.html'),original);
  const recovered=await h.req('exercise',{...common,route:'/catalog.html#p14',steps:cases[4][2]});assert.equal(recovered.output.flowPassed,true);
  const audit=await h.req('audit',common);assert.equal(audit.ok,true,JSON.stringify(audit));assert.ok(audit.output.audit.passes>0);assert.ok(Array.isArray(audit.output.audit.incomplete));assert.equal(audit.output.audit.violations.length,0);
+ // A correction needs the element, not only the rule name.
+ await writeFile(path.join(h.site,'catalog.html'),original.replace('</html>','<a href="#x" aria-label="Altro">Vedi tutto</a></html>'));
+ const named=(await h.req('audit',{...common,route:'/catalog.html'})).output.audit.violations.find(v=>v.rule==='label-content-name-mismatch');
+ assert.equal(named.count,1);assert.match(named.where[0],/aria-label="Altro"/);
+ await writeFile(path.join(h.site,'catalog.html'),original);
  for(const [width,height] of [[320,720],[390,844],[768,1024],[1024,768],[1440,900],[1920,1080]]){
   const r=await h.req('capture',{...common,viewport:{width,height,dpr:1}});assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.output.metrics.horizontalOverflow,0);assert.ok(r.output.evidence.accessibility);
  }

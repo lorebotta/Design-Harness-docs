@@ -62,7 +62,9 @@ if(await fs.realpath(parent)!==parent)throw Error('Use a canonical installation 
 const stage=await fs.mkdtemp(path.join(parent,'.dh-stage-'));let previous;
 try{
  await fs.writeFile(path.join(stage,'package.json'),'{"name":"design-harness-private-install","version":"0.0.0","private":true,"description":"No global changes"}\n');
- const proc=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['install','--prefix',stage,'--offline','--ignore-scripts','--no-audit','--no-fund','--no-save','--package-lock=false',...packages],{stdio:'inherit',shell:false});
+// Node refuses npm.cmd without a shell: on Windows run npm's own script.
+ const npm=process.platform==='win32'?[process.execPath,path.join(path.dirname(process.execPath),'node_modules/npm/bin/npm-cli.js')]:['npm'];
+ const proc=spawnSync(npm[0],[...npm.slice(1),'install','--prefix',stage,'--offline','--ignore-scripts','--no-audit','--no-fund','--no-save','--package-lock=false',...packages],{stdio:'inherit',shell:false});
  if(proc.error||proc.status!==0)throw Error('Offline install failed; previous version unchanged');
  const launch=path.join(stage,'node_modules','@design-harness-local','launcher','launcher.mjs');
  const smoke=spawnSync(process.execPath,[launch,'--version'],{encoding:'utf8',timeout:15000});

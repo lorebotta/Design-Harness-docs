@@ -97,9 +97,9 @@ async function runSteps(p:Page,steps:Step[],reopen:()=>Promise<Page>){
 async function auditPage(page:Page){
     await page.addScriptTag({path:axeScript});
     return page.evaluate(async()=>{
-     const axe=(globalThis as unknown as {axe:{run:(root:Document,opts:unknown)=>Promise<{violations:{id:string;impact:string;nodes:unknown[]}[];incomplete:{id:string;nodes:unknown[]}[];passes:unknown[]}>}}).axe;
+     const axe=(globalThis as unknown as {axe:{run:(root:Document,opts:unknown)=>Promise<{violations:{id:string;impact:string;nodes:{html:string}[]}[];incomplete:{id:string;nodes:unknown[]}[];passes:unknown[]}>}}).axe;
      const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
-     return {violations:r.violations.map(v=>({rule:v.id,impact:v.impact,count:v.nodes.length})),incomplete:r.incomplete.map(v=>({rule:v.id,count:v.nodes.length})),passes:r.passes.length};
+     return {violations:r.violations.map(v=>({rule:v.id,impact:v.impact,count:v.nodes.length,where:v.nodes.slice(0,3).map(n=>n.html.slice(0,240))})),incomplete:r.incomplete.map(v=>({rule:v.id,count:v.nodes.length})),passes:r.passes.length};
     });
 }
 function routeDigest(url:URL){

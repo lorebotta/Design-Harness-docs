@@ -26,7 +26,9 @@ const stage=await mkdtemp(path.join(os.tmpdir(),'design-harness-package-')),app=
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const json=(p,x)=>writeFile(p,JSON.stringify(x,null,2)+'\n');
 const copy=async(src,dest)=>{await mkdir(path.dirname(dest),{recursive:true});await cp(src,dest,{recursive:true,errorOnExist:true,force:false,filter:async(f)=>{if((await lstat(f)).isSymbolicLink())throw Error('Refusing to package a symlink: '+path.basename(f));return !['node_modules','.git','.DS_Store'].includes(path.basename(f));}});};
-const pack=dir=>{const r=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['pack','--json','--offline','--ignore-scripts','--pack-destination',out],{cwd:dir,shell:false,encoding:'utf8'});if(r.status!==0)throw Error('Local npm packing failed: '+r.stderr.slice(0,1000));return JSON.parse(r.stdout)[0].filename;};
+// On Windows Node refuses to start npm.cmd without a shell: run npm's own script instead.
+const npm=process.platform==='win32'?[process.execPath,path.join(path.dirname(process.execPath),'node_modules/npm/bin/npm-cli.js')]:['npm'];
+const pack=dir=>{const r=spawnSync(npm[0],[...npm.slice(1),'pack','--json','--offline','--ignore-scripts','--pack-destination',out],{cwd:dir,shell:false,encoding:'utf8'});if(r.status!==0)throw Error('Local npm packing failed: '+r.stderr.slice(0,1000));return JSON.parse(r.stdout)[0].filename;};
 try{
  await mkdir(app);await mkdir(plat);await mkdir(resources);
  const binName=pkgOS==='win32'?'design-harness.exe':'design-harness';await copy(binary,path.join(plat,'bin',binName));await chmod(path.join(plat,'bin',binName),0o755);
@@ -74,7 +76,7 @@ try{
  const deps={...worker.dependencies,...desktopPkg.dependencies};
  const platformName='@design-harness-local/'+tag;
  await json(path.join(plat,'package.json'),{name:platformName,version:ver,private:true,os:[pkgOS],cpu:[pkgArch],engines:{node:'>=26 <27'},files:['bin','resources/**','resources/workers/boards/node_modules/**','LICENSE-CODE'],description:'Local, unpublished Design Harness runtime for '+tag,dependencies:deps,bundleDependencies:Object.keys(deps)});
- const inventory=spawnSync(process.env.PYTHON||'python3',[path.join(base,'packaging','sbom.py'),'--platform-root',plat,'--binary',binary,'--host',tag,...(crossWin?['--target-triple','x86_64-pc-windows-gnu']:[])],{cwd:base,stdio:'inherit',shell:false});
+ const inventory=spawnSync(process.env.PYTHON||(process.platform==='win32'?'python':'python3'),[path.join(base,'packaging','sbom.py'),'--platform-root',plat,'--binary',binary,'--host',tag,...(crossWin?['--target-triple','x86_64-pc-windows-gnu']:[])],{cwd:base,stdio:'inherit',shell:false});
  if(inventory.error||inventory.status!==0)throw Error('Missing verified SBOM or license material. No package will be accepted.');
  await copy(path.join(base,'packaging','launcher.mjs'),path.join(app,'launcher.mjs'));await chmod(path.join(app,'launcher.mjs'),0o755);
  const desktop=path.join(app,'desktop.mjs');await writeFile(desktop,"#!/usr/bin/env node\nprocess.argv.splice(2,0,'desktop');\nawait import('./launcher.mjs');\n");await chmod(desktop,0o755);

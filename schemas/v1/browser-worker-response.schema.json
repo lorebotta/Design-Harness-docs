@@ -405,6 +405,14 @@
                           "count": {
                             "type": "integer",
                             "minimum": 0
+                          },
+                          "where": {
+                            "type": "array",
+                            "maxItems": 3,
+                            "items": {
+                              "type": "string",
+                              "maxLength": 240
+                            }
                           }
                         }
                       },

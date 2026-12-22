@@ -83,7 +83,16 @@ fn cmd_docs(root: &Path, a: &Args, remove: bool) -> R<Value> {
         "both" => &[".agents", ".claude"],
         _ => return fail("UNKNOWN_AGENT"),
     };
-    let source = bounded(&resources()?.join("skills/design-harness/SKILL.md"), 131072)?;
+    let mut source = bounded(&resources()?.join("skills/design-harness/SKILL.md"), 131072)?;
+    // A kit is not on PATH: tell the agent where this copy lives.
+    if let Some(command) = std::env::var("DESIGN_HARNESS_COMMAND")
+        .ok()
+        .filter(|c| Path::new(c).is_file() && !c.contains(['`', '\n', '\r']))
+    {
+        source.extend_from_slice(
+            format!("\n## This computer\n\nIf `design-harness` is not found, run `\"{command}\"` with the same arguments (in PowerShell put `&` before it).\n").as_bytes(),
+        );
+    }
     let mut rows = vec![];
     for first in which {
         let mut p = root.to_owned();
@@ -152,10 +161,23 @@ fn cmd_docs(root: &Path, a: &Args, remove: bool) -> R<Value> {
         };
         rows.push(json!({"agent":first,"state":state}));
     }
-    Ok(json!({"files":rows,"scope":"project-only"}))
+    let kept = rows.iter().any(|r| r["state"] == "preserved-user-file");
+    let message = match (kept, remove) {
+        (true, _) => {
+            "Una guida modificata da te è rimasta com'era: spostala e ripeti, se vuoi quella nuova."
+        }
+        (_, true) => "Guida tolta da questa cartella.",
+        _ => {
+            "Guida pronta in questa cartella. Ora chiedi alla tua AI: «Rifai il design del mio sito» e indica l'indirizzo."
+        }
+    };
+    Ok(json!({"files":rows,"scope":"project-only","message":message}))
 }
 fn run(argv: Vec<String>) -> R<(i32, Value)> {
-    let cmd = argv.first().map(String::as_str).unwrap_or("help");
+    let mut cmd = argv.first().map(String::as_str).unwrap_or("help");
+    if argv.iter().any(|a| a == "--help") {
+        cmd = "help";
+    }
     match cmd {
         "help" | "--help" | "-h" => {
             return Ok((

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Assemble a private offline Windows x64 ZIP from reviewed Windows npm archives and official Node.
-No system installation, registry, postinstall scripts, internet, or publishing. Linux-hosted
-generation is not a Windows runtime test. Refuses unknown native DLL dependencies.
+No system installation, registry, postinstall scripts, internet, or publishing.
+Refuses unknown native DLL dependencies and any Node other than the pinned official one.
 """
 import argparse, base64, hashlib, io, json, os, re, struct, subprocess, tarfile, zipfile
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-NODE='26.15.1'
-NODE_ZIP_SHA='d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e'
+NODE='26.13.1'
+# win-x64/node.exe in https://nodejs.org/dist/v26.13.1/SHASUMS256.txt
+NODE_SHA='f5109dc868ec38703ad8f305e0aceece717cb60d4889873f434017af4e96cccb'
 ROOT=Path(__file__).resolve().parents[1]
 APP='node_modules/@design-harness-local/'
 PLAT=APP+'win32-x64/'
@@ -28,6 +29,10 @@ def pe(blob):
 def windows_member(p):
     parts=p.split('/')
     return all(s not in ('','.','..') and not re.search(r'[\x00-\x1f<>:"\\|?*]|[. ]$',s) and not re.fullmatch(r'(?i:(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]))(?:\..*)?',s) for s in parts)
+def command():
+    # For agents and terminals: keeps the caller's folder and passes its arguments on.
+    return ('\r\n'.join(['@echo off','setlocal DisableDelayedExpansion','set "PATH=%~dp0'+BIN.replace('/','\\')+';%PATH%"',
+        '"%~dp0'+(BIN+'node.exe').replace('/','\\')+'" "%~dp0'+(APP+'launcher/launcher.mjs').replace('/','\\')+'" %*'])+'\r\n').encode('ascii')
 def script(flags,ask=False):
     # No user arguments interpolated into cmd. No autorun, elevated processes or changes to the host PATH.
     lines=['@echo off','setlocal DisableDelayedExpansion','cd /d "%~dp0" || exit /b 2',
@@ -39,7 +44,7 @@ def script(flags,ask=False):
     lines+=['exit /b %DH_EXIT%']
     return ('\r\n'.join(lines)+'\r\n').encode('ascii')
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument('--kit',type=Path,required=True);a.add_argument('--node-zip',type=Path,required=True);a.add_argument('--mingw-docs',type=Path,required=True);a.add_argument('--objdump',default='objdump');a.add_argument('--bootstrap',type=Path,required=True);a.add_argument('--out',type=Path,required=True);a.add_argument('--source-commit',help='full, independently pinned commit used for packaging');opts=a.parse_args()
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument('--kit',type=Path,required=True);a.add_argument('--node',type=Path,required=True,help='official node.exe, checked against the pinned hash');a.add_argument('--notices',type=Path,required=True,help='folder with Node-LICENSE.txt, MinGW-runtime.txt, GCC-GPL-3.0.txt, GCC-exception-3.1.txt and Rust-COPYRIGHT.html');a.add_argument('--objdump',default='objdump');a.add_argument('--bootstrap',type=Path,required=True);a.add_argument('--out',type=Path,required=True);a.add_argument('--source-commit',help='full, independently pinned commit used for packaging');opts=a.parse_args()
     kit=opts.kit;out=opts.out
     need(not out.exists(),'refusing to overwrite an existing ZIP')
     files={};fold=set()
@@ -47,7 +52,7 @@ def main():
         need(windows_member(n) and n.casefold() not in fold,'invalid/duplicate Windows path: '+n)
         fold.add(n.casefold());files[n]=b
     sums={}
-    for l in (kit/'SHA256SUMS').read_text().splitlines():
+    for l in (kit/'SHA256SUMS').read_text('utf-8').splitlines():
         h,n=l.split('  ',1);need(re.fullmatch('[a-zA-Z0-9._-]+',n) and n not in sums and sha((kit/n).read_bytes())==h,'invalid kit checksum');sums[n]=h
     archives=[n for n in sums if n.endswith('.tgz')]
     need(len(archives)==2 and sum('win32-x64' in n for n in archives)==1,'expected Windows x64 and launcher TGZ')
@@ -70,36 +75,26 @@ def main():
     deps=sorted(set(re.findall(r'DLL Name:\s+([^\s]+)',hdr)));need(deps,'no import directory')
     for dep in deps:
         n=dep.lower();need(n.endswith('.dll') and (n[:-4] in SYSTEM_DLLS or re.fullmatch(r'(?:api|ext)-ms-win-[a-z0-9-]+\.dll',n)),'unexpected DLL (review and provision before packaging): '+dep)
-    with opts.node_zip.open('rb') as f:need(hashlib.file_digest(f,'sha256').hexdigest()==NODE_ZIP_SHA,'official Node ZIP hash mismatch')
-    with zipfile.ZipFile(opts.node_zip) as nz:
-        prefix='node-v'+NODE+'-win-x64/'
-        binary=nz.read(prefix+'node.exe');pe(binary); put(BIN+'node.exe',binary);put('LICENZE/Node-LICENSE.txt',nz.read(prefix+'LICENSE'))
-    for src,name in [('gcc-mingw-w64-base','MinGW-GCC.txt'),('mingw-w64-common','MinGW-runtime.txt')]:
-        notice=(opts.mingw_docs/src/'copyright').read_bytes();need(len(notice)>1000,'missing compiler runtime notices');put('LICENZE/'+name,notice)
-    put('Avvia Design Harness.cmd',script('desktop'));put('Verifica componenti.cmd',script('doctor --check-browser --json'));put('Prepara browser di verifica.cmd',script('setup browser --download',True))
+    binary=opts.node.read_bytes();need(sha(binary)==NODE_SHA,'not the pinned official Node '+NODE);pe(binary);put(BIN+'node.exe',binary)
+    for name,words in [('Node-LICENSE.txt',b'Node.js is licensed for use as follows'),('MinGW-runtime.txt',b'MinGW-w64 runtime licensing'),
+            ('GCC-GPL-3.0.txt',b'GNU GENERAL PUBLIC LICENSE'),('GCC-exception-3.1.txt',b'GCC RUNTIME LIBRARY EXCEPTION'),('Rust-COPYRIGHT.html',b'Rust')]:
+        notice=(opts.notices/name).read_bytes();need(len(notice)>1000 and words.lower() in notice.lower(),'wrong or missing notice: '+name);put('LICENZE/'+name,notice)
+    put('design-harness.cmd',command());put('Avvia Design Harness.cmd',script('desktop'));put('Verifica componenti.cmd',script('doctor --check-browser'));put('Prepara browser di verifica.cmd',script('setup browser --download',True))
     put('LEGGIMI-WINDOWS.md',(ROOT/'packaging/LEGGIMI-WINDOWS.md').read_bytes())
     sbom_name=PLAT+'resources/SBOM.cdx.json';sbom=json.loads(files[sbom_name]);c=sbom['metadata']['component'];prop=lambda k,v:{'name':'design-harness:'+k,'value':str(v)}
     need(next(z['value'] for z in c['properties'] if z['name']=='design-harness:native-binary-SHA256')==sha(prog),'binary does not match packaged SBOM')
-    c['properties'] += [prop('native-imported-DLLs',', '.join(deps)),prop('PE-target','AMD64 PE32+'),prop('windows-qualification','Cross-build + static integrity; no native Windows desktop or account certification.')]
+    c['properties'] += [prop('native-imported-DLLs',', '.join(deps)),prop('PE-target','AMD64 PE32+'),prop('windows-qualification','Static integrity of the archive; no account certification.')]
     if opts.source_commit:
         need(re.fullmatch(r'[0-9a-f]{40}',opts.source_commit),'expected exact 40-character source commit')
         c['properties'].append(prop('source-commit',opts.source_commit))
     c['properties'] += [prop('gui-launcher-SHA256',sha(gui)),prop('multi-size-icon-SHA256',sha(files['design-harness.ico']))]
-    fontroot=PLAT+'resources/apps/desktop/public/fonts/'
-    fontnote=b''
-    if any(n.startswith(fontroot) for n in files):
-        for f,license_name,readable in [('IBMPlexSans_400Regular.ttf','IBM-Plex-OFL.txt','IBM Plex Sans Regular'),
-                ('IBMPlexSans_700Bold.ttf','IBM-Plex-OFL.txt','IBM Plex Sans Bold'),('Lora_400Regular.ttf','Lora-OFL.txt','Lora Regular')]:
-            need(f'{fontroot}{f}' in files and b'SIL OPEN FONT LICENSE' in files[fontroot+license_name],'missing font or upstream OFL: '+f)
-            c['properties'].append(prop('local-font-sha256:'+f,sha(files[fontroot+f])))
-            fontnote+=f'{readable}: SIL Open Font License 1.1, original notice in resources/apps/desktop/public/fonts/{license_name}.\n'.encode()
-    node=next(x for x in sbom['components'] if x['bom-ref']=='node-external');node.update({'bom-ref':'node-win-x64','version':NODE,'hashes':[{'alg':'SHA-256','content':sha(binary)}],'properties':[prop('distribution','bundled unmodified official node.exe, LICENSE in LICENZE/'),prop('upstream-zip-sha256',NODE_ZIP_SHA)],'externalReferences':[{'type':'distribution','url':'https://nodejs.org/dist/v'+NODE+'/node-v'+NODE+'-win-x64.zip'}]})
+    node=next(x for x in sbom['components'] if x['bom-ref']=='node-external');node.update({'bom-ref':'node-win-x64','version':NODE,'hashes':[{'alg':'SHA-256','content':sha(binary)}],'properties':[prop('distribution','bundled unmodified official node.exe, licence in LICENZE/')],'externalReferences':[{'type':'distribution','url':'https://nodejs.org/dist/v'+NODE+'/win-x64/node.exe'}]})
     for dep in sbom['dependencies']:
         if dep['ref']=='node-external':dep['ref']='node-win-x64'
         dep['dependsOn']=['node-win-x64' if x=='node-external' else x for x in dep['dependsOn']]
     npm=next(x for x in sbom['components'] if x['bom-ref']=='npm-installer-external');npm.update({'scope':'excluded','properties':[prop('distribution','package assembly tool only; not shipped or required to launch')]})
     files[sbom_name]=(json.dumps(sbom,ensure_ascii=False,indent=2)+'\n').encode();put('SBOM.cdx.json',files[sbom_name])
-    notices=PLAT+'resources/THIRD-PARTY-NOTICES.txt';files[notices]=files[notices].replace(b'model, Node runtime or Chromium binary',b'model or Chromium binary')+b'\nOfficial Node.js Windows binary is bundled unchanged; see LICENZE/Node-LICENSE.txt. Compiler and MinGW runtime notices are also in LICENZE/.\n'+fontnote;put('LICENZE/COMPONENTI.txt',files[notices])
+    notices=PLAT+'resources/THIRD-PARTY-NOTICES.txt';files[notices]=files[notices].replace(b'model, Node runtime or Chromium binary',b'model or Chromium binary')+b'\nOfficial Node.js Windows binary is bundled unchanged; see LICENZE/Node-LICENSE.txt. Rust, GCC and MinGW runtime notices are also in LICENZE/.\n';put('LICENZE/COMPONENTI.txt',files[notices])
     # Full content inventory for separate verification; the inventory does not include its own digest.
     put('SHA256SUMS.txt',(''.join(sha(b)+'  '+n+'\n' for n,b in sorted(files.items()))).encode())
     with zipfile.ZipFile(out,'x') as z:
@@ -108,5 +103,5 @@ def main():
     with zipfile.ZipFile(out) as z:
         need(len(z.infolist())==len(files),'wrong number of members')
         for n,b in files.items():need(sha(z.read('DesignHarness/'+n))==sha(b),'ZIP readback mismatch '+n)
-    print(json.dumps({'members':len(files),'bytes':out.stat().st_size,'sha256':hashlib.file_digest(out.open('rb'),'sha256').hexdigest(),'launcher_sha256':sha(gui),'pe_sha256':sha(prog),'node_sha256':sha(binary),'node_zip_sha256':NODE_ZIP_SHA,'sbom_sha256':sha(files[sbom_name]),'imports':deps,'max_relative_path':max(len('DesignHarness/'+n) for n in files),'source_commit':opts.source_commit,'runtime_validation':'unverified on native Windows'},indent=2))
+    print(json.dumps({'members':len(files),'bytes':out.stat().st_size,'sha256':hashlib.file_digest(out.open('rb'),'sha256').hexdigest(),'launcher_sha256':sha(gui),'pe_sha256':sha(prog),'node_sha256':sha(binary),'sbom_sha256':sha(files[sbom_name]),'imports':deps,'max_relative_path':max(len('DesignHarness/'+n) for n in files),'source_commit':opts.source_commit},indent=2))
 if __name__=='__main__':main()

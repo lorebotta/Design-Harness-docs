@@ -579,7 +579,15 @@ fn photograph(
             .flatten()
         {
             if let Some(rule) = v["rule"].as_str() {
-                shot.defects.push(format!("{}: {rule}", names[0]));
+                // Without the element a correction can only guess.
+                let place: Vec<&str> = v["where"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect();
+                shot.defects
+                    .push(format!("{}: {rule} {}", names[0], place.join(" | ")));
             }
         }
         let missed = replies

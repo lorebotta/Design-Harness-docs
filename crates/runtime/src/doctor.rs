@@ -43,14 +43,95 @@ pub(super) fn executable(path: Option<&std::ffi::OsStr>, name: &str) -> Option<P
         .find(|f| executable_file(f))
         .and_then(|f| f.canonicalize().ok())
 }
-fn inspect_executable(name: &str) -> Value {
-    let available = executable(std::env::var_os("PATH").as_deref(), name).is_some();
-    let status = match (name, available) {
-        ("ollama", true) => "CLI_PRESENT_SERVICE_UNVERIFIED",
-        (_, true) => "CLI_PRESENT_AUTH_UNVERIFIED",
-        (_, false) => "CLI_MISSING",
-    };
-    json!({"id":name,"available":available,"status":status,"auth_verified":false,"live_verified":false,"launched":false,"service_probed":false})
+fn clients() -> Value {
+    use design_harness_providers::{Provider, probe};
+    [
+        ("codex", Provider::Codex),
+        ("claude", Provider::Claude),
+        ("ollama", Provider::Ollama),
+    ]
+    .map(|(id, p)| {
+        let found = probe(p);
+        json!({"id":id,"available":found.available,"status":found.status,"auth_verified":false,"live_verified":false,"launched":false})
+    })
+    .into()
+}
+/// The same facts for a person: what is ready, what is missing, what to do.
+fn plain(v: &Value) -> String {
+    let mark = |ok: bool| if ok { "ok     " } else { "manca  " };
+    let found: Vec<&str> = v["providers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| p["available"] == true)
+        .filter_map(|p| match p["id"].as_str()? {
+            "codex" => Some("Codex"),
+            "claude" => Some("Claude Code"),
+            _ => Some("Ollama"),
+        })
+        .collect();
+    let browser = v["browser"]["candidate"]
+        .as_str()
+        .is_some_and(|c| matches!(c, "override_present" | "pinned_cache_candidate"));
+    let ready = v["health"] == "ok" && browser && !found.is_empty();
+    let mut out = vec![
+        if ready {
+            "Design Harness è pronto.".into()
+        } else {
+            "Design Harness non è ancora pronto.".to_string()
+        },
+        String::new(),
+        format!(
+            "{}La tua AI: {}",
+            mark(!found.is_empty()),
+            if found.is_empty() {
+                "nessuna trovata. Installa Codex o Claude Code e accedi, oppure avvia Ollama."
+                    .into()
+            } else {
+                format!(
+                    "{}. L'accesso si controlla alla prima richiesta.",
+                    found.join(", ")
+                )
+            }
+        ),
+        format!(
+            "{}Browser delle verifiche{}",
+            mark(browser),
+            if browser {
+                ""
+            } else {
+                ": usa design-harness setup browser --download"
+            }
+        ),
+        format!(
+            "{}Node {}",
+            mark(v["node_runtime"]["supported"] == true),
+            v["node"].as_str().unwrap_or("non trovato")
+        ),
+        format!(
+            "{}File del programma",
+            mark(
+                v["resources"]["worker_dependencies"] == true
+                    && v["resources"]["catalog_verified"] == true
+                    && v["ipc"]["browser_request_schema"] == true
+            )
+        ),
+        format!(
+            "{}Archivio dei progetti",
+            mark(v["sqlite"] == "ok" && v["storage"]["writable"] == true)
+        ),
+    ];
+    let advice: Vec<&str> = v["recommendations"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if !advice.is_empty() {
+        out.push(String::new());
+        out.extend(advice.iter().map(|a| format!("- {a}")));
+    }
+    out.join("\n")
 }
 fn node_release(cwd: &Path) -> Option<Value> {
     let bin = executable(std::env::var_os("PATH").as_deref(), "node")?;
@@ -420,6 +501,11 @@ fn cached_executable_at(w: &Worker, env: Option<std::ffi::OsString>) -> Option<b
         "chrome-mac-x64/chrome-headless-shell",
         "chrome-win/headless_shell.exe",
         "chrome-win64/chrome-headless-shell.exe",
+        "chrome-headless-shell-linux64/chrome-headless-shell",
+        "chrome-headless-shell-linux-arm64/chrome-headless-shell",
+        "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+        "chrome-headless-shell-mac-x64/chrome-headless-shell",
+        "chrome-headless-shell-win64/chrome-headless-shell.exe",
     ];
     Some(table.iter().any(|path| {
         let p = folder.join(path);
@@ -751,7 +837,7 @@ pub(super) fn evaluate(check_browser: bool) -> R<Value> {
             advice.push(next)
         }
     }
-    Ok(json!({
+    let mut report = json!({
       "platform":std::env::consts::OS,"arch":std::env::consts::ARCH,"version":env!("CARGO_PKG_VERSION"),"binary":binary,
       "health":if healthy{"ok"}else{"degraded"},"health_scope":"local_checks_only","sqlite":if db{"ok"}else{"failed"},"fts5":fts,
       "node":node["version"],"node_runtime":node,"worker_compiled":worker.compiled,
@@ -763,9 +849,11 @@ pub(super) fn evaluate(check_browser: bool) -> R<Value> {
        "smoke_error":smoke_error,"receipt":receipt,"sandbox":if smoke_status=="passed"{"headless_smoke_passed"}else{"unverified"},
        "native_desktop":"not_tested","downloaded":false},
       "data_directory":data.is_some(),"storage":{"writable":writable,"available_bytes":space,"capacity_status":space_status(space),"warning_below_bytes":MIN_STORAGE},
-      "seed_records":seed,"providers":(["ollama","claude","codex"].map(inspect_executable)),
+      "seed_records":seed,"providers":clients(),
       "metered_calls":0,"recommendations":advice,"note":"La presenza di un eseguibile non certifica un account o una finestra grafica. Nessun provider avviato."
-    }))
+    });
+    report["message"] = json!(plain(&report));
+    Ok(report)
 }
 
 #[cfg(test)]
@@ -815,7 +903,12 @@ mod tests {
     #[test]
     fn missing_executable_does_not_run_provider_and_browser_receipts_fail_closed() {
         assert!(executable(None, "ollama").is_none());
-        assert_eq!(inspect_executable("ollama")["service_probed"], false);
+        // What a person reads must name what is missing and how to fix it.
+        let text = plain(
+            &json!({"providers":[{"id":"codex","available":true}],"browser":{"candidate":"pinned_cache_not_found"}}),
+        );
+        assert!(text.starts_with("Design Harness non") && text.contains("AI: Codex."));
+        assert!(text.contains("setup browser --download"));
         assert!(
             browser_recovery("INVALID_CHROMIUM_OVERRIDE")
                 .contains("Rimuovi DESIGN_HARNESS_CHROMIUM")

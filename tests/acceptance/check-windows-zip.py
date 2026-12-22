@@ -40,11 +40,11 @@ def validate(path, expected=None, source=None, commit=None):
         top='node_modules/@design-harness-local/win32-x64/'
         for n,ss in [('Design Harness.exe',2),(top+'bin/design-harness.exe',3),(top+'bin/node.exe',3)]:
             need(pe(n)==ss,n+': unexpected Windows subsystem')
-        for n in ('LICENZE/Node-LICENSE.txt','LEGGIMI-WINDOWS.md','design-harness.ico','Avvia Design Harness.cmd',
+        for n in ('LICENZE/Node-LICENSE.txt','LEGGIMI-WINDOWS.md','design-harness.ico','Avvia Design Harness.cmd','design-harness.cmd',
                   'Verifica componenti.cmd','Prepara browser di verifica.cmd',
                   'node_modules/@design-harness-local/launcher/launcher.mjs',top+'resources/apps/desktop/launcher.mjs'):
             need(n in actual,'missing '+n)
-        sb=json.loads((base/'SBOM.cdx.json').read_text())
+        sb=json.loads((base/'SBOM.cdx.json').read_text('utf-8'))
         props={p['name']:p['value'] for p in sb['metadata']['component']['properties']}
         need(props.get('design-harness:host-target')=='x86_64-pc-windows-gnu' and
              props.get('design-harness:native-binary-SHA256')==actual[top+'bin/design-harness.exe'],'wrong native target/provenance')
@@ -57,7 +57,7 @@ def validate(path, expected=None, source=None, commit=None):
         if source:
             notice=(base/'LICENZE/COMPONENTI.txt').read_text('utf-8')
             for n in ('IBM-Plex-OFL.txt','Lora-OFL.txt'): need(n in notice,'font missing from notice index '+n)
-            for n in ('mark.svg','index.html','app.js','style.css','studio.css',
+            for n in ('mark.svg','index.html','app.js','style.css','parts.js',
                       'fonts/Lora_400Regular.ttf','fonts/IBMPlexSans_400Regular.ttf','fonts/IBMPlexSans_700Bold.ttf',
                       'fonts/IBM-Plex-OFL.txt','fonts/Lora-OFL.txt'):
                 need(digest(source/'apps/desktop/public'/n)==actual[top+'resources/apps/desktop/public/'+n],'wrong shell asset '+n)

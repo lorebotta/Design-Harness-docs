@@ -83,9 +83,11 @@ jobs:
       - run: python3 tools/verify_seed.py
         if: runner.os == 'Linux'
       - name: Build the offline kit, install it fresh, remove it
-        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
-          node packaging/package-local.mjs --binary "$PWD/target/release/design-harness" --out "$RUNNER_TEMP/design-harness-kit"
-          python3 tests/acceptance/check-package.py "$RUNNER_TEMP/design-harness-kit"
-          node tests/acceptance/install-smoke.mjs "$RUNNER_TEMP/design-harness-kit"
+          kit="$RUNNER_TEMP/design-harness-kit"
+          if [ "$RUNNER_OS" = Windows ]; then kit="$(cygpath -m "$kit")"; fi
+          node packaging/package-local.mjs --binary "$DESIGN_HARNESS_BIN" --out "$kit"
+          python -B tests/acceptance/check-package.py "$kit"
+          python -B tests/acceptance/shipped-materials.py "$kit"/*-x64-0*.tgz
+          node tests/acceptance/install-smoke.mjs "$kit"

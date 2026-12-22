@@ -7,8 +7,9 @@ from urllib.parse import quote
 from shipped_materials import WASM, attach_to_sbom
 
 ROOT = Path(__file__).resolve().parents[1]
-def cmd(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+def cmd(program, *args):
+    # shutil.which finds npm.cmd on Windows, where a bare "npm" is not a program.
+    return subprocess.check_output([shutil.which(program) or program, *args], cwd=ROOT, text=True, encoding="utf-8").strip()
 def digest(path):
     with path.open("rb") as f: return hashlib.file_digest(f, "sha256").hexdigest()
 def prop(k,v): return {"name":"design-harness:"+k,"value":str(v)}
@@ -38,7 +39,7 @@ if a.target_triple:
     if a.host!="win32-x64":raise RuntimeError("Cross target incompatible with archive")
     host=a.target_triple
 meta=json.loads(cmd("cargo","metadata","--format-version","1","--filter-platform",host,"--locked","--offline"))
-lock=tomllib.loads((ROOT/"Cargo.lock").read_text())
+lock=tomllib.loads((ROOT/"Cargo.lock").read_text(encoding="utf-8"))
 locked={(p["name"],p["version"]):p for p in lock["package"]}
 nodes={n["id"]:n for n in meta["resolve"]["nodes"]}; packages={p["id"]:p for p in meta["packages"]}
 cli=next(i for i,p in packages.items() if not p["source"] and p["name"]=="design-harness-cli")
@@ -91,12 +92,12 @@ shutil.copytree(libdocs/"licenses",stdlib/"licenses")
 std=component("rust-standard-library","Rust standard library",rustver,lic="MIT OR Apache-2.0; additional attributions in COPYRIGHT-library.html",url=f"https://github.com/rust-lang/rust/tree/{rustver}/library")
 components.append(std)
 sp=next(p for i,p in packages.items() if i in seen and p["name"]=="libsqlite3-sys")
-sqlite=(Path(sp["manifest_path"]).parent/"sqlite3/sqlite3.h").read_text(errors="replace")
+sqlite=(Path(sp["manifest_path"]).parent/"sqlite3/sqlite3.h").read_text(encoding="utf-8",errors="replace")
 sv=re.search(r'#define SQLITE_VERSION\s+"([^"]+)"',sqlite).group(1);sd=legal/"bundled-sqlite";sd.mkdir()
-(sd/"NOTICE.txt").write_text(sqlite.split("*/",1)[0]+"*/\n")
+(sd/"NOTICE.txt").write_text(sqlite.split("*/",1)[0]+"*/\n",encoding="utf-8",newline="\n")
 components.append(component("upstream-sqlite","SQLite amalgamation",sv,lic="Public domain dedication (upstream source header)",url="https://www.sqlite.org/copyright.html"))
 edges[rid(sp)].append("upstream-sqlite")
-locksets=[json.loads((ROOT/dir/"package-lock.json").read_text())["packages"] for dir in ["workers/browser","apps/desktop","workers/boards"]]
+locksets=[json.loads((ROOT/dir/"package-lock.json").read_text(encoding="utf-8"))["packages"] for dir in ["workers/browser","apps/desktop","workers/boards"]]
 npms=[];nref={};wasm_sources={}
 npmcache=Path(cmd("npm","config","get","cache"))/"_cacache/content-v2/sha512"
 def modules(directory):
@@ -108,7 +109,7 @@ boardmods=res/"workers/boards/node_modules"
 for mod in [*modules(root/"node_modules"),*modules(boardmods)]:
     mp=mod/"package.json"
     if not mp.is_file():continue
-    p=json.loads(mp.read_text()); n=p["name"];v=p["version"];r="pkg:npm/"+quote(n,safe="/")+"@"+v
+    p=json.loads(mp.read_text(encoding="utf-8")); n=p["name"];v=p["version"];r="pkg:npm/"+quote(n,safe="/")+"@"+v
     entry=next(l["node_modules/"+n] for l in locksets if "node_modules/"+n in l)
     if entry["version"]!=v:raise RuntimeError("npm lock/version mismatch: "+n)
     assert entry["integrity"].startswith("sha512-")
@@ -137,11 +138,11 @@ for mod in [*modules(root/"node_modules"),*modules(boardmods)]:
         # The platform binding ships the exact matched JS wrapper's upstream
         # license + Chromium asset notice there, and a separate native SBOM here.
         owner=boardmods/"@napi-rs/canvas"
-        wrapper=json.loads((owner/"package.json").read_text())
+        wrapper=json.loads((owner/"package.json").read_text(encoding="utf-8"))
         if wrapper["version"]!=v or wrapper["optionalDependencies"].get(n)!=v or p.get("repository")!=wrapper.get("repository"):
             raise RuntimeError("Native binding and wrapper do not have matching provenance")
         notice=owner/"LICENSE"; native_sbom=mod/"sbom.cdx.json"
-        bom=json.loads(native_sbom.read_text())
+        bom=json.loads(native_sbom.read_text(encoding="utf-8"))
         published=bom.get("metadata",{}).get("component",{})
         native_name=p.get("main","")
         if (not notice.is_file() or bom.get("bomFormat")!="CycloneDX" or published.get("name")!=n or published.get("version")!=v
@@ -173,7 +174,7 @@ for mod in [*modules(root/"node_modules"),*modules(boardmods)]:
         summaries.append(f"axe-core {v} — tagged upstream source: {source}; included notices: node_modules/axe-core/LICENSE and LICENSE-3RD-PARTY.txt")
     npms.append((r,p));nref[n]=r;summaries.append(f"{n} {v} — {p['license']} — {entry['resolved']}")
 for r,p in npms:edges[r]=sorted(nref[n] for n in (set(p.get("dependencies",{})) | set(p.get("optionalDependencies",{}))) if n in nref)
-browser=json.loads((root/"node_modules/playwright-core/browsers.json").read_text())
+browser=json.loads((root/"node_modules/playwright-core/browsers.json").read_text(encoding="utf-8"))
 b=next(x for x in browser["browsers"] if x["name"]=="chromium-headless-shell")
 components.append(component("browser-external","Chromium Headless Shell",b["browserVersion"],"application",lic="BSD-3-Clause and Chromium third-party terms",url="https://playwright.dev/docs/browsers",properties={"distribution":"external, not in this kit","pinned-revision":b["revision"]}))
 components.append(component("node-external","Node.js","26.x; required for studio worker network permissions","application",lic="MIT and Node.js third-party terms",url="https://nodejs.org/en/download",properties={"distribution":"external user-supplied runtime, not in this kit"}))
@@ -199,11 +200,11 @@ if a.host=="linux-x64":
         if soname.startswith(("libc.","libm.","ld-linux")):props["tested-glibc"]=os.confstr("CS_GNU_LIBC_VERSION")
         components.append(component(ref,soname,"OS-provided","library",properties=props));edges[native].append(ref)
 document={"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"metadata":{"component":app},"components":components,"dependencies":[{"ref":r,"dependsOn":sorted(set(vals))} for r,vals in sorted(edges.items())]}
-(res/"SBOM.cdx.json").write_text(json.dumps(document,indent=2,ensure_ascii=False)+"\n")
+(res/"SBOM.cdx.json").write_text(json.dumps(document,indent=2,ensure_ascii=False)+"\n",encoding="utf-8",newline="\n")
 (res/"THIRD-PARTY-NOTICES.txt").write_text("Design Harness local kit "+a.host+"\nNative executable SHA-256: "+nativehash+"\nCompiler/target: "+rustver+" "+host+"\n"+
     f"{checked} locked crate source hashes verified; normal and build graph included; no dev-only or other-target inventory.\n"+
     "Licenses below describe upstream packages; see legal/ for their original texts, selectors/MPL sources and Rust library notices.\n"+
     "npm hashes identify official source tarballs, also pinned in package-lock.json. No hosted CLI, desktop browser, model, Node runtime or Chromium binary is distributed.\n"+
     "Chromium external: "+b["browserVersion"]+" rev "+b["revision"]+"; SQLite amalgamation: "+sv+".\n"+
-    "\n".join(sorted(summaries))+"\n")
+    "\n".join(sorted(summaries))+"\n",encoding="utf-8",newline="\n")
 print(f"Verified {checked} Cargo archives; {len(npms)} shipped npm packages; SBOM components {len(components)}")

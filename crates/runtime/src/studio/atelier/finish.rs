@@ -534,7 +534,9 @@ impl Job<'_> {
             effect: "Richiesta della persona.".into(),
             preserve: "Tutto ciò che la richiesta non nomina.".into(),
         };
-        self.replace(room, &draft, &run, &checks, &checks, &look, &seen)
+        let mut found = checks.clone();
+        found.extend(draft.shot.defects.iter().cloned());
+        self.replace(room, &draft, &run, &checks, &found, &look, &seen)
     }
 
     #[allow(clippy::too_many_arguments)]

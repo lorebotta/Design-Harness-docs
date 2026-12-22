@@ -31,6 +31,9 @@ try{
 const bin=path.join(root,'bin','design-harness'+(process.platform==='win32'?'.exe':''));
 const assets=path.join(root,'resources');
 const env={...process.env,DESIGN_HARNESS_BIN:bin,DESIGN_HARNESS_RESOURCES:assets,DESIGN_HARNESS_BROWSER_WORKER:path.join(assets,'workers','browser','dist','worker.js')};
+// What an agent can call from any folder: the portable command, or npm's own.
+const command=['design-harness.cmd','.bin/design-harness.cmd','.bin/design-harness'].map((n,i)=>path.join(root,'..','..',i?'':'..',n)).find(f=>fs.existsSync(f)&&(process.platform!=='win32'||f.endsWith('.cmd')));
+if(command)env.DESIGN_HARNESS_COMMAND=command;
 
 const ownedDirectory=(dir)=>{
  const m=fs.lstatSync(dir);
