@@ -1,30 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="222" viewBox="0 0 960 222" role="img" aria-label="Design Harness · From a brief to competing layouts and browser checks">
-<title>Design Harness · From a brief to competing layouts and browser checks</title>
-<rect width="960" height="222" rx="20" fill="#101825"/>
-<g font-family="Arial, Helvetica, sans-serif" fill="#f3f7ff">
-<g transform="translate(40 42)">
-<rect width="54" height="54" rx="13" fill="#86f3ca"/>
-<path d="M12 12h6a15 15 0 0 1 0 30h-6z M41 12v30M33 27h8" stroke="#101825" fill="none" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="250" viewBox="0 0 960 250" role="img" aria-label="Design Harness. Paste your address, choose one of three designs, receive the site.">
+<title>Design Harness. Paste your address, choose one of three designs, receive the site.</title>
+<rect width="960" height="250" fill="#672c39"/>
+<g transform="translate(48 48) scale(1.25)"><path fill="#f4efe9" fill-rule="evenodd" d="M7 3h16v16.7l17.4 17.4v-24H56V61H40.7V44.2H22.2V61H7zm12.4 19.8v17h16.9z"/></g>
+<g font-family="'Segoe UI', Helvetica, Arial, sans-serif" fill="#f4efe9">
+<text x="54" y="186" font-size="46" font-weight="700" letter-spacing="-1">Design Harness</text>
+<text x="56" y="217" font-size="19" fill="#e2c9c4">Your site, your brand, a better design.</text>
+<g font-size="16"><text x="462" y="217">Your address</text><text x="632" y="217">Three designs</text><text x="811" y="217">Your site</text></g>
 </g>
-<text x="114" y="77" font-size="17" font-weight="bold" letter-spacing="3" fill="#86f3ca">BETA SPECIFICATIONS</text>
-<text x="37" y="151" font-size="54" letter-spacing="-2" font-weight="bold">Design Harness</text>
-<text x="40" y="185" fill="#c1ccdf" font-size="21">For Codex and Claude Code</text>
-<g stroke="#52617b" stroke-width="2" fill="none"><path d="M592 97h30l-6-6m6 6-6 6M777 97h32l-6-6m6 6-6 6"/></g>
-<g transform="translate(500 48)">
-<rect width="78" height="98" rx="8" fill="#1d2c40" stroke="#7789a5"/>
-<path d="M14 20h27" stroke="#86f3ca" stroke-width="6"/><path d="M14 39h49M14 51h42M14 63h48M14 75h25" stroke="#9eafc9" stroke-width="4"/>
+<g transform="translate(462 98)"><rect width="104" height="30" fill="#f4efe9"/><path d="M12 15h52" stroke="#672c39" stroke-width="4"/><path d="M72 7v16" stroke="#672c39" stroke-width="2"/></g>
+<g transform="translate(632 48)">
+<rect width="62" height="84" fill="#e2c9c4"/><rect width="62" height="42" fill="#b9807a"/><path d="M8 54h34M8 64h22" stroke="#672c39" stroke-width="4"/>
+<rect x="34" y="28" width="62" height="100" fill="#d8a24a"/><rect x="34" y="28" width="26" height="100" fill="#f4efe9"/><path d="M68 44h20M68 54h12" stroke="#672c39" stroke-width="4"/>
+<rect x="74" y="58" width="62" height="86" fill="#f4efe9"/><circle cx="105" cy="89" r="19" fill="#672c39"/><path d="M84 122h42M84 132h26" stroke="#672c39" stroke-width="4"/>
 </g>
-<g transform="translate(638 46)">
-<rect width="102" height="77" rx="7" fill="#242a43" stroke="#bca7ff"/>
-<path d="M9 10h84v30H9zM9 47h38v20H9zM52 47h41v20H52z" fill="#a992f5"/>
-<rect x="22" y="30" width="102" height="77" rx="7" fill="#1c2a42" stroke="#a9ceff"/>
-<path d="M32 40h25v57H32zM63 40h51v15H63zM63 61h51v15H63zM63 82h51v15H63z" fill="#86b9ff"/>
-</g>
-<g transform="translate(826 49)">
-<rect width="96" height="95" rx="9" fill="#162e34" stroke="#86f3ca"/>
-<path d="M0 19h96" stroke="#86f3ca"/><path d="M10 10h5m5 0h5m5 0h5" stroke="#86f3ca" stroke-width="4"/>
-<path d="M27 57l14 14 29-31" fill="none" stroke="#86f3ca" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
-<g text-anchor="middle" font-size="18" font-weight="bold"><text x="539" y="184">Brief</text><text x="700" y="184">Compare</text><text x="874" y="184">Verify</text></g>
-</g>
+<g transform="translate(811 48)"><rect width="102" height="144" fill="#f4efe9"/><circle cx="51" cy="50" r="31" fill="#672c39"/><path d="M14 98h74M14 112h46" stroke="#672c39" stroke-width="6"/><rect x="14" y="123" width="34" height="11" fill="#d8a24a"/></g>
 </svg>

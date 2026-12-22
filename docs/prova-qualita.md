@@ -27,7 +27,7 @@ L'harness impiega 11-12 minuti: circa sei per tre proposte, cinque o sei per cos
 - **Caratteri.** La raccolta ha dodici famiglie: due siti su cinque usano la stessa coppia. Con l'uso rischia di diventare uno stile riconoscibile.
 - **Pagine interne.** Scrivendo l'indirizzo senza `www`, l'harness leggeva solo la prima pagina dei siti che stanno su `www`. Trovato nella revisione finale e corretto. Le cinque prove usavano già l'indirizzo giusto e non ne hanno risentito.
 
-## Dopo il voto: metodo cambiato e due siti rifatti
+## Dopo il voto: metodo cambiato e siti rifatti
 
 Lo stesso giorno sono stati cambiati quattro punti.
 
@@ -63,4 +63,4 @@ Poi lo studio è stato rifatto da zero, con la stessa richiesta e senza suggerim
 
 Restavano due difetti, trovati guardando la pagina e non dai controlli: i tre archi del logo ricalcati come decorazione e, sul telefono, nessun pulsante per l'appuntamento nella prima schermata. Una modifica (36.738 token, 83 secondi) li ha tolti e i controlli sono rimasti superati. Entrambi sono diventati una regola per chi costruisce la pagina.
 
-Manca ancora il giudizio dell'utente su questa versione. Un solo sito rifatto non dimostra che il marchio sarà rispettato sempre.
+**Il giudizio dell'utente:** accettata, senza entusiasmo («non mi fa proprio impazzire però va bene così»). Il marchio ora c'è, la forza no: è il prossimo punto da migliorare. Un solo sito rifatto non dimostra che il marchio sarà rispettato sempre.

@@ -2,7 +2,9 @@
 
 December 16, 2026 · A proposed open-source engine for Codex and Claude Code.
 
-**Start with [00-start.md](00-start.md)** for the prompt to paste into a new chat. Keep the included [visual library](../../knowledge/README.en.md) beside the docs. Commands, options and examples describe the software to be built.
+**Start with [00-start.md](00-start.md)** for the prompt to paste into a new chat. Keep the included [visual library](../../knowledge/README.en.md) beside the docs. Commands, options and examples describe the project as planned before the code.
+
+> The program now exists: see the [main README](../../README.md) and, in Italian, [how to use it](../using-beta.md) and [what is proven](../STATO.md). Where these documents differ, those prevail.
 
 The technical choice is Rust for the CLI, sessions, selection, state and budgeting, with TypeScript for Playwright. The beta must work for people without design expertise. The goal is to take a complete pipeline into field testing. Extensive comparative validation follows release.
 

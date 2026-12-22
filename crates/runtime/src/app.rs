@@ -244,6 +244,8 @@ fn workspace(i: &Value) -> R<Value> {
         .as_str()
         .or_else(|| projects.first().and_then(|p| p["id"].as_str()))
     else {
+        // The first window ever opened must already offer the person's own AI.
+        w["providers"] = workspace_providers(false);
         return Ok(w);
     };
     let p = project(k)?;

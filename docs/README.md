@@ -2,7 +2,9 @@
 
 16 dicembre 2026 · Progetto di un motore open source per Codex e Claude Code.
 
-**Inizia da [00-avvio.md](00-avvio.md)** per il messaggio da incollare nella nuova chat. Questa cartella contiene le specifiche. La radice include anche `knowledge/`, biblioteca visiva seed v1 già popolata. Comandi, opzioni ed esempi descrivono il software da realizzare.
+**Inizia da [00-avvio.md](00-avvio.md)** per il messaggio da incollare nella nuova chat. Questa cartella contiene le specifiche. La radice include anche `knowledge/`, biblioteca visiva seed v1 già popolata. Comandi, opzioni ed esempi descrivono il progetto com'era pensato prima del codice.
+
+> Il programma ora esiste: [come si usa](using-beta.md) e [cosa è provato](STATO.md). Dove questi documenti dicono altro, valgono quei due.
 
 La decisione tecnica è Rust per CLI, sessioni, selezione, stato e budget con TypeScript per Playwright. La beta deve funzionare per chi non conosce il design. L’obiettivo è arrivare alla prova sul campo con una pipeline completa. La validazione comparativa estesa viene dopo il rilascio.
 

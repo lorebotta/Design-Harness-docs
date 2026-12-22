@@ -11,11 +11,11 @@ You start the work and report it. The harness makes the proposals: do not design
 
 1. You need two things: what the person wants, in their own words, and the address of the current site if there is one. Ask only for what is missing.
 2. Run `design-harness doctor --json`. If something is missing, say what in plain words and stop. Install nothing without asking.
-3. Tell the person: the harness opens their public page, sends its content to their own AI client, and uses up to 5 requests for the proposals, then 3 to build the site and 1 more if they want it to choose. Continue only after they agree. Their yes is what `--confirm` stands for: never add it on your own.
+3. Tell the person: the harness opens their public page, sends its content to their own AI client, and uses up to 8 requests for the proposals, then 3 to build the site and 1 more if they want it to choose. Continue only after they agree. Their yes is what `--confirm` stands for: never add it on your own.
 
 ## Run
 
-Each command takes minutes: 5 to 12 for proposals, 5 to 12 to build. Run it in the background or with the longest timeout, outside the network sandbox, and never start it twice. `--provider` is the client the person wants to use: `codex`, `claude` or `ollama`.
+Each command takes minutes: usually about 10 for proposals and 5 to 8 to build. Run it in the background or with the longest timeout, outside the network sandbox, and never start it twice. `--provider` is the client the person wants to use: `codex`, `claude` or `ollama`.
 
 ```
 design-harness site --url https://example.com --text "Rifai il design del mio sito" --provider codex --confirm --json

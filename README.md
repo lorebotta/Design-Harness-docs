@@ -1,16 +1,18 @@
-![Design Harness](assets/overview.svg)
+![Design Harness: paste your address, choose one of three designs, receive the site](assets/overview.svg)
 
 # Design Harness
 
-**Ask your own AI for a new design of your site. Get a real one.**
+**Ask your own AI for a new design of your site. Get one that still looks like you.**
 
-You write "redesign my site" and paste the address. Design Harness looks at the page, works out three different directions as real pages, recommends one and tells you why. You pick, refuse, or let it choose. Then it builds the site, checks it in a real browser and leaves it in a folder.
+You write "redesign my site" and paste the address. Design Harness looks at the page, draws three directions as real pages, recommends one and tells you why. You pick, refuse, or let it choose. Then it builds the site, checks it in a real browser and leaves it in a folder.
 
 It runs on your computer and uses the AI you already have: Codex with a ChatGPT plan, Claude Code, or a local model through Ollama. It never publishes anything and never touches your current site.
 
-**In italiano:** [guida completa](docs/using-beta.md) · [stato della beta](docs/STATO.md)
+> **Beta source, no release published yet.** The whole path works on Windows 11 with Codex. Read [what is proven and what is not](docs/STATO.md) (Italian).
 
-> Development source. No release is published yet. See [what has been proven and what has not](docs/STATO.md).
+![The first window: the address of the site and what you want](assets/window.png)
+
+**In italiano** · Scrivi «rifammi il design del mio sito» e incolla l'indirizzo. Design Harness guarda il sito, prepara tre proposte come pagine vere che restano riconoscibili come il tuo marchio, te ne consiglia una e costruisce quella che scegli. Usa l'AI che hai già e lavora sul tuo computer. [Guida completa](docs/using-beta.md) · [Stato della beta](docs/STATO.md) · [Prove di qualità](docs/prova-qualita.md)
 
 ## Why not just ask the AI
 
@@ -27,16 +29,15 @@ Taste is not guaranteed by code. The checks prove that the page works; whether i
 
 ## What came out
 
-Five real sites were redesigned on 22 December 2026 with the same request; here are four. No picture is published here: the photos and logos belong to those businesses.
+The only judge of beauty so far is one person, the owner of this project. On 22 December 2026 five real sites were redesigned with the same request, "redesign my site".
 
-| Before | After |
-|---|---|
-| **Mountain hut.** Name over a photo; the news that it is closed for winter sat in a block below | "The hut is closed." set large beside an illustration of the actual building in the snow, and six small yellow beds for the six places left open |
-| **Bell foundry.** Name and photo cropped in an arch | The family portrait uncropped, with a bell mould taller than the men; services as a list of verbs: restore, cast, engrave, replace |
-| **Paper museum.** Full-screen photo with a menu over it, no headline | A printed poster: giant black letters split by a photo of the machine. **Delivered with a defect:** some links had a hidden name different from the visible one, and the correction did not fix it at first; it does now |
-| **Sushi takeaway.** Order portal | Orange and black page around the restaurant's fish. The weakest: the only photo is small and it shows |
+| Round | What changed | Judgement |
+|---|---|---|
+| **First**, five sites compared blind with the same AI used alone | – | Not good enough yet |
+| **Second**, a bell foundry and a Pilates studio | 220 references seen large and while scrolling; every proposal redrawn once by its author | Foundry: liked a lot. Studio: all three refused, they no longer looked like that business |
+| **Third**, the studio again from zero | The brand is described first, the author sees the current site, an unrecognisable page cannot be advised | Accepted, without enthusiasm |
 
-After the blind vote the owner's judgement was that the design was not good enough yet. The method was changed the same day and two of the sites were redone. One was liked a lot; the other was refused because it no longer looked like that business, which is why the harness now starts from the brand: [measures, failures and method](docs/prova-qualita.md) (Italian). The table describes the first round.
+So it is **not proven** that this beats the same AI used alone. [Measures, failures and method](docs/prova-qualita.md) (Italian). No picture of those sites is published here: the photos and logos belong to those businesses.
 
 ## Use it
 
@@ -47,13 +48,15 @@ design-harness site --url https://example.com --text "Redesign my site" --provid
 design-harness site --work ID --choose best --confirm
 ```
 
-`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 11 requests, or 12 if the harness chooses for you; the three sites finished with this method used 336,000 to 367,000 tokens of the plan and 15 to 17 minutes, a third more than before or slightly above. No extra credits are ever switched on.
+`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 11 requests, or 12 if the harness chooses for you; the three sites finished with the current method used 336,000 to 367,000 tokens of the plan and 15 to 17 minutes. A later change, such as "make the title bigger", takes about 35,000. No extra credits are ever switched on.
 
 You receive the site ready to upload, `DESIGN.md` with the decisions, the design tokens and a report of what was checked.
 
 ## Limits of this beta
 
 - It delivers one static page. Carts, logins, forms and back ends stay on your current site and the links lead there.
+- Claude Code and Ollama are connected but no real site has been finished with them yet.
+- Only twelve typeface families: with use, two sites may end up sounding alike.
 - Tried on Windows 11, also as a [folder to unzip](packaging/LEGGIMI-WINDOWS.md) without installing Node or Rust. Linux needs another run after the latest changes. macOS is not supported.
 - Use it only on sites and material you have rights to.
 
@@ -76,11 +79,11 @@ Set `DESIGN_HARNESS_BIN` to the program just built and `DESIGN_HARNESS_RESOURCES
 | `workers/browser` | Opens and checks pages with Playwright |
 | `workers/boards` | Prepares photos |
 | `apps/desktop` | The window |
-| `prompts/` | What the AI is asked at each step |
-| `knowledge/` | References, typefaces and methods, with sources |
+| `prompts/` | What the AI is asked at each step: the heart of the method |
+| `knowledge/` | 220 sites to study in 11 themes and 54 sub-themes, typefaces and methods, with sources |
 | `skills/` | The guide for Codex and Claude Code |
 
-Original specification: [English](docs/en/README.md) · [Italiano](docs/README.md). Data and safety: [SECURITY.md](SECURITY.md).
+The numbered documents are the original specification, written before the code: [English](docs/en/README.md) · [Italiano](docs/README.md). Data and safety: [SECURITY.md](SECURITY.md).
 
 ## Rights
 

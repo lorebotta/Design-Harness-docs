@@ -1,6 +1,6 @@
 # Stato del ramo di sviluppo
 
-**22 dicembre 2026 · Windows · ramo locale `ripara/percorso-creativo`,** nato dalla [PR 2](https://github.com/lorebotta/Design-Harness-docs/pull/2).
+**22 dicembre 2026 · provato su Windows 11.** Sostituisce il lavoro delle bozze [1](https://github.com/lorebotta/Design-Harness-docs/pull/1) e [2](https://github.com/lorebotta/Design-Harness-docs/pull/2), che contiene per intero.
 
 - [Come si usa](docs/using-beta.md)
 - [Cosa è provato e cosa manca](docs/STATO.md)

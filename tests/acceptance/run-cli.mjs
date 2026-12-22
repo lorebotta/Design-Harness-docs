@@ -18,7 +18,7 @@ const records=[];function run(args,input,expected=0){
 function ui(op,input={}){const j=run(['ui'],JSON.stringify({v:1,id:'qa',op,input}));assert.equal(j.ok,true,JSON.stringify(j));return j.output;}
 try{
  const doc=run(['doctor','--json']);assert.equal(doc.metered_calls,0);assert.equal(doc.worker_compiled,true);assert.equal(doc.seed_records,90);
- assert.equal(ui('workspace.get').projects.length,0);
+ const first=ui('workspace.get');assert.equal(first.projects.length,0);assert.deepEqual(first.providers.map(p=>p.id),['ollama','codex','claude'],'the first window must offer an AI');
  const pr=ui('project.create',{name:'Progetto prova'}),sid=ui('session.create',{project_id:pr.project_id,title:'Sessione prova'});
  const w=ui('workspace.get',{project_id:pr.project_id,session_id:sid.session_id});assert.equal(w.session_id,sid.session_id);assert.equal(w.projects.length,1);
  const css=await fs.readFile(path.join(dir,'style.css'),'utf8');
