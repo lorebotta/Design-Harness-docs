@@ -4,14 +4,17 @@
 
 | Requisito | Prova | Esito |
 |---|---|---|
-| Dall'indirizzo al sito finito con la propria AI | Due siti veri completati su Windows con Codex e piano ChatGPT | Funziona. Il giudizio sul gusto è dell'utente |
+| Dall'indirizzo al sito finito con la propria AI | Cinque siti veri completati su Windows con Codex e piano ChatGPT | Funziona. Uno su cinque è uscito con un difetto di accessibilità, poi corretto con una richiesta |
+| Design migliore della stessa AI usata da sola | [Cinque confronti preparati alla cieca](prova-qualita.md) | Manca il voto dell'utente |
 | Claude Code | Protocollo provato con un client simulato | Manca la prima richiesta reale |
 | Ollama | Protocollo provato con risposte registrate | Manca una prova con un modello che legge le immagini |
-| Leggere il sito da rifare | Testi, foto, logo e schermate raccolti da soli su tre siti | Funziona sulle pagine pubbliche. Rispetta `robots.txt` |
+| Leggere il sito da rifare | Testi, foto, logo e schermate raccolti da soli su cinque siti | Funziona sulle pagine pubbliche. Rispetta `robots.txt` |
 | Proposte diverse fra loro | Confronto automatico di struttura e aspetto prima della critica | Funziona |
 | Percorso completo senza spendere token | Prova con risposte registrate, da indirizzo a cartella esportata | Superata su Windows |
 | Cinque percorsi d'uso T1–T5 | [Prove nel browser vero](acceptance-results.md) | Superate su Windows |
-| Finestra | Usata a 1440 e 390 pixel | Manca una prova con tecnologie assistive |
+| Finestra | Un sito vero dall'indirizzo alla cartella con i soli pulsanti; vista a 1440, 390 e 320 pixel | Funziona. Manca una prova con tecnologie assistive |
+| Pacchetto Windows | Costruito, estratto e avviato su Windows 11 senza Rust né Node nel percorso; installazione, aggiornamento e rimozione | Funziona. Non è firmato |
+| Linux | Prove preparate per GitHub, mai eseguite dopo le ultime modifiche | Da verificare |
 | Vecchi progetti | Copie di due archivi reali aperte con scelte e rifiuti intatti | Funziona |
 | Modifica diretta di un progetto esistente | Nessuna in questa versione | Non disponibile. Il sito nuovo arriva in una cartella separata |
 | macOS | Nessuna | Non supportato |

@@ -42,7 +42,7 @@ design-harness site --work ID --reject "Troppo freddo" --confirm --json
 
 ## Quanto consuma
 
-Al massimo 5 richieste per le proposte, una in più se vuoi che scelga l'harness e 4 per costruire il sito. Nelle prove un sito completo ha usato fra 208.000 e 241.000 token. L'app legge la quota del piano prima di partire e si ferma quando è finita. Non attiva crediti o pagamenti.
+Al massimo 5 richieste per le proposte, una in più se vuoi che scelga l'harness e 4 per costruire il sito. Nelle [cinque prove](prova-qualita.md) un sito completo ha usato fra 208.000 e 277.000 token e 11-12 minuti. L'app legge la quota del piano prima di partire e si ferma quando è finita. Non attiva crediti o pagamenti.
 
 ## Controlli e limiti
 

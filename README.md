@@ -24,6 +24,19 @@ A single prompt tends to give the most likely page: the same hero, the same thre
 
 Taste is not guaranteed by code. The checks prove that the page works; whether it is beautiful is your call.
 
+## What came out
+
+Five real sites were redesigned on 22 December 2026 with the same request; here are four. No picture is published here: the photos and logos belong to those businesses.
+
+| Before | After |
+|---|---|
+| **Mountain hut.** Name over a photo; the news that it is closed for winter sat in a block below | "The hut is closed." set large beside an illustration of the actual building in the snow, and six small yellow beds for the six places left open |
+| **Bell foundry.** Name and photo cropped in an arch | The family portrait uncropped, with a bell mould taller than the men; services as a list of verbs: restore, cast, engrave, replace |
+| **Paper museum.** Full-screen photo with a menu over it, no headline | A printed poster: giant black letters split by a photo of the machine. **Delivered with a defect:** some links had a hidden name different from the visible one, and the correction did not fix it at first; it does now |
+| **Sushi takeaway.** Order portal | Orange and black page around the restaurant's fish. The weakest: the only photo is small and it shows |
+
+The same AI also did the job alone. Who wins is decided by a blind vote that has not happened yet: [measures, failures and method](docs/prova-qualita.md) (Italian).
+
 ## Use it
 
 Open the window with `design-harness desktop`, or install the skill for your assistant with `design-harness init --agent both` and ask "redesign my site". From a terminal:
@@ -33,14 +46,14 @@ design-harness site --url https://example.com --text "Redesign my site" --provid
 design-harness site --work ID --choose best --confirm
 ```
 
-`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 10 requests; the ones measured so far used 208,000 to 241,000 tokens of the plan. No extra credits are ever switched on.
+`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 10 requests; the five measured so far used 208,000 to 277,000 tokens of the plan and 11 to 12 minutes. No extra credits are ever switched on.
 
 You receive the site ready to upload, `DESIGN.md` with the decisions, the design tokens and a report of what was checked.
 
 ## Limits of this beta
 
 - It delivers one static page. Carts, logins, forms and back ends stay on your current site and the links lead there.
-- Tried on Windows. Linux needs another run after the latest changes. macOS is not supported.
+- Tried on Windows 11, also as a [folder to unzip](packaging/LEGGIMI-WINDOWS.md) without installing Node or Rust. Linux needs another run after the latest changes. macOS is not supported.
 - Use it only on sites and material you have rights to.
 
 ## Run from source
