@@ -562,7 +562,7 @@ fn from_an_address_to_a_judged_gallery() {
     }
     // The folder opens on its own and never lands on something that exists.
     let folder = tempfile::tempdir().unwrap();
-    let folder = PathBuf::from(folder.path()).join("Forno");
+    let folder = folder.path().canonicalize().unwrap().join("Forno");
     fs::create_dir_all(folder.parent().unwrap()).unwrap();
     let s = p.store().unwrap();
     let doc = explore::load(&s, &sid).unwrap();
