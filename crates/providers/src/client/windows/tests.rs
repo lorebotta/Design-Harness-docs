@@ -86,6 +86,7 @@ fn fixture() {
 
 #[test]
 fn suspended_child_is_in_its_private_job_without_unrelated_handles() {
+    let _alone = super::super::ORDINARY_SPAWN.lock().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("unrelated");
     let file = fs::File::options()
@@ -128,7 +129,7 @@ fn suspended_child_is_in_its_private_job_without_unrelated_handles() {
 }
 
 #[test]
-fn captures_pipes_and_preserves_literal_arguments_with_the_production_gate_closed() {
+fn captures_pipes_and_preserves_literal_arguments() {
     let dir = tempfile::tempdir().unwrap();
     let exe = env::current_exe().unwrap();
     let input = "È ancora una prova\n".as_bytes();
@@ -141,12 +142,6 @@ fn captures_pipes_and_preserves_literal_arguments_with_the_production_gate_close
             .unwrap_err()
             .code,
         "CLI_START_FAILED"
-    );
-    assert_eq!(
-        super::super::run(&exe, &args("echo"), input, dir.path(), &c, d)
-            .unwrap_err()
-            .code,
-        "PLATFORM_UNVERIFIED"
     );
     let (rc, out, stderr) = run(&exe, &args("echo"), input, dir.path(), &c, d).unwrap();
     assert!(rc.success(), "{:?}", String::from_utf8_lossy(&stderr));

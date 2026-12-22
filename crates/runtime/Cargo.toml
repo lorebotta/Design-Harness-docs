@@ -20,7 +20,7 @@ design-harness-providers={path="../providers"}
 tempfile.workspace=true
 
 [target.'cfg(windows)'.dev-dependencies]
-design-harness-providers={path="../providers", features=["codex-trial"]}
+design-harness-providers={path="../providers"}
 
 [target.'cfg(unix)'.dependencies]
 libc="0.2"

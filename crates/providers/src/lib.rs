@@ -2,12 +2,12 @@
 //! The caller reserves one invocation per call (including any repair) and chooses
 //! a provider explicitly. These adapters never pick another billing path.
 mod client;
-#[cfg(all(windows, feature = "codex-trial"))]
-pub use client::sol;
+#[cfg(windows)]
+pub use client::codex;
 mod local;
 mod schema;
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -49,6 +49,8 @@ pub struct Usage {
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
     pub cost_known: bool,
+    /// As reported by the client, never the requested name.
+    pub model: Option<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProviderResponse {
@@ -95,6 +97,8 @@ pub struct ProviderRequest {
     pub prompt: String,
     pub schema: Value,
     pub model: Option<String>,
+    /// Reasoning level, in the vocabulary of the chosen client.
+    pub effort: Option<String>,
     /// Trusted, explicit per-run authorization for a first-party remote CLI.
     pub allow_remote: bool,
     /// A remote hard money cap cannot be guaranteed by these adapters.
@@ -113,6 +117,7 @@ impl ProviderRequest {
             prompt: prompt.into(),
             schema,
             model: None,
+            effort: None,
             allow_remote: false,
             hard_cost_limit: None,
             timeout_ms: 90_000,
@@ -149,6 +154,32 @@ pub fn probe(p: Provider) -> Probe {
         live_verified: false,
     }
 }
+/// What the person's own client offers right now. Sends no design request and
+/// returns no account identity.
+pub fn status(p: Provider) -> R<Value> {
+    let program = |name| {
+        client::resolve(name)
+            .ok_or_else(|| err("CLI_MISSING", "Installa la CLI ufficiale scelta e riprova."))
+    };
+    let d = Instant::now() + Duration::from_secs(45);
+    match p {
+        #[cfg(windows)]
+        Provider::Codex => client::codex::status(&program("codex")?, d),
+        #[cfg(not(windows))]
+        Provider::Codex => Ok(json!({"ready":null,"models":[]})),
+        Provider::Claude => {
+            client::claude_signed_in(&program("claude")?, &CancelToken::default(), d)?;
+            // The client accepts these aliases but has no command that lists models.
+            let models = ["opus", "sonnet", "haiku"].map(|m| {
+                json!({"model":m,"name":m,"default":m=="opus","effort":"medium",
+                    "efforts":["low","medium","high"]})
+            });
+            Ok(json!({"ready":true,"models":models}))
+        }
+        Provider::Ollama => Ok(json!({"ready":local::available(),"models":[]})),
+        Provider::Mock => Ok(json!({"ready":true,"models":[]})),
+    }
+}
 pub fn usage(r: &ProviderResponse) -> &Usage {
     &r.usage
 }
@@ -178,6 +209,12 @@ pub fn generate(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
                 .all(|c| c.is_ascii_alphanumeric() || b".:_/-".contains(&c))
     }) {
         return Err(err("INVALID_MODEL", "Nome modello non valido."));
+    }
+    if q.effort
+        .as_ref()
+        .is_some_and(|s| !(1..=16).contains(&s.len()) || !s.bytes().all(|c| c.is_ascii_lowercase()))
+    {
+        return Err(err("INVALID_EFFORT", "Livello di ragionamento non valido."));
     }
     if matches!(q.provider, Provider::Codex | Provider::Claude) {
         if !q.allow_remote {

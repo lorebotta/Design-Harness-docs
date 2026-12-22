@@ -1,21 +1,23 @@
-//! Test supervisor for Windows 10+.
+//! Process supervisor for Windows 10+.
 //! A job bounds process lifetime, not access to files, user credentials or the network.
 use super::*;
 use std::{
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    os::windows::{
+        io::{AsRawHandle, FromRawHandle, OwnedHandle},
+        process::ExitStatusExt,
+    },
+    process::ExitStatus,
     ptr,
 };
-#[cfg(test)]
-use std::{os::windows::process::ExitStatusExt, process::ExitStatus};
-use windows_sys::Win32::System::{JobObjects::*, Threading::ResumeThread};
-#[cfg(test)]
 use windows_sys::Win32::{
     Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT},
-    System::Threading::{GetExitCodeProcess, WaitForSingleObject},
+    System::{
+        JobObjects::*,
+        Threading::{GetExitCodeProcess, ResumeThread, WaitForSingleObject},
+    },
 };
 
-#[cfg(feature = "codex-trial")]
-pub mod sol;
+pub mod codex;
 mod spawn;
 #[cfg(test)]
 mod tests;
@@ -84,7 +86,6 @@ fn is_empty(job: &OwnedHandle) -> R<bool> {
     Ok(info.ActiveProcesses == 0)
 }
 
-#[cfg(test)]
 pub(super) fn run(
     program: &Path,
     args: &[OsString],

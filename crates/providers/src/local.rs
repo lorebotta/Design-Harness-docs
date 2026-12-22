@@ -127,6 +127,7 @@ fn generate_at(
             input_tokens: v["prompt_eval_count"].as_u64(),
             output_tokens: v["eval_count"].as_u64(),
             cost_known: false,
+            model: None,
         },
     ))
 }

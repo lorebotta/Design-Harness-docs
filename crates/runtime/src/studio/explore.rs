@@ -423,7 +423,7 @@ fn reply(output: &Value, job: &Value) -> R<Value> {
     let generated = output["output_tokens"].as_u64().ok_or("LOCAL_PROTOCOL")?;
     let model = text(job, "model")?;
     #[cfg(all(test, windows))]
-    if model == design_harness_providers::sol::MODEL {
+    if model == design_harness_providers::codex::MODEL {
         return sol::reply(output, job, input, generated);
     }
     let (weights, context) = if model == qwen::MODEL {

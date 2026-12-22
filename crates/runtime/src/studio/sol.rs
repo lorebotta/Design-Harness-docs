@@ -1,7 +1,7 @@
 //! Explicit synthetic trials only. This module is absent in application builds.
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use design_harness_providers::sol as codex;
+use design_harness_providers::codex;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -64,8 +64,8 @@ pub(super) fn infer(job: &Value, deadline: Instant, cancel: &Path) -> R<Value> {
         "CODEX_MODEL_CHANGED",
     )?;
     let sentinel = cancel.to_owned();
-    let result = codex::trial(Some(job.clone()), deadline, move || interrupted(&sentinel))
-        .map_err(|e| e.code)?;
+    let result =
+        codex::trial(job.clone(), deadline, move || interrupted(&sentinel)).map_err(|e| e.code)?;
     require(!interrupted(cancel), "CODEX_CANCELLED")?;
     require(
         result["ordinary_usage_after"] == true,

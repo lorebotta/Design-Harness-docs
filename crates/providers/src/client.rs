@@ -3,17 +3,15 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::json;
 use std::ffi::OsString;
 
-// Production CLI execution remains blocked. Only the test target opts into
-// the separate Codex app-server experiment.
-#[cfg(all(windows, any(test, feature = "codex-trial")))]
+#[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub use windows::codex;
+#[cfg(windows)]
+use windows::run;
 
-#[cfg(all(windows, feature = "codex-trial"))]
-pub use windows::sol;
-
-#[cfg(any(unix, all(windows, test)))]
+#[cfg(any(unix, test))]
 use std::process::{Command, Stdio};
-#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 use std::{
     io::{Read, Write},
     sync::{
@@ -22,33 +20,55 @@ use std::{
     },
     thread,
 };
-#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 const CAP: usize = 4 * 1024 * 1024;
+#[cfg(windows)]
+const CODEX: &str = "vendor/x86_64-pc-windows-msvc/bin/codex.exe";
+/// npm puts only .cmd shims on PATH. The signed program is inside the package
+/// next to them, so no shim and no shell ever has to run.
+#[cfg(windows)]
+fn packaged(dir: &Path, name: &str) -> Vec<PathBuf> {
+    let modules = dir.join("node_modules");
+    if name == "codex" {
+        vec![
+            modules
+                .join("@openai/codex/node_modules/@openai/codex-win32-x64")
+                .join(CODEX),
+            modules.join("@openai/codex-win32-x64").join(CODEX),
+        ]
+    } else {
+        vec![modules.join("@anthropic-ai/claude-code/bin/claude.exe")]
+    }
+}
 /// Avoid resolving an executable relative to a project-controlled cwd or
 /// invoking a shell or .cmd shim. PATH must come from the trusted launcher.
 pub(super) fn resolve(name: &str) -> Option<PathBuf> {
     let paths = std::env::var_os("PATH")?;
     for dir in std::env::split_paths(&paths).filter(|p| p.is_absolute()) {
-        let p = dir.join(if cfg!(windows) {
-            format!("{name}.exe")
-        } else {
-            name.into()
-        });
-        let Ok(m) = std::fs::metadata(&p) else {
-            continue;
+        #[cfg(windows)]
+        let places = {
+            let mut places = vec![dir.join(format!("{name}.exe"))];
+            places.extend(packaged(&dir, name));
+            places
         };
-        if !m.is_file() {
-            continue;
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            if m.permissions().mode() & 0o111 == 0 {
+        #[cfg(not(windows))]
+        let places = [dir.join(name)];
+        for p in places {
+            let Ok(m) = std::fs::metadata(&p) else {
+                continue;
+            };
+            if !m.is_file() {
                 continue;
             }
-        }
-        if let Ok(p) = p.canonicalize() {
-            return Some(p);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                if m.permissions().mode() & 0o111 == 0 {
+                    continue;
+                }
+            }
+            if let Ok(p) = p.canonicalize() {
+                return Some(p);
+            }
         }
     }
     None
@@ -68,6 +88,33 @@ pub(super) fn generate(
 ) -> R<(Value, Usage)> {
     let program = resolve(named(q))
         .ok_or_else(|| err("CLI_MISSING", "Installa la CLI ufficiale scelta e riprova."))?;
+    #[cfg(windows)]
+    if q.provider == Provider::Codex {
+        let job = codex::Job {
+            prompt: q.prompt.clone(),
+            schema: Some(q.schema.clone()),
+            images: img.iter().map(|x| (x.ext, x.bytes.clone())).collect(),
+        };
+        let token = c.clone();
+        let r = codex::ask(
+            &program,
+            q.model.clone(),
+            q.effort.clone(),
+            job,
+            d,
+            move || token.is_cancelled(),
+        )?;
+        return Ok((
+            serde_json::from_str(&r.text)
+                .map_err(|_| err("OUTPUT_SCHEMA_INVALID", "Testo finale non JSON."))?,
+            Usage {
+                input_tokens: r.input_tokens,
+                output_tokens: r.output_tokens,
+                cost_known: false,
+                model: Some(format!("{} {}", r.model, r.effort)),
+            },
+        ));
+    }
     using(&program, q, img, c, d)
 }
 fn using(
@@ -131,31 +178,14 @@ fn using(
             args.push("--model".into());
             args.push(model.into())
         }
+        if let Some(effort) = &q.effort {
+            args.push("-c".into());
+            args.push(format!("model_reasoning_effort=\"{effort}\"").into());
+        }
         args.push("-".into());
         input = q.prompt.as_bytes().to_vec();
     } else {
-        let status = run(program, &strings(&["auth", "status"]), &[], cwd, c, d)?;
-        if !status.0.success() {
-            return Err(err(
-                "AUTH_REQUIRED",
-                "Accedi tu a Claude Code tramite la CLI ufficiale.",
-            ));
-        }
-        let signed: Value = serde_json::from_slice(&status.1).map_err(|_| {
-            err(
-                "AUTH_METHOD_UNVERIFIED",
-                "Questa CLI non dichiara il metodo di accesso; aggiornarla prima di procedere.",
-            )
-        })?;
-        if signed.get("loggedIn") == Some(&Value::Bool(false)) || signed["authMethod"] == "none" {
-            return Err(err("AUTH_REQUIRED", "Accedi dalla CLI ufficiale."));
-        }
-        if signed["authMethod"] != "claude.ai" {
-            return Err(err(
-                "AUTH_METHOD_UNVERIFIED",
-                "È richiesto l’accesso personale dall’app Claude Code; nessun passaggio automatico a crediti API.",
-            ));
-        }
+        signed_in(program, cwd, c, d)?;
         args.extend(strings(&[
             "-p",
             "--permission-mode",
@@ -179,6 +209,10 @@ fn using(
         if let Some(model) = &q.model {
             args.push("--model".into());
             args.push(model.into())
+        }
+        if let Some(effort) = &q.effort {
+            args.push("--effort".into());
+            args.push(effort.into())
         }
         if img.is_empty() {
             args.extend(strings(&["--output-format", "json"]));
@@ -211,6 +245,37 @@ fn using(
     } else {
         claude_response(&stdout, !img.is_empty())
     }
+}
+// Accept only the personal subscription sign-in: an API key bills differently.
+fn signed_in(program: &Path, cwd: &Path, c: &CancelToken, d: Instant) -> R<()> {
+    let status = run(program, &strings(&["auth", "status"]), &[], cwd, c, d)?;
+    if !status.0.success() {
+        return Err(err(
+            "AUTH_REQUIRED",
+            "Accedi tu a Claude Code tramite la CLI ufficiale.",
+        ));
+    }
+    let signed: Value = serde_json::from_slice(&status.1).map_err(|_| {
+        err(
+            "AUTH_METHOD_UNVERIFIED",
+            "Questa CLI non dichiara il metodo di accesso; aggiornarla prima di procedere.",
+        )
+    })?;
+    if signed.get("loggedIn") == Some(&Value::Bool(false)) || signed["authMethod"] == "none" {
+        return Err(err("AUTH_REQUIRED", "Accedi dalla CLI ufficiale."));
+    }
+    if signed["authMethod"] != "claude.ai" {
+        return Err(err(
+            "AUTH_METHOD_UNVERIFIED",
+            "È richiesto l’accesso personale dall’app Claude Code; nessun passaggio automatico a crediti API.",
+        ));
+    }
+    Ok(())
+}
+pub(super) fn claude_signed_in(program: &Path, c: &CancelToken, d: Instant) -> R<()> {
+    let temp = tempfile::tempdir()
+        .map_err(|_| err("STAGING_FAILED", "Cartella temporanea non disponibile."))?;
+    signed_in(program, temp.path(), c, d)
 }
 fn strings(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
@@ -363,10 +428,13 @@ fn claude_response(bytes: &[u8], stream: bool) -> R<(Value, Usage)> {
             input_tokens: v.pointer("/usage/input_tokens").and_then(Value::as_u64),
             output_tokens: v.pointer("/usage/output_tokens").and_then(Value::as_u64),
             cost_known: false,
+            // The client names the model(s) that answered as keys of this map.
+            model: v["modelUsage"]
+                .as_object()
+                .and_then(|m| m.keys().next().cloned()),
         },
     ))
 }
-#[cfg(any(unix, all(windows, any(test, feature = "codex-trial"))))]
 fn drain(mut pipe: impl Read, flag: Arc<AtomicBool>) -> Vec<u8> {
     let mut out = vec![];
     let mut buf = [0; 8192];
@@ -478,20 +546,6 @@ fn run(
         }
         Ok((status, stdout, stderr))
     })
-}
-#[cfg(not(unix))]
-fn run(
-    _program: &Path,
-    _args: &[OsString],
-    _input: &[u8],
-    _cwd: &Path,
-    _c: &CancelToken,
-    _d: Instant,
-) -> R<(std::process::ExitStatus, Vec<u8>, Vec<u8>)> {
-    Err(err(
-        "PLATFORM_UNVERIFIED",
-        "Le CLI remote su questo sistema restano disattivate finché l’arresto dell’intero albero di processi non è verificato.",
-    ))
 }
 #[cfg(test)]
 mod tests {
@@ -660,5 +714,78 @@ printf '%s\n' '{"type":"system","subtype":"init"}' '{"type":"result","subtype":"
             .0["ok"],
             true
         )
+    }
+}
+
+// std's spawn passes on every inheritable handle in the process, including the
+// one the supervisor's isolation test creates on purpose.
+#[cfg(all(test, windows))]
+static ORDINARY_SPAWN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(all(test, windows))]
+mod simulated_claude {
+    use super::*;
+
+    // A stand-in program compiled on the spot. It checks what the adapter sends
+    // and answers in the documented result format; no account and no network.
+    const SOURCE: &str = r##"
+use std::io::Read;
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mode = std::fs::read_to_string(std::env::current_exe().unwrap().with_extension("mode")).unwrap();
+    if args == ["auth", "status"] {
+        let method = if mode == "key" { "api_key" } else { "claude.ai" };
+        println!("{{\"loggedIn\":{},\"authMethod\":\"{method}\"}}", mode != "out");
+        return;
+    }
+    let has = |flag: &str, value: &str| args.windows(2).any(|w| w[0] == flag && w[1] == value);
+    assert!(args[0] == "-p" && has("--tools", "") && has("--setting-sources", "") && has("--effort", "medium"));
+    assert!(std::env::var_os("ANTHROPIC_API_KEY").is_none());
+    let mut input = String::new();
+    std::io::stdin().read_to_string(&mut input).unwrap();
+    assert!(input.contains("image/png") && input.contains("Guarda"));
+    if mode == "quota" { eprintln!("usage limit PRIVATE"); std::process::exit(1); }
+    println!("{{\"type\":\"system\"}}");
+    println!("{{\"type\":\"result\",\"subtype\":\"success\",\"structured_output\":{{\"ok\":true}},\"usage\":{{\"input_tokens\":9,\"output_tokens\":2}},\"modelUsage\":{{\"claude-test\":{{}}}}}}");
+}
+"##;
+
+    #[test]
+    fn only_the_personal_sign_in_reaches_a_design_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("client.rs");
+        let program = dir.path().join("client.exe");
+        std::fs::write(&source, SOURCE).unwrap();
+        let built = {
+            let _alone = ORDINARY_SPAWN.lock().unwrap();
+            Command::new("rustc")
+                .arg(&source)
+                .arg("-o")
+                .arg(&program)
+                .stderr(Stdio::inherit())
+                .status()
+                .unwrap()
+        };
+        assert!(built.success());
+        let mut q = ProviderRequest::new(Provider::Claude, "Guarda", json!({}));
+        q.effort = Some("medium".into());
+        let ask = |mode: &str| {
+            std::fs::write(program.with_extension("mode"), mode).unwrap();
+            let img = Image {
+                mime: "image/png",
+                ext: "png",
+                bytes: vec![1, 2, 3],
+            };
+            let until = Instant::now() + Duration::from_secs(20);
+            using(&program, &q, &[img], &Default::default(), until)
+        };
+        let (value, usage) = ask("ok").unwrap();
+        assert_eq!(value["ok"], true);
+        assert_eq!(usage.model.as_deref(), Some("claude-test"));
+        assert_eq!(ask("key").unwrap_err().code, "AUTH_METHOD_UNVERIFIED");
+        assert_eq!(ask("out").unwrap_err().code, "AUTH_REQUIRED");
+        let limited = ask("quota").unwrap_err();
+        assert_eq!(limited.code, "QUOTA_EXHAUSTED");
+        assert!(!limited.to_string().contains("PRIVATE"));
     }
 }
