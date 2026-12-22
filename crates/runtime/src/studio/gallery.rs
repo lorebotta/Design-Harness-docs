@@ -327,34 +327,7 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
         }
         Command::Choose { revision, id } => {
             doc.exploring(revision)?;
-            let b = doc.board(&id)?;
-            let study = doc.study(&b.study_id)?;
-            require(
-                contrast::groups(&serde_json::to_value(&doc)?)?.len() >= 2
-                    || study.sources.iter().any(|v| v.role == Role::ApprovedMockup),
-                "MORE_DIRECTIONS_REQUIRED",
-            )?;
-            // A real page already shows both widths; drawn boards need every view.
-            let needed = if b.layouts.contains_key("page") {
-                &VIEWS[..2]
-            } else {
-                &VIEWS[..]
-            };
-            require(
-                needed.iter().all(|key| b.frames.contains_key(*key)),
-                "FINALIST_INCOMPLETE",
-            )?;
-            validate_study(s, study)?;
-            for hash in b.layouts.values() {
-                s.studio_layout(hash)?;
-            }
-            for visual in b.frames.values() {
-                s.read_blob(&visual.sha256)?;
-            }
-            doc.chosen = Some(id);
-            doc.selected_by = Some(delegation::Actor::User);
-            doc.delegation = None;
-            doc.state = Stage::Selected;
+            choose(s, &mut doc, id, delegation::Actor::User)?;
         }
         Command::RejectAll { revision, reason } => {
             doc.check(revision)?;
@@ -393,4 +366,37 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
         _ => return fail("UNKNOWN_STUDIO_ACTION"),
     }
     doc.commit(s)
+}
+
+pub(super) fn choose(s: &Store, doc: &mut Studio, id: String, by: delegation::Actor) -> R<()> {
+    let b = doc.board(&id)?;
+    let study = doc.study(&b.study_id)?;
+    require(
+        b.layouts.contains_key("page")
+            || contrast::groups(&serde_json::to_value(&doc)?)?.len() >= 2
+            || study.sources.iter().any(|v| v.role == Role::ApprovedMockup),
+        "MORE_DIRECTIONS_REQUIRED",
+    )?;
+    // A real page already shows both widths; drawn boards need every view.
+    let needed = if b.layouts.contains_key("page") {
+        &VIEWS[..2]
+    } else {
+        &VIEWS[..]
+    };
+    require(
+        needed.iter().all(|key| b.frames.contains_key(*key)),
+        "FINALIST_INCOMPLETE",
+    )?;
+    validate_study(s, study)?;
+    for hash in b.layouts.values() {
+        s.studio_layout(hash)?;
+    }
+    for visual in b.frames.values() {
+        s.read_blob(&visual.sha256)?;
+    }
+    doc.chosen = Some(id);
+    doc.selected_by = Some(by);
+    doc.delegation = None;
+    doc.state = Stage::Selected;
+    Ok(())
 }

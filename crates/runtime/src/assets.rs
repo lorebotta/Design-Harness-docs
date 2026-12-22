@@ -563,8 +563,27 @@ pub(super) fn studio_dependencies(
         if links.unresolved {
             return reject("dynamic asset in studio implementation");
         }
+        // A visitor may follow a link to another site; the preview never does.
+        // Forms, scripts and resources stay local.
+        let page = Html::parse_document(std::str::from_utf8(bytes)?);
+        let (out, posts) = (
+            scraper::Selector::parse("a[href],area[href]").expect("static selector"),
+            scraper::Selector::parse("[action],[formaction]").expect("static selector"),
+        );
+        let outward: BTreeSet<&str> = page
+            .select(&out)
+            .filter_map(|e| e.attr("href"))
+            .filter(|h| h.trim().to_ascii_lowercase().starts_with("https://"))
+            .collect();
+        let posted = |raw: &str| {
+            page.select(&posts)
+                .any(|e| [e.attr("action"), e.attr("formaction")].contains(&Some(raw)))
+        };
         let mut files = BTreeSet::new();
         for (raw, nav) in links.items {
+            if nav && outward.contains(raw.as_str()) && !posted(&raw) {
+                continue;
+            }
             if raw.trim().to_ascii_lowercase().starts_with("data:") {
                 return fail("INLINE_ASSET_NOT_AUTHORIZED");
             }

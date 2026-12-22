@@ -11,6 +11,9 @@ Immagini ricevute, nell'ordine indicato da images: il sito attuale, le fotografi
 - Il titolo è disegnato, non riempito: scegli tu dove va a capo (con `<br>` o larghezza in `ch`), stringi interlinea e spaziatura ai corpi grandi, evita parole sole. Il testo corrente resta tra 17 e 20 px, da 45 a 70 caratteri per riga.
 - Le foto hanno un taglio scelto con `object-position` sul soggetto. Niente veli scuri per far leggere il testo: sposta il testo dove l'immagine lo permette o fuori dall'immagine.
 - Il colore dominante occupa davvero la superficie che l'idea gli assegna.
+- La pagina ha profondità senza trucchi: almeno un punto in cui due elementi si incontrano davvero (una lettera che supera il bordo di una foto, un colore che entra in un'immagine, una fotografia che attraversa due sezioni), sempre con il testo leggibile e il soggetto intero.
+- Il segno ricorrente descritto in idea.structure si riconosce in ogni sezione e ogni volta fa un lavoro diverso. Due sezioni consecutive non hanno mai la stessa disposizione.
+- I contrasti sono di grado diverso: qualcosa di enorme, qualcosa di piccolo e preciso, poco nel mezzo. Cura i dettagli che si notano da vicino: apostrofi e trattini corretti, cifre allineate, margini ottici, distanze che si ripetono.
 - L'azione principale è evidente e ha una forma propria del progetto. Disegna gli stati hover e focus-visible.
 - Su telefono ricomponi: altra gerarchia, altri tagli, corpo del titolo pensato per 390 px. Nessuno scorrimento orizzontale, bersagli di almeno 44 px.
 
@@ -20,4 +23,4 @@ Immagini ricevute, nell'ordine indicato da images: il sito attuale, le fotografi
 
 Le formule elencate in avoid sono vietate salvo dove idea le motiva.
 
-**Prima di consegnare** ripercorri mentalmente la pagina alle due larghezze: somma le altezze, controlla cosa cade nella prima schermata, cerca testi che escono dal riquadro, foto tagliate sul volto, righe troppo lunghe. Correggi e consegna solo l'HTML nel campo html.
+**Prima di consegnare** chiediti se un direttore artistico la appenderebbe al muro. Se è soltanto ordinata, torna all'idea e portala più lontano. Poi ripercorri mentalmente la pagina alle due larghezze: somma le altezze, controlla cosa cade nella prima schermata, cerca testi che escono dal riquadro, foto tagliate sul volto, righe troppo lunghe. Correggi e consegna solo l'HTML nel campo html.

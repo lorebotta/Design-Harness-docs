@@ -112,6 +112,9 @@ impl Run {
             .get_mut(at)
             .ok_or_else(|| "MISSING_RESERVATION".into())
     }
+    pub(super) fn calls(&self) -> usize {
+        self.receipts.len()
+    }
     fn interrupt(&mut self) {
         for record in &mut self.receipts {
             if record["status"] == "reserved" {

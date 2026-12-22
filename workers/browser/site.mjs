@@ -243,7 +243,10 @@ async function site({url,out},browser) {
     images.push({id,file,kind:source.mark?'logo':'photo',url:source.url,alt:source.alt,width:m.width,height:m.height,sha256});
   }
   const contacts=[...new Set(pages.flatMap(p=>p.links).map(l=>l.url).filter(u=>/^(tel:|mailto:)/.test(u)||/^https:\/\/([a-z0-9-]+\.)*(instagram|facebook|tiktok|youtube|pinterest|linkedin|wa)\.(com|me)\//.test(u)))].slice(0,12);
-  return {url:root.href,frames:{desktop,mobile},images,contacts,
+  // Addresses a new page may keep: the site's own sections and what it already points to.
+  const links=[...new Map(pages.flatMap(p=>p.links).filter(l=>l.text&&l.url.startsWith('https://')&&l.url.length<300&&!contacts.includes(l.url))
+    .map(l=>[l.url.replace(/#.*/,''),l.text])).entries()].filter(([u])=>u!==root.href).slice(0,24).map(([url,text])=>({text,url}));
+  return {url:root.href,frames:{desktop,mobile},images,contacts,links,
     pages:pages.map(p=>({url:p.url,title:p.title,description:p.description,lang:p.lang,
       menu:[...new Set(p.links.filter(l=>l.nav&&l.text).map(l=>l.text))].slice(0,14),
       texts:trim(p.texts,p===pages[0]?9000:3500)})),
@@ -278,7 +281,7 @@ async function sheet({groups,out,width=1600},browser) {
   for(const {name,columns,fit='contain',ratio='16/10',items,row} of groups){
     const cells=await Promise.all(items.map(async i=>{
       const bytes=await readFile(join(out,i.file)),type=bytes[0]===0xff?'jpeg':'png';
-      return `<figure style="${i.flex?`flex:${Number(i.flex)}`:''}">${`<img ${i.crop?`style="aspect-ratio:${Number(i.crop)};object-fit:cover;object-position:top"`:''} src="data:image/${type};base64,${bytes.toString('base64')}">`}${i.label?`<figcaption>${esc(i.label)}</figcaption>`:''}</figure>`;
+      return `<figure style="${i.flex?`flex:${Number(i.flex)}`:''}">${`<img ${i.crop?`style="aspect-ratio:${Number(i.crop)};object-fit:cover;object-position:0 ${100*Number(i.at??0)}%"`:''} src="data:image/${type};base64,${bytes.toString('base64')}">`}${i.label?`<figcaption>${esc(i.label)}</figcaption>`:''}</figure>`;
     }));
     const css=`*{box-sizing:border-box}body{margin:0;padding:16px;background:#8b8b88;font:600 20px/1.3 sans-serif;color:#000;width:${Number(width)}px}
 main{${row?'display:flex;align-items:flex-start;gap:16px':`display:grid;grid-template-columns:repeat(${Number(columns)},1fr);gap:16px`}}figure{margin:0;background:#fff;min-width:0}img{display:block;width:100%;${row?'height:auto':`aspect-ratio:${ratio.replace(/[^\d/.]/g,'')};object-fit:${fit==='cover'?'cover':'contain'};background:#8b8b88`}}figcaption{padding:6px 10px;overflow-wrap:anywhere}`;

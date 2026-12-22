@@ -8,6 +8,9 @@ use design_harness_providers::{
 use std::process::{Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
+mod finish;
+pub(super) use finish::{delegate, realize};
+
 const OPENINGS: usize = 3;
 /// One direction, three isolated openings, one blind critique.
 const CALLS: u32 = 2 + OPENINGS as u32;
@@ -27,6 +30,9 @@ pub(super) struct Order {
     model: Option<String>,
     #[serde(default)]
     effort: Option<String>,
+    /// What the person wants changed, in their own words.
+    #[serde(default)]
+    note: Option<String>,
     /// One consent: look at the page, use its materials for this proposal and
     /// send them to the chosen client.
     confirm: bool,
@@ -41,11 +47,17 @@ pub(super) struct State {
     references: Vec<Reference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     advice: Option<Advice>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decision: Option<finish::Decision>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outcome: Option<finish::Outcome>,
 }
 impl State {
     /// A refused series keeps what was seen, never the advice about it.
     pub(super) fn reject(&mut self) {
         self.advice = None;
+        self.decision = None;
+        self.outcome = None;
         self.reading.clear();
     }
 }
@@ -79,6 +91,9 @@ struct Advice {
 #[derive(Serialize, Deserialize)]
 struct View {
     board_id: Option<String>,
+    /// Where the critic saw it, so a second look can reverse the order.
+    #[serde(default)]
+    place: usize,
     strength: String,
     weakness: String,
     generic: bool,
@@ -398,15 +413,17 @@ fn honest(html: &str, idea: &Idea, facts: &str) -> R<()> {
             && !lower.contains(&idea.thesis.to_lowercase()),
         "INTERNAL_TEXT",
     )?;
+    require(unknown_numbers(html, facts).is_empty(), "INVENTED_FACT")
+}
+
+fn unknown_numbers(html: &str, facts: &str) -> Vec<String> {
     // Phone numbers are often regrouped; compare against the digits alone too.
     let known = numbers(facts);
     let digits: String = facts.chars().filter(char::is_ascii_digit).collect();
-    require(
-        numbers(&text)
-            .iter()
-            .all(|n| known.contains(n) || n.len() > 2 && digits.contains(n.as_str())),
-        "INVENTED_FACT",
-    )
+    numbers(&visible_text(html))
+        .into_iter()
+        .filter(|n| !known.contains(n) && !(n.len() > 2 && digits.contains(n.as_str())))
+        .collect()
 }
 
 /// Load the named families from our own files. Returns the page and the files used.
@@ -448,6 +465,7 @@ fn photograph(
     run: &str,
     cancel: &Path,
     deadline: Instant,
+    steps: Option<&Value>,
 ) -> R<Shot> {
     let folder = tempfile::Builder::new().prefix("opening-").tempdir()?;
     let (root, art) = (folder.path().join("site"), folder.path().join("art"));
@@ -459,10 +477,17 @@ fn photograph(
     for (w, h) in [WIDE, PHONE] {
         inputs.push(workflow::preview_input("opening", w, h, &json!({}))?);
     }
-    let requests: Vec<_> = ["capture", "audit"]
+    let mut requests: Vec<_> = ["capture", "audit"]
         .iter()
         .flat_map(|op| inputs.iter().map(move |i| json!({"op":op,"input":i})))
         .collect();
+    if let Some(steps) = steps {
+        for input in &inputs {
+            let mut input = input.clone();
+            input["steps"] = steps.clone();
+            requests.push(json!({"op":"exercise","input":input}));
+        }
+    }
     let replies = browser::run(
         &root,
         &art,
@@ -514,6 +539,13 @@ fn photograph(
                 shot.defects.push(format!("{}: {rule}", names[0]));
             }
         }
+        let missed = replies
+            .get(i + 4)
+            .and_then(|r| r["checks"].as_array()?.iter().find(|c| c["ok"] == false));
+        if let Some((step, i)) = steps.zip(missed.and_then(|c| c["index"].as_u64())) {
+            shot.defects
+                .push(format!("{}: step {}", names[0], step[i as usize]));
+        }
     }
     Ok(shot)
 }
@@ -531,11 +563,12 @@ fn repeats(a: &[Value], b: &[Value]) -> bool {
 
 /// One picture per proposal: the page on a computer and, beside it, on a phone.
 /// Long pages are cropped at the same depth so length never wins the comparison.
-fn pair(name: &str, wide: (&str, u32), phone: (&str, u32), depth: u32) -> Value {
+fn pair(name: &str, wide: (&str, u32), phone: (&str, u32), depth: u32, part: u32) -> Value {
     let item = |file: &str, size: u32, height: u32, limit: u32, flex: u32| {
         let mut row = json!({"file":file,"label":"","flex":flex});
         if height > limit {
             row["crop"] = json!(f64::from(size) / f64::from(limit));
+            row["at"] = json!((f64::from(part * limit) / f64::from(height - limit)).min(1.));
         }
         row
     };
@@ -675,7 +708,7 @@ impl Job<'_> {
             }
             let url = text(&reply, "url")?.to_owned();
             let facts = json!({"pages":reply["pages"],"contacts":reply["contacts"],
-                "colors":reply["colors"],"fonts":reply["fonts"]});
+                "links":reply["links"],"colors":reply["colors"],"fonts":reply["fonts"]});
             let report = digest(&serde_json::to_vec(&facts)?);
             let mut materials = vec![];
             for image in reply["images"].as_array().ok_or("CAPTURE_FAILED")? {
@@ -726,7 +759,7 @@ impl Job<'_> {
                 .map(|m| m.selection(vec!["site".into()]))
                 .collect()
         };
-        let (mut groups, mut images, mut files) = (vec![], vec![], vec![]);
+        let (mut groups, mut images) = (vec![], vec![]);
         if let Some(site) = site {
             groups.push(self.portrait(&s, "original.jpg", "now", &site.frames, 3400)?);
             groups.push(self.portrait(&s, "view-now.jpg", "now", &site.frames, 2200)?);
@@ -734,17 +767,9 @@ impl Job<'_> {
                 json!({"image":"original.jpg","shows":"il sito attuale, computer e telefono"}),
             );
         }
-        if !materials.is_empty() {
-            let mut items = vec![];
-            for m in &materials {
-                let bytes = s.read_blob(&m.sha256)?;
-                let (w, h) = Store::check_studio_png(&bytes)?;
-                self.write(&m.image_id, &bytes)?;
-                items.push(json!({"file":m.image_id,"label":format!("{} · {w}×{h}",m.image_id)}));
-                files.push(json!({"file":m.image_id,"width":w,"height":h,
-                    "kind":m.material.as_ref().map(|m| m.kind),"note":m.criterion}));
-            }
-            groups.push(json!({"name":"materials.jpg","columns":3,"items":items}));
+        let (sheet, files) = self.materials(&s, &materials)?;
+        if let Some(sheet) = sheet {
+            groups.push(sheet);
             images.push(json!({"image":"materials.jpg","shows":"fotografie e marchi veri, col nome del file"}));
         }
         let empty = json!({"pages":[],"contacts":[]});
@@ -887,6 +912,22 @@ impl Job<'_> {
         self.judge(kept.into_iter().map(|k| k.0).collect(), site.is_some())
     }
 
+    /// Real pictures under their exact file names, on one sheet.
+    fn materials(&self, s: &Store, all: &[Selection]) -> R<(Option<Value>, Vec<Value>)> {
+        let (mut items, mut files) = (vec![], vec![]);
+        for m in all {
+            let bytes = s.read_blob(&m.sha256)?;
+            let (w, h) = Store::check_studio_png(&bytes)?;
+            self.write(&m.image_id, &bytes)?;
+            items.push(json!({"file":m.image_id,"label":format!("{} · {w}×{h}",m.image_id)}));
+            files.push(json!({"file":m.image_id,"width":w,"height":h,
+                "kind":m.material.as_ref().map(|m| m.kind),"note":m.criterion}));
+        }
+        let sheet =
+            (!items.is_empty()).then(|| json!({"name":"materials.jpg","columns":3,"items":items}));
+        Ok((sheet, files))
+    }
+
     fn portrait(
         &self,
         s: &Store,
@@ -905,7 +946,7 @@ impl Job<'_> {
             Ok((file, v.height))
         };
         let (wide, phone) = (put("page", "desktop")?, put("mobile_page", "mobile")?);
-        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), depth))
+        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), depth, 0))
     }
 
     fn keep_opening(
@@ -972,7 +1013,7 @@ impl Job<'_> {
             "MATERIAL_MUST_BE_USED",
         )?;
         drop(s);
-        let shot = photograph(&files, self.id, self.cancel, self.deadline)?;
+        let shot = photograph(&files, self.id, self.cancel, self.deadline, None)?;
         require(
             !kept.iter().any(|(_, graphs)| repeats(graphs, &shot.graphs)),
             "COLOR_VARIANT_ONLY",
@@ -1005,6 +1046,14 @@ impl Job<'_> {
         entrants.sort_by_key(|e| {
             digest(format!("{}{}", self.id, e.as_deref().unwrap_or("now")).as_bytes())
         });
+        let advice = self.compare(&entrants)?;
+        self.update(|_, doc| {
+            doc.atelier.get_or_insert_default().advice = Some(advice);
+            Ok(())
+        })
+    }
+
+    fn compare(&self, entrants: &[Option<String>]) -> R<Advice> {
         let s = self.p.store()?;
         let doc = explore::load(&s, self.sid)?;
         let (mut groups, mut names) = (vec![], vec![]);
@@ -1041,11 +1090,7 @@ impl Job<'_> {
             )?,
         )?;
         let verdict: Critique = serde_json::from_value(answer).map_err(|_| "INVALID_ASSESSMENT")?;
-        let advice = advise(verdict, &letters, &entrants)?;
-        self.update(|_, doc| {
-            doc.atelier.get_or_insert_default().advice = Some(advice);
-            Ok(())
-        })
+        advise(verdict, &letters, entrants)
     }
 }
 
@@ -1070,6 +1115,7 @@ fn advise(v: Critique, letters: &[String], entrants: &[Option<String>]) -> R<Adv
                 .ok_or("INVALID_ASSESSMENT")?;
             Ok(View {
                 board_id: entrants[i].clone(),
+                place: i,
                 strength: j.strength.clone(),
                 weakness: j.weakness.clone(),
                 generic: j.generic,
@@ -1171,24 +1217,21 @@ fn keep(
     }
 }
 
-pub(super) fn propose(p: &Project, s: Store, doc: Studio, order: Order) -> R<Value> {
-    start(
-        p,
-        s,
-        doc,
-        order,
-        &Tools {
-            ask: &ai::generate,
-            look: &look,
-        },
-    )
+fn real() -> Tools<'static> {
+    Tools {
+        ask: &ai::generate,
+        look: &look,
+    }
 }
 
-fn start(p: &Project, mut s: Store, mut doc: Studio, order: Order, tools: &Tools) -> R<Value> {
+pub(super) fn propose(p: &Project, s: Store, doc: Studio, order: Order) -> R<Value> {
+    start(p, s, doc, order, &real())
+}
+
+fn start(p: &Project, s: Store, doc: Studio, order: Order, tools: &Tools) -> R<Value> {
     doc.exploring(order.revision)?;
-    require(order.confirm, "CONFIRM_REQUIRED")?;
     require(doc.boards.is_empty(), "OPEN_PROPOSALS")?;
-    online(p, &doc)?;
+    require(order.note.is_none(), "INVALID_REQUEST")?;
     require(
         order
             .page
@@ -1196,34 +1239,50 @@ fn start(p: &Project, mut s: Store, mut doc: Studio, order: Order, tools: &Tools
             .is_none_or(|v| v.starts_with("https://") && v.len() <= 768),
         "PUBLIC_PAGE_REQUIRED",
     )?;
+    session(p, s, doc, order, tools, (CALLS, SECONDS), |job| {
+        let result = job.run();
+        // Whatever passed its checks is worth showing, even without a critique.
+        let mut s = p.store()?;
+        let mut doc = explore::load(&s, job.sid)?;
+        if !doc.boards.is_empty() && doc.chosen.is_none() {
+            doc.state = Stage::Gallery;
+            doc.save_frame(&mut s, None)?;
+        }
+        result
+    })
+}
+
+/// One consented job: bounded calls, bounded time, one owner, one ending.
+fn session(
+    p: &Project,
+    mut s: Store,
+    mut doc: Studio,
+    order: Order,
+    tools: &Tools,
+    (calls, seconds): (u32, u32),
+    work: impl FnOnce(&Job) -> R<()>,
+) -> R<Value> {
+    require(order.confirm, "CONFIRM_REQUIRED")?;
+    online(p, &doc)?;
     let started = Instant::now();
-    let (_owner, id, cancel) = explore::begin(p, &mut s, &mut doc, CALLS, SECONDS)?;
+    let (_owner, id, cancel) = explore::begin(p, &mut s, &mut doc, calls, seconds)?;
     let sid = doc.session_id.clone();
     drop(s);
-    let work = (|| {
+    let result = (|| {
         let desk = tempfile::Builder::new().prefix("atelier-").tempdir()?;
         private(desk.path())?;
-        let job = Job {
+        work(&Job {
             p,
             sid: &sid,
             id: &id,
             order: &order,
             tools,
             cancel: &cancel,
-            deadline: started + Duration::from_secs(SECONDS.into()),
+            deadline: started + Duration::from_secs(seconds.into()),
             desk: desk.path(),
-        };
-        let result = job.run();
-        // Whatever passed its checks is worth showing, even without a critique.
-        let mut s = p.store()?;
-        let mut doc = explore::load(&s, &sid)?;
-        if !doc.boards.is_empty() && doc.chosen.is_none() {
-            doc.state = Stage::Gallery;
-            doc.save_frame(&mut s, None)?;
-        }
-        result
+        })
     })();
-    explore::settle(p, &sid, &id, started, &cancel, work)
+    explore::settle(p, &sid, &id, started, &cancel, result)
 }
 
 #[cfg(test)]

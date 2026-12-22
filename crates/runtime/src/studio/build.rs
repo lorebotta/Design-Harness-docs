@@ -203,22 +203,51 @@ pub(super) fn previous(s: &Store, doc: &Studio) -> R<Value> {
 pub(super) fn validate_plan(steps: &Value) -> R<()> {
     flow_contract::validate_steps(steps)?;
     let steps = steps.as_array().ok_or("INVALID_TEST_PLAN")?;
-    let acted = steps.iter().position(|v| {
+    // A page without widgets is proved by what it shows; an action needs its result.
+    let acted = steps.iter().rposition(|v| {
         matches!(
             v["action"].as_str(),
             Some("click" | "fill" | "select" | "check" | "press" | "back")
         )
     });
     require(
-        acted.is_some_and(|i| {
-            steps[i + 1..].iter().any(|v| {
-                v["action"]
-                    .as_str()
-                    .is_some_and(|a| a.starts_with("expect"))
-            })
+        steps[acted.map_or(0, |i| i + 1)..].iter().any(|v| {
+            v["action"]
+                .as_str()
+                .is_some_and(|a| a.starts_with("expect"))
         }),
         "FLOW_AND_EXPECTATION_REQUIRED",
     )
+}
+
+/// The critic's finding, tied to the exact opening the browser photographed.
+pub(super) fn diagnose(
+    doc: &mut Studio,
+    run_id: &str,
+    problem: &str,
+    effect: &str,
+    preserve: &str,
+) -> R<()> {
+    let v = doc
+        .versions
+        .iter_mut()
+        .find(|v| v.run_id == run_id)
+        .ok_or("UNKNOWN_VERSION")?;
+    let shot = v
+        .capture("1440x900", None)
+        .or_else(|_| v.captures.first().ok_or("MISSING_CAPTURE"))?;
+    let (viewport, sha256) = (shot.viewport.clone(), shot.sha256.clone());
+    v.diagnosis = Some(Diagnosis {
+        author: Some("critic".into()),
+        viewport,
+        step: None,
+        sha256,
+        problem: problem.into(),
+        effect: effect.into(),
+        preserve: preserve.into(),
+    });
+    doc.state = Stage::RevisionRequested;
+    Ok(())
 }
 
 /// The UI may offer a new plan only for the current manual selection. An

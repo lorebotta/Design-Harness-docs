@@ -139,6 +139,10 @@ enum Command {
     Get,
     Explore(explore::Request),
     Propose(atelier::Order),
+    /// The person lets the harness decide between the proposals.
+    Delegate(atelier::Order),
+    /// Build the chosen page, or change the finished one as asked in `note`.
+    Realize(atelier::Order),
     StopExploration {
         id: String,
     },
@@ -636,6 +640,8 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
         Command::Get => public(&s, serde_json::to_value(doc)?),
         Command::Explore(request) => explore::execute(p, s, doc, request),
         Command::Propose(order) => atelier::propose(p, s, doc, order),
+        Command::Delegate(order) => atelier::delegate(p, s, doc, order),
+        Command::Realize(order) => atelier::realize(p, s, doc, order),
         Command::ArmDelegation {
             revision,
             confirm,
