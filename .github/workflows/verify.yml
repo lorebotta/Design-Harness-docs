@@ -97,8 +97,8 @@ jobs:
           set -euo pipefail
           kit="$RUNNER_TEMP/design-harness-kit"
           if [ "$RUNNER_OS" = Windows ]; then kit="$(cygpath -m "$kit")"; fi
-          node packaging/package-local.mjs --binary "$DESIGN_HARNESS_BIN" --out "$kit"
           export kit
+          bash tools/ci.sh 'node packaging/package-local.mjs --binary "$DESIGN_HARNESS_BIN" --out "$kit"'
           bash tools/ci.sh 'python -B tests/acceptance/check-package.py "$kit"'
           bash tools/ci.sh 'python -B tests/acceptance/shipped-materials.py "$kit"/*-x64-0*.tgz'
           bash tools/ci.sh 'node tests/acceptance/install-smoke.mjs "$kit"'
