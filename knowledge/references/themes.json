@@ -1,0 +1,67 @@
+{
+"Sport e movimento": {
+  "palestra": "palestra palestre gym fitness crossfit allenamento functional training workout pesi bodybuilding",
+  "personal trainer": "trainer coach allenatore preparatore atletico personal",
+  "pilates e yoga": "pilates reformer yoga matwork postura stretching barre gyrotonic",
+  "danza": "danza ballo dance balletto danzatori coreografia",
+  "bici e corsa": "bici bicicletta ciclismo ciclofficina mtb bike cycling running corsa maratona gravel",
+  "outdoor e montagna": "trekking escursione escursioni alpina arrampicata sci outdoor kayak surf vela",
+  "squadra e atleti": "squadra club associazione sportiva calcio basket volley rugby tennis padel atleta campionato"},
+"Salute e benessere": {
+  "spa e sauna": "spa sauna terme termale benessere wellness hammam massaggi massaggio",
+  "studio medico": "medico medica clinica ambulatorio poliambulatorio dottore dottoressa chirurgo fisioterapia fisioterapista osteopata nutrizionista ortopedia ginecologo dermatologo visite clinic doctor health",
+  "dentista": "dentista dentale odontoiatra odontoiatrico odontoiatria ortodonzia implantologia dental dentist",
+  "psicologia": "psicologo psicologa psicologia psicoterapia psicoterapeuta counseling counselor terapia terapeuta therapy",
+  "parrucchiere e barbiere": "parrucchiere parrucchiera barbiere barber barbershop salone capelli hair acconciature",
+  "estetica e cosmesi": "estetica estetista cosmetica cosmetici trucco makeup unghie nails skincare profumo profumi beauty",
+  "veterinario e animali": "veterinario veterinaria animali cane cani gatto gatti toelettatura pet dog canile"},
+"Cibo e bevande": {
+  "ristorante": "ristorante trattoria osteria cucina chef menu restaurant bistrot enoteca gastronomia pesce",
+  "cucina asiatica": "sushi giapponese ramen cinese asiatico thai indiano coreano izakaya poke",
+  "pizza e street food": "pizzeria pizza burger hamburger panino paninoteca street kebab friggitoria rosticceria asporto delivery",
+  "caffè e bar": "caffè caffe bar caffetteria coffee torrefazione espresso cocktail pub",
+  "forno e pasticceria": "forno panificio pane pasticceria torte bakery gelateria gelato cioccolato cioccolateria dolci",
+  "vino e distillati": "vino vini cantina vigneto vigna wine winery vineyard distilleria gin grappa birra birrificio brewery liquori",
+  "prodotto alimentare": "olio miele formaggio caseificio salumi salumificio pasta conserve tartufo tartufi tipici alimentare snack bevanda",
+  "agricoltura": "agricola fattoria farm agricoltura orto frutteto allevamento biologico coltivazione"},
+"Ospitalità e viaggi": {
+  "hotel": "hotel albergo resort suite camere struttura ricettiva",
+  "piccola ospitalità": "bed breakfast agriturismo locanda villa casale appartamento appartamenti relais dimora b&b affittacamere campeggio glamping",
+  "rifugio e montagna": "rifugio baita alpino dolomiti montagna malga chalet bivacco",
+  "tour ed esperienze": "tour viaggio viaggi escursioni safari crociera turistica destinazione turismo travel"},
+"Cultura e spettacolo": {
+  "museo": "museo museum mostra mostre pinacoteca archivio ecomuseo",
+  "galleria e arte": "galleria arte artista artisti gallery pittore pittura scultura scultore",
+  "teatro e festival": "teatro festival spettacolo spettacoli rassegna stagione cinema theatre",
+  "musica": "musica musicista band orchestra coro concerto concerti etichetta dj disco music",
+  "editoria e libri": "libreria libri editore editrice rivista magazine giornale biblioteca book"},
+"Artigiani e manifattura": {
+  "artigiano": "artigiano artigiana artigianale bottega fonderia fonditore falegname falegnameria fabbro restauro sartoria sarto cuoio pelletteria campane fatto mano",
+  "ceramica e tavola": "ceramica ceramiche ceramista porcellana vetro vetreria tavola piatti",
+  "gioielli e orologi": "gioielli gioielleria orafo oro argento orologi orologiaio jewellery diamanti",
+  "industria": "industria industriale fabbrica meccanica macchinari metalmeccanica officina stampaggio componenti impianti manufacturing",
+  "energia e ambiente": "energia fotovoltaico solare eolico ambiente riciclo sostenibilità rinnovabili acqua"},
+"Moda e negozi": {
+  "moda": "moda abbigliamento vestiti fashion scarpe calzature borse occhiali boutique",
+  "arredo e design": "arredo arredamento mobili mobilificio design lampade illuminazione furniture tessuti tappeti cucine",
+  "negozio": "negozio shop store catalogo regalo giocattoli ferramenta fiori fiorista cartoleria"},
+"Casa e architettura": {
+  "architetto": "architetto architetti architettura architecture progettazione ingegneria geometra",
+  "interni": "interni interior ristrutturazione ristrutturazioni progettista allestimenti",
+  "impresa edile": "edile edilizia costruzioni impresa cantiere muratore idraulico elettricista tetti serramenti infissi pavimenti piastrelle marmo pietra",
+  "immobiliare": "immobiliare immobili vendita affitto residenze real estate",
+  "giardini": "giardino giardini giardiniere vivaio piante paesaggista verde"},
+"Professioni e imprese": {
+  "avvocato e notaio": "avvocato avvocati legale notaio diritto law lawyer attorney",
+  "finanza e consulenza": "commercialista consulenza consulente finanza finanziario assicurazione assicurazioni fiscale contabilità banca investimenti finance",
+  "trasporti e motori": "auto automobile concessionaria moto officina autonoleggio trasporti logistica spedizioni corriere barca nautica yacht car",
+  "software e tecnologia": "software app piattaforma tecnologia digitale startup saas intelligenza artificiale robot dati cloud tech"},
+"Persone e comunità": {
+  "scuola e corsi": "scuola scuole liceo istituto asilo nido corso corsi formazione università accademia school insegnante lezioni",
+  "bambini": "bambini bambino infanzia famiglia famiglie giochi kids ludoteca",
+  "associazione e no profit": "associazione onlus volontariato fondazione donazione donazioni solidarietà cooperativa no-profit charity parrocchia",
+  "matrimoni ed eventi": "matrimonio matrimoni sposi wedding eventi evento catering congresso conferenza allestimento"},
+"Studi creativi": {
+  "studio e agenzia": "comunicazione branding grafica grafico agency marketing pubblicità web designer portfolio",
+  "fotografia e video": "fotografo fotografa fotografia video videomaker film regista photographer photography"}
+}

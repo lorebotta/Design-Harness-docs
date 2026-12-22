@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 fn idea(name: &str) -> Value {
     json!({"name":name,"thesis":format!("Tesi riservata {name}"),"first_view":"Titolo grande","structure":"Due colonne",
-        "typography":"Newsreader","colour":"#124","photos":"photo","action":"Prenota","phone":"Una colonna","risk":"Nessuno","learned_from":["ref-1"]})
+        "typography":"Newsreader","colour":"#124","photos":"photo","action":"Prenota","phone":"Una colonna","risk":"Nessuno","moment":"La foto si apre","learned_from":["ref-1"]})
 }
 
 fn page(kind: usize, photo: &str) -> String {
@@ -59,26 +59,56 @@ fn numbers_words_and_fonts_are_checked_against_the_site() {
 
 #[test]
 fn references_fit_the_subject_and_never_repeat() {
-    let first = references("Rifammi il sito del ristorante di sushi", &[], "a").unwrap();
-    assert_eq!(first.len(), 6);
-    assert_eq!(first.iter().filter(|r| r.avoid).count(), 1);
-    let food = [
-        "noma", "tartine", "fishwife", "ghia", "graza", "oatly", "hoxton", "forestis",
-    ];
-    assert!(
-        first[..2]
-            .iter()
-            .all(|r| food.iter().any(|f| r.url.contains(f)))
-    );
-    let again = references("Rifammi il sito del ristorante di sushi", &first, "b").unwrap();
-    assert!(again.iter().all(|r| first.iter().all(|f| f.url != r.url)));
+    let all: Vec<Known> = serde_json::from_str(include_str!(
+        "../../../../../knowledge/references/live.json"
+    ))
+    .unwrap();
+    let themes: Themes = serde_json::from_str(include_str!(
+        "../../../../../knowledge/references/themes.json"
+    ))
+    .unwrap();
+    let trades: Vec<&String> = themes.values().flat_map(|t| t.keys()).collect();
+    let mut urls: Vec<_> = all.iter().map(|k| &k.url).collect();
+    urls.sort();
+    urls.dedup();
+    assert_eq!(urls.len(), all.len());
+    for k in &all {
+        assert!(k.url.starts_with("https://") && line(&k.study), "{}", k.url);
+        assert!(!k.micro.is_empty() && k.micro.iter().all(|m| trades.contains(&m)));
+    }
+    for t in &trades {
+        let known = all.iter().filter(|k| k.micro.contains(*t)).count();
+        assert!(known >= 3, "{t}: {known}");
+    }
+    for (brief, trade) in [
+        ("Rifammi il sito della mia palestra", "palestra"),
+        ("Sito per uno psicologo a Bologna", "psicologia"),
+        ("Il ristorante di sushi di mia sorella", "cucina asiatica"),
+        (
+            "Redesign the website of our winery and wine shop",
+            "vino e distillati",
+        ),
+    ] {
+        let teaches = |r: &Reference| {
+            let known = all.iter().find(|k| k.url == r.url).unwrap();
+            known.micro.iter().any(|m| m == trade)
+        };
+        let first = references(brief, &[], "a").unwrap();
+        assert_eq!(first.len(), 2 * EXAMPLES);
+        assert!(teaches(&first[0]), "{brief}: {}", first[0].url);
+        assert!(!teaches(&first[1]), "{brief}: nothing from elsewhere");
+        let again = references(brief, &first, "b").unwrap();
+        assert!(again.iter().all(|r| first.iter().all(|f| f.url != r.url)));
+    }
+    // A short word is only itself: a boat is not a bar.
+    assert_eq!(references("Xyz", &[], "a").unwrap().len(), EXAMPLES);
 }
 
 #[test]
 fn the_critic_answers_by_letter_and_may_prefer_the_original() {
     let letters = ["A", "B"].map(String::from);
     let entrants = [None, Some("board1".to_owned())];
-    let view = |l: &str| json!({"letter":l,"seen":"x","strength":l,"weakness":"w","generic":false,"finished":true});
+    let view = |l: &str| json!({"letter":l,"seen":"x","strength":l,"weakness":"w","generic":false,"finished":true,"belongs":true});
     let answer = |choice: &str, ranking: Value| -> R<Advice> {
         advise(
             serde_json::from_value(json!({"views":[view("A"),view("B")],"ranking":ranking,
@@ -87,6 +117,17 @@ fn the_critic_answers_by_letter_and_may_prefer_the_original() {
             &entrants,
         )
     };
+    // A page nobody would recognise is never the one advised.
+    let mut stranger = view("B");
+    stranger["belongs"] = json!(false);
+    let foreign = advise(
+        serde_json::from_value(json!({"views":[view("A"),stranger],"ranking":["B","A"],
+            "choice":"B","reason":"r","improve":"i"}))
+        .unwrap(),
+        &letters,
+        &entrants,
+    );
+    assert_eq!(foreign.unwrap().board_id, None);
     let good = answer("B", json!(["B", "A"])).unwrap();
     assert_eq!(good.board_id.as_deref(), Some("board1"));
     assert_eq!(good.views[0].board_id.as_deref(), Some("board1"));
@@ -173,7 +214,7 @@ fn what_the_person_asks_for_is_never_an_invention() {
 fn verdict(letters: &[&str], choice: &str) -> Value {
     let views: Vec<_> = letters
         .iter()
-        .map(|l| json!({"letter":l,"seen":"s","strength":"f","weakness":"d","generic":false,"finished":true}))
+        .map(|l| json!({"letter":l,"seen":"s","strength":"f","weakness":"d","generic":false,"finished":true,"belongs":true}))
         .collect();
     let mut ranking = vec![choice];
     ranking.extend(letters.iter().filter(|l| **l != choice));
@@ -242,10 +283,10 @@ fn from_an_address_to_a_judged_gallery() {
         let out = PathBuf::from(text(q, "out")?);
         match q["op"].as_str() {
             Some("sheet" | "webp") => super::look(q, cancel, until),
-            Some("shots") => {
-                fs::write(out.join("ref-1.png"), &studied)?;
+            Some("study") => {
+                fs::write(out.join("ref-1.jpg"), &studied)?;
                 Ok(
-                    json!({"ok":true,"shots":[{"id":"ref-1","file":"ref-1.png"},{"id":"ref-2","error":"RESEARCH_ROBOTS"}]}),
+                    json!({"ok":true,"boards":[{"id":"ref-1","file":"ref-1.jpg"},{"id":"ref-2","error":"RESEARCH_ROBOTS"}]}),
                 )
             }
             _ => {
@@ -285,9 +326,25 @@ fn from_an_address_to_a_judged_gallery() {
                             q.prompt.contains("\"wish\":\"Serie nuova con più colore\"")
                         );
                         seen.lock().unwrap().push("direction");
-                        json!({"reading":"Il pane","why":"Diverse","chosen":[0,1,4],"ideas":ideas})
+                        json!({"brand":"Forno di quartiere","reading":"Il pane","why":"Diverse","chosen":[0,1,4],"ideas":ideas})
+                    } else if q.prompt.starts_with("Hai disegnato l'apertura") {
+                        // Its own photograph, unless the page could not be used.
+                        let failed = q.prompt.contains("\"wrong\":\"INVENTED_FACT\"");
+                        assert_eq!(count, if failed { 3 } else { 4 });
+                        assert_eq!(q.prompt.matches("riservata").count(), 1);
+                        seen.lock().unwrap().push("refiner");
+                        if q.prompt.contains("riservata Due") {
+                            // An unusable second drawing leaves the first in place.
+                            json!({"html":"<p>vuota</p>"})
+                        } else {
+                            let n = if failed { 2 } else { 0 };
+                            json!({"html":page(n, &photo).replace("margin:0", "margin:1px")})
+                        }
                     } else if q.prompt.contains("Realizza l'apertura di un sito") {
+                        // The site of today, the materials and the page it learned from.
                         assert_eq!(count, 3);
+                        assert!(q.prompt.contains("view-now.jpg"));
+                        assert!(q.prompt.contains("Forno di quartiere"));
                         let n = ["Uno", "Due", "Cinque"]
                             .iter()
                             .position(|n| q.prompt.contains(&format!("riservata {n}")))
@@ -307,7 +364,7 @@ fn from_an_address_to_a_judged_gallery() {
                         seen.lock().unwrap().push("developer");
                         json!({"html":finished("Pane caldo", &photo),"steps":steps("Pane caldo")})
                     } else if q.prompt.starts_with("Sei un direttore artistico") {
-                        assert_eq!(count, 2);
+                        assert_eq!(count, 3);
                         seen.lock().unwrap().push("reviewer");
                         json!({"verdict":"revise","problem":"Titolo debole","effect":"Non si nota","preserve":"La foto"})
                     } else if q.prompt.starts_with("Correggi la pagina") {
@@ -325,7 +382,7 @@ fn from_an_address_to_a_judged_gallery() {
                         verdict(&["A", "B"], "A")
                     } else {
                         assert!(!q.prompt.contains("riservata") && !q.prompt.contains("original"));
-                        assert_eq!(count, 3, "two honest openings and the site in use");
+                        assert_eq!(count, 4, "two honest openings, the site in use and the bar");
                         seen.lock().unwrap().push("critique");
                         // The order is drawn by lot; prefer the first page that is new.
                         let new = q.images.iter().position(|i| !i.ends_with("view-now.jpg"));
@@ -360,11 +417,20 @@ fn from_an_address_to_a_judged_gallery() {
     assert_eq!(out["state"], "gallery");
     // The third page claimed a year and a number that the site never states.
     assert_eq!(out["boards"].as_array().unwrap().len(), 2);
-    assert_eq!(run["receipts"].as_array().unwrap().len(), 5);
+    assert_eq!(run["receipts"].as_array().unwrap().len(), 8);
     assert_eq!(run["receipts"][3]["code"], "INVENTED_FACT");
     assert_eq!(
         *seen.lock().unwrap(),
-        ["direction", "opening", "opening", "opening", "critique"]
+        [
+            "direction",
+            "opening",
+            "opening",
+            "opening",
+            "refiner",
+            "refiner",
+            "refiner",
+            "critique"
+        ]
     );
     for frame in ["desktop", "mobile", "page"] {
         assert!(
@@ -483,6 +549,17 @@ fn from_an_address_to_a_judged_gallery() {
     let back = ask_for(json!({"action":"restore","revision":after["revision"],"run_id":first["run_id"],"reason":"Preferisco la prima"})).unwrap();
     assert_eq!(back["active_version"], first["run_id"]);
     ask_for(json!({"action":"restore","revision":back["revision"],"run_id":second["run_id"],"reason":"Torno alla corretta"})).unwrap();
+    // Measuring the same site again replaces what the report says about it.
+    {
+        let mut doc = explore::load(&p.store().unwrap(), &sid).unwrap();
+        let (old, new) = (doc.active_version.clone().unwrap(), "b".repeat(32));
+        let report = json!({"decision":{"blocking":["flow-320"],"missing":[]},"verdict":"FAIL"});
+        fs::write(p.job(&new).unwrap().join("report.json"), report.to_string()).unwrap();
+        assert!(!finish::remeasured(&p, &mut doc, "another", &new).unwrap());
+        assert!(finish::remeasured(&p, &mut doc, &old, &new).unwrap());
+        let now = doc.atelier.unwrap().outcome.unwrap();
+        assert_eq!((now.run_id, now.checks), (new, vec!["flow-320".to_owned()]));
+    }
     // The folder opens on its own and never lands on something that exists.
     let folder = tempfile::tempdir().unwrap();
     let folder = PathBuf::from(folder.path()).join("Forno");

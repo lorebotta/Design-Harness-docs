@@ -4,7 +4,7 @@
 
 ## Il voto
 
-Il giudizio spetta all'utente, in una pagina senza etichette con ordine casuale. **Il voto non è ancora stato dato: qui non c'è un vincitore.** L'obiettivo è che l'harness vinca almeno 4 volte su 5 e superi il sito di partenza ogni volta che vince. È il gusto di una persona su cinque casi, non una prova statistica.
+Il giudizio spetta all'utente, in una pagina senza etichette con ordine casuale. **L'utente ha votato e la sua conclusione è che la qualità del design non basta ancora.** Il dettaglio dei voti non è registrato qui, quindi non è indicato un vincitore. L'obiettivo è che l'harness vinca almeno 4 volte su 5 e superi il sito di partenza ogni volta che vince. È il gusto di una persona su cinque casi, non una prova statistica.
 
 ## Misure
 
@@ -26,3 +26,41 @@ L'harness impiega 11-12 minuti: circa sei per tre proposte, cinque o sei per cos
 - **Finestra.** Nella prova della fonderia ha smesso di seguire un lavoro che proseguiva. Il sito è arrivato in fondo; il difetto è corretto e coperto da una prova automatica.
 - **Caratteri.** La raccolta ha dodici famiglie: due siti su cinque usano la stessa coppia. Con l'uso rischia di diventare uno stile riconoscibile.
 - **Pagine interne.** Scrivendo l'indirizzo senza `www`, l'harness leggeva solo la prima pagina dei siti che stanno su `www`. Trovato nella revisione finale e corretto. Le cinque prove usavano già l'indirizzo giusto e non ne hanno risentito.
+
+## Dopo il voto: metodo cambiato e due siti rifatti
+
+Lo stesso giorno sono stati cambiati quattro punti.
+
+- **Riferimenti.** Da una lista breve a 220 siti pubblicati, guardati uno per uno e divisi in 11 temi e 54 sottotemi, almeno tre per sottotema: 146 hanno un riconoscimento Awwwards, 74 sono una scelta nostra ([come funziona](37-biblioteca-visiva.md)).
+- **Come vengono visti.** Prima arrivava una miniatura della sola apertura. Ora l'AI vede l'apertura grande e quattro momenti dello scorrimento. Li vedono anche chi costruisce il sito e chi lo giudica.
+- **Seconda stesura.** Ogni autore guarda la fotografia della propria pagina accanto a un riferimento e la ridisegna.
+- **Regole.** Il meglio di cinque raccolte di skill, riscritto ([confronto](27-audit-delle-skill.md)).
+
+| Sito | Proposte | Costruzione | Totale | Tempo | Controlli |
+|---|---|---|---|---|---|
+| Fonderia di campane | 8 · 234.534 | 3 · 104.655 | 339.189 | 17 min | Falliti all'inizio per due errori dell'harness, corretti; superati dopo una modifica |
+| Studio di pilates | 8 · 233.121 | 3 · 103.041 | 336.162 | 15 min | Superati |
+
+Il consumo sale di circa un terzo rispetto alla prima serie. A ciascun sito è stata poi chiesta una modifica (circa 35.000 token): un elenco troppo piccolo nella fonderia, parole troppo vicine nei titoli del pilates. La seconda è diventata una regola.
+
+### Il giudizio dell'utente sulle versioni nuove
+
+- **Fonderia di campane:** piace molto.
+- **Studio di pilates:** respinte tutte e tre le proposte, «non rispettano minimamente il brand». Lo studio è color crema e marrone, calmo; le proposte erano verde menta con cifre enormi, senape, petrolio pieno. Il critico automatico e chi ha cambiato il metodo le avevano approvate: sbagliavano.
+
+Le cause erano nel metodo. Le istruzioni chiedevano tre colori dominanti «non tutti presi dal marchio», vietavano il fondo crema e il corsivo anche a chi li usa come identità, e chi disegnava le proposte non vedeva il sito attuale. Ora:
+
+- il direttore descrive prima il marchio (umore, colori esatti anche dal logo, voce dei caratteri, che cosa lo tradirebbe) e quella descrizione arriva a tutti;
+- chi disegna vede il sito attuale;
+- le tre proposte sono tre modi di vestire lo stesso marchio;
+- il critico segna se un cliente abituale lo riconoscerebbe. Se la risposta è no, quella proposta non può essere consigliata.
+
+Poi lo studio è stato rifatto da zero, con la stessa richiesta e senza suggerimenti. Le tre proposte tengono avorio, bruno, petrolio e terracotta del logo e il corsivo del sito attuale. Quella consigliata è diventata un sito completo.
+
+| Sito | Proposte | Costruzione | Totale | Tempo | Controlli |
+|---|---|---|---|---|---|
+| Studio di pilates, dopo la correzione | 8 · 258.772 | 3 · 108.381 | 367.153 | 15 min | Superati |
+
+Restavano due difetti, trovati guardando la pagina e non dai controlli: i tre archi del logo ricalcati come decorazione e, sul telefono, nessun pulsante per l'appuntamento nella prima schermata. Una modifica (36.738 token, 83 secondi) li ha tolti e i controlli sono rimasti superati. Entrambi sono diventati una regola per chi costruisce la pagina.
+
+Manca ancora il giudizio dell'utente su questa versione. Un solo sito rifatto non dimostra che il marchio sarà rispettato sempre.

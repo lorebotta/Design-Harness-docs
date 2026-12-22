@@ -43,24 +43,26 @@ export async function gateway(resolve=lookup, dial=connect, limit=MAX_BYTES) {
     close:()=>{for(const s of sockets)s.destroy();server.close();}};
 }
 
-function start(proxy) {
+function start(proxy, live) {
   return chromium.launch({headless:true,chromiumSandbox:true,timeout:20000,
     executablePath:process.env.DESIGN_HARNESS_CHROMIUM||undefined,
     ...proxy&&{proxy:{server:proxy,bypass:'<-loopback>'}},
     args:['--disable-background-networking','--disable-sync','--disable-extensions','--disable-quic',
-      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',...proxy?[]:['--host-resolver-rules=MAP * ~NOTFOUND']],
+      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',...proxy?[]:['--host-resolver-rules=MAP * ~NOTFOUND'],
+      // Award-winning pages draw with WebGL: on the processor alone they stall the computer.
+      ...live&&process.platform==='win32'?['--use-angle=d3d11','--enable-gpu']:[]],
     env:Object.fromEntries(['PATH','HOME','TMPDIR','TMP','TEMP','SystemRoot','SYSTEMROOT','LD_LIBRARY_PATH']
       .filter(k=>process.env[k]).map(k=>[k,process.env[k]]))});
 }
 
-async function visit(browser, url, viewport, seen) {
+async function visit(browser, url, viewport, seen, blocked=['media']) {
   const agent=`Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${browser.version()} Safari/537.36 DesignHarness/0.1 (public page research)`;
   const context=await browser.newContext({viewport,deviceScaleFactor:1,locale:'it-IT',userAgent:agent,
     serviceWorkers:'block',acceptDownloads:false,permissions:[],isMobile:viewport.width<500,hasTouch:viewport.width<500});
   // Look only: no analytics beacons, form posts, audio or video.
   await context.route('**/*',route=>{
     const r=route.request();
-    return ['GET','HEAD'].includes(r.method())&&!['media','websocket','eventsource','ping'].includes(r.resourceType())
+    return ['GET','HEAD'].includes(r.method())&&![...blocked,'websocket','eventsource','ping'].includes(r.resourceType())
       ?route.continue():route.abort();
   });
   const page=await context.newPage();
@@ -104,17 +106,21 @@ export async function settle(page) {
 }
 
 // Newsletter and country dialogs hide the page that is being studied.
-async function uncover(page) {
-  await page.keyboard.press('Escape').catch(()=>{});
+async function uncover(page, rest=300) {
+  if(rest)await page.keyboard.press('Escape').catch(()=>{});
   await page.evaluate(()=>{
+    // Some notices live in a shadow root, where only the host can be reached.
+    for(const e of document.querySelectorAll('[id*=axeptio],[id*=usercentrics],[id*=iubenda-cs],[id*=onetrust],[id*=didomi],[id*=cookiebot i],[id=awwwards]'))e.style?.setProperty('display','none','important');
     for(const e of document.querySelectorAll('body *')){
       const r=e.getBoundingClientRect();
+      if(getComputedStyle(e).position==='fixed'&&r.height>40&&/cookie|politica sulla privacy|privacy policy/i.test(e.innerText)&&e.innerText.length<1500){e.style.setProperty('display','none','important');continue;}
       if(getComputedStyle(e).position!=='fixed'||r.width*r.height<innerWidth*innerHeight*0.12||r.height<200)continue;
       if(e.matches('[role=dialog],[aria-modal=true]')||e.querySelector('[role=dialog],[aria-modal=true]')
-        ||/modal|popup|overlay|drawer|klaviyo|newsletter|geo/i.test(e.id+' '+e.className))e.style.setProperty('display','none','important');
+        ||/modal|popup|overlay|drawer|klaviyo|newsletter|geo|attentive|privy|justuno/i.test(e.id+' '+e.className+' '+(e.title||''))||e.matches('iframe')
+        ||e.querySelector('form,input[type=email],[aria-label*=close i],[aria-label*=chiudi i],[class*=close i]')&&r.width<innerWidth*.8&&r.x>innerWidth*.1)e.style.setProperty('display','none','important');
     }
   }).catch(()=>{});
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(rest);
 }
 
 // What a visitor reads and sees. Runs in the page; returns plain data only.
@@ -187,7 +193,17 @@ async function convert(browser, items) {
         const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
         const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
         const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,0,0,c.width,c.height);
-        return {width:c.width,height:c.height,natural:[img.naturalWidth,img.naturalHeight],data:c.toDataURL('image/png').split(',')[1]};
+        // The exact colours of a mark: solid pixels grouped by tone, white and paper left out.
+        const s=document.createElement('canvas');s.width=120;s.height=Math.max(1,Math.round(120*c.height/c.width));
+        const h=s.getContext('2d');h.drawImage(c,0,0,s.width,s.height);
+        const p=h.getImageData(0,0,s.width,s.height).data,tones=new Map();
+        for(let i=0;i<p.length;i+=4){
+          if(p[i+3]<230||Math.min(p[i],p[i+1],p[i+2])>225)continue;
+          const k=[p[i],p[i+1],p[i+2]].map(v=>v>>5).join(),t=tones.get(k)??[0,0,0,0];
+          tones.set(k,[t[0]+1,t[1]+p[i],t[2]+p[i+1],t[3]+p[i+2]]);
+        }
+        const inks=[...tones.values()].sort((a,b)=>b[0]-a[0]).slice(0,4).map(t=>'#'+[1,2,3].map(j=>Math.round(t[j]/t[0]).toString(16).padStart(2,'0')).join(''));
+        return {width:c.width,height:c.height,inks,natural:[img.naturalWidth,img.naturalHeight],data:c.toDataURL('image/png').split(',')[1]};
       },{url:`data:${type};base64,${body.toString('base64')}`,max}));
     }
     return done;
@@ -237,13 +253,14 @@ async function site({url,out},browser) {
   const photos=ranked.filter(i=>!marks.includes(i)).slice(0,24);
   const list=[...marks,...photos].map(i=>({...seen.get(i.url),...i,mark:marks.includes(i),max:marks.includes(i)?900:1600}));
   const made=await convert(browser,list),images=[],hashes=new Set();
-  let photo=0,logo=0;
+  let photo=0,logo=0,inks=[];
   for(const [i,m] of made.entries()){
     const source=list[i];
     if(!m||(!source.mark&&Math.min(...m.natural)<320))continue;
     const bytes=Buffer.from(m.data,'base64'),sha256=createHash('sha256').update(bytes).digest('hex');
     if(hashes.has(sha256)||(source.mark?logo>=2:photo>=12))continue;
     hashes.add(sha256);
+    if(source.mark&&!inks.length)inks=m.inks;
     const id=source.mark?`logo-${++logo}`:`photo-${++photo}`,file=`${id}.png`;
     await writeFile(join(out,file),bytes,{flag:'wx'});
     images.push({id,file,kind:source.mark?'logo':'photo',url:source.url,alt:source.alt,width:m.width,height:m.height,sha256});
@@ -256,7 +273,7 @@ async function site({url,out},browser) {
     pages:pages.map(p=>({url:p.url,title:p.title,description:p.description,lang:p.lang,
       menu:[...new Set(p.links.filter(l=>l.nav&&l.text).map(l=>l.text))].slice(0,14),
       texts:trim(p.texts,p===pages[0]?9000:3500)})),
-    colors:facts.colors,fonts:facts.fonts};
+    colors:facts.colors,logo_colors:inks,fonts:facts.fonts};
 }
 function trim(rows,limit) {
   const kept=[];
@@ -264,21 +281,82 @@ function trim(rows,limit) {
   return kept;
 }
 
-async function shots({items,out},browser) {
+// How a designer looks at a reference: wait for the opening to finish arriving,
+// see it large, then scroll by hand and stop where the page has changed.
+// One board per site; what it measures is a fact, never a judgement.
+const STUDY_MS=40_000; // One slow page never holds up the others.
+export async function study({items,out,want=items.length},browser,rules=robots) {
+  const ink=async(small,page)=>page.evaluate(async urls=>{
+    const read=async u=>{const i=new Image();i.src=u;await i.decode();const c=new OffscreenCanvas(48,30),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(i,0,0,48,30);return g.getImageData(0,0,48,30).data;};
+    const all=await Promise.all(urls.map(read)),gap=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)d+=Math.abs(a[i]-b[i]);return d/a.length;};
+    // Flat means still loading, or a gate that asks to be entered.
+    const spread=all.map(p=>{const a=p.filter((_,i)=>i%4<3);let m=0,v=0;for(const x of a)m+=x/a.length;for(const x of a)v+=(x-m)**2/a.length;return Math.sqrt(v);});
+    return {gaps:all.map(a=>all.map(b=>gap(a,b))),spread};
+  },small.map(b=>'data:image/jpeg;base64,'+b.toString('base64')));
   const one=async({id,url})=>{
+    let page,lab,late;
     try{
       const root=publicPage(url);
-      if(!(await robots(root))(root))return {id,error:'RESEARCH_ROBOTS'};
-      const page=await visit(browser,root.href,DESKTOP);
+      if(!(await rules(root))(root))return {id,error:'RESEARCH_ROBOTS'};
+      page=await visit(browser,root.href,DESKTOP,null,[]);
+      late=setTimeout(()=>page.context().close().catch(()=>{}),STUDY_MS);
       await uncover(page);
-      const files=await shoot(page,id,out,false);
-      await page.context().close();
-      return {id,file:files.view};
+      lab=await (await browser.newContext({offline:true})).newPage();
+      const snap=()=>page.screenshot({type:'jpeg',quality:84,caret:'hide',timeout:12000});
+      let last=await snap();
+      for(let i=0;i<7;i++){
+        await page.waitForTimeout(800);
+        const now=await snap(),{gaps,spread}=await ink([last,now],lab);last=now;
+        if(gaps[0][1]<2.5&&spread[1]>14)break;
+      }
+      await uncover(page);
+      last=await snap();
+      const facts=await page.evaluate(()=>{
+        const h=[...document.querySelectorAll('h1,h2')].map(e=>parseFloat(getComputedStyle(e).fontSize)).sort((a,b)=>b-a);
+        return {title:document.title.slice(0,160),description:(document.querySelector('meta[name=description]')?.content||'').slice(0,300),
+          heading:Math.round(h[0]||0),body:Math.round(parseFloat(getComputedStyle(document.querySelector('main p,p')||document.body).fontSize)),
+          fonts:[...new Set([...document.querySelectorAll('h1,h2,p')].slice(0,60).map(e=>getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g,'')))].slice(0,3),
+          height:document.documentElement.scrollHeight};
+      });
+      const views=[last];
+      let held=false;
+      await page.mouse.move(DESKTOP.width/2,DESKTOP.height/2);
+      for(let i=0;i<9;i++){
+        if(held)await page.evaluate(y=>window.scrollBy({top:y,behavior:'instant'}),DESKTOP.height);
+        else for(let k=0;k<4;k++){await page.mouse.wheel(0,DESKTOP.height/4);await page.waitForTimeout(70);}
+        await page.waitForTimeout(600);
+        await uncover(page,0);
+        views.push(await snap());
+        // A hidden notice often leaves the page locked in place behind it.
+        if(!i&&(await ink(views,lab)).gaps[0][1]<2.5){
+          held=true;views.pop();
+          await page.addStyleTag({content:'html,body{overflow:visible!important;height:auto!important;max-height:none!important;position:static!important}'}).catch(()=>{});
+        }
+      }
+      // The four moments least like the opening and each other, in reading order.
+      const {gaps,spread}=await ink(views,lab),keep=[0];
+      while(keep.length<5){
+        const next=views.map((_,i)=>i).filter(i=>!keep.includes(i)&&spread[i]>9)
+          .map(i=>[Math.min(...keep.map(k=>gaps[i][k])),i]).sort((a,b)=>b[0]-a[0])[0];
+        if(!next||next[0]<6)break;
+        keep.push(next[1]);
+      }
+      // A gate, a loader or a still screen teaches nothing: the next example is better.
+      const main=keep.find(i=>spread[i]>20)??-1; // A loader is not the opening.
+      if(main<0||keep.length<3)return {id,error:'NOTHING_TO_SEE'};
+      const src=b=>'data:image/jpeg;base64,'+b.toString('base64'),rest=keep.filter(i=>i!==main).sort((a,b)=>a-b).filter(i=>spread[i]>9);
+      await lab.setViewportSize({width:1440,height:900});
+      await lab.setContent(`<!doctype html><style>*{margin:0;box-sizing:border-box}body{width:1440px;background:#8b8b88}img{display:block;width:100%}div{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding-top:12px}</style><img src="${src(views[main])}"><div>${rest.map(i=>`<img src="${src(views[i])}">`).join('')}</div>`,{waitUntil:'load'});
+      const file=id+'.jpg';
+      await writeFile(join(out,file),await lab.screenshot({fullPage:true,type:'jpeg',quality:82}),{flag:'wx'});
+      return {id,file,moments:rest.length,facts};
     }catch(e){return {id,error:/^[A-Z_]+$/.test(e.message)?e.message:'PAGE_UNAVAILABLE'};}
+    finally{clearTimeout(late);await page?.context().close().catch(()=>{});await lab?.context().close().catch(()=>{});}
   };
   const done=[],queue=[...items];
-  await Promise.all(Array.from({length:4},async()=>{for(let i;(i=queue.shift());)done.push(await one(i));}));
-  return {shots:items.map(i=>done.find(d=>d.id===i.id))};
+  const good=()=>done.filter(d=>d.file).length;
+  await Promise.all(Array.from({length:3},async()=>{for(let i;good()<want&&(i=queue.shift());)done.push(await one(i));}));
+  return {boards:items.flatMap(i=>done.find(d=>d.id===i.id)??[])};
 }
 
 // One picture holding several, each with the exact name used in the request.
@@ -323,10 +401,10 @@ if(import.meta.main){
   let gate,browser;
   try{
     let raw='';for await(const chunk of process.stdin){raw+=chunk;if(raw.length>262144)throw fault('REQUEST');}
-    const request=JSON.parse(raw),work={site,shots,sheet,webp}[request.op];
+    const request=JSON.parse(raw),work={site,study,sheet,webp}[request.op];
     if(!work)throw fault('REQUEST');
-    if(work===site||work===shots)gate=await gateway();
-    browser=await start(gate?.url);
+    if([site,study].includes(work))gate=await gateway(lookup,connect,work===study?MAX_BYTES*3:MAX_BYTES);
+    browser=await start(gate?.url,work===study);
     const result=await work(request,browser);
     process.stdout.write(JSON.stringify({ok:true,...result,...gate&&{network:gate.stats()}}));
   }catch(e){

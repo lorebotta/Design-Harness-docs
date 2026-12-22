@@ -306,7 +306,7 @@ pub(super) fn handle(p: &Project, mut s: Store, mut doc: Studio, action: Command
                         .ok_or(design_harness_store::Error::Guard("REVISION_OVERFLOW"))?;
                     doc.active_version = Some(id.into());
                     let v = &mut doc.versions[version];
-                    v.prior_checks.push(run_id);
+                    v.prior_checks.push(run_id.clone());
                     v.run_id = id.into();
                     v.technical = None;
                     v.captures.clear();
@@ -316,7 +316,12 @@ pub(super) fn handle(p: &Project, mut s: Store, mut doc: Studio, action: Command
             )?;
             drop(s);
             workflow::execute(p, &run)?;
-            return workspace(&p.store()?, &sid);
+            let mut s = p.store()?;
+            let mut doc = explore::load(&s, &sid)?;
+            if atelier::finish::remeasured(p, &mut doc, &run_id, &run)? {
+                doc.save_frame(&mut s, None)?;
+            }
+            return workspace(&s, &sid);
         }
         Command::Capture {
             run_id,

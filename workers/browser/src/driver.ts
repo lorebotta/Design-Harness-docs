@@ -127,7 +127,8 @@ export class Driver {
    const context=ctx,network=await registerRoutes(context,this.root);
    const errs={pageErrors:0,consoleErrors:0,failedRequests:0,httpErrors:0};
    await context.clock.setFixedTime(new Date('2026-12-15T09:00:00Z'));
-   if(req.op==='exercise')await ctx.tracing.start({screenshots:true,snapshots:true,sources:false});
+   // Snapshots would copy every photo of the site into each trace, past the size limit.
+   if(req.op==='exercise')await ctx.tracing.start({screenshots:true,snapshots:false,sources:false});
    let page:Page,readiness=true,measuredMotion:boolean|undefined;
    const closeExtra=(other:Page)=>{if(other!==page)void other.close().catch(()=>{});};
    const open=async()=>{
@@ -163,8 +164,11 @@ export class Driver {
    // a fresh page at the opening URL. Missing or failed observations never audit.
    const reachedURL=new URL(page.url());
    if(reachedURL.origin!==ORIGIN)throw new Fault('PREVIEW_ORIGIN_CHANGED','The final page is outside its assigned preview');
+   // Text still waiting for the scroll is read as it will arrive, not half faded.
+   if(input.audit_reached&&flowPassed)await page.emulateMedia({reducedMotion:'reduce'});
    const reachedAudit=input.audit_reached&&flowPassed
      ?{finalRouteSha256:routeDigest(reachedURL),stepIndex:checks.length-1,report:await auditPage(page)}:undefined;
+   if(reachedAudit)await page.emulateMedia({reducedMotion:input.reduced_motion?'reduce':'no-preference'});
 
    const refs:Ref[]=[];const emit=async(data:unknown,ext='json',media='application/json')=>{const ref=await artifact(this.bundle,Buffer.isBuffer(data)?data:typeof data==='string'?data:JSON.stringify(data),ext,media);refs.push(ref);return ref.id;};
    const finalURL=new URL(page.url());
@@ -196,7 +200,10 @@ export class Driver {
        for(const image of lazy)image.loading='eager';
        await Promise.race([Promise.allSettled(lazy.map(image=>image.decode())),new Promise(done=>setTimeout(done,3000))]);
       });
+      // What waits for the scroll has not arrived yet: the still version is the whole page.
+      await page.emulateMedia({reducedMotion:'reduce'});
       evidence.full=await emit(await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:8000}),'png','image/png');
+      await page.emulateMedia({reducedMotion:input.reduced_motion?'reduce':'no-preference'});
     }else warnings.push('FULL_PAGE_LIMIT');
     evidence.accessibility=await emit((await page.locator('body').ariaSnapshot({timeout:3000})).slice(0,160000),'txt','text/plain');
     // Clip real visible sections without scrolling, hiding subjects or changing state.
@@ -220,6 +227,8 @@ export class Driver {
    if(reachedAudit)evidence.audit_reached=await emit(reachedAudit);
    let audit:unknown;
    if(req.op==='audit'){
+    // Text still waiting for the scroll must be readable too.
+    await page.emulateMedia({reducedMotion:'reduce'});
     audit=await auditPage(page);evidence.audit=await emit(audit);
    }
    return {ready:readiness,subject:{candidate:input.candidate,route:input.route,state:input.state,viewport:input.viewport,browser:this.browser!.version(),reduced_motion:measuredMotion,finalRouteSha256},files:refs.map(r=>r.id),artifacts:refs,evidence,warnings,metrics:g.metrics,checks,imageChecks,flowPassed,network:network(),errors:errs,...(audit?{audit}:{}),...(reachedAudit?{reachedAudit}:{})};

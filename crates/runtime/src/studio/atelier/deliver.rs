@@ -122,6 +122,9 @@ fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
         "# {}\n\nRichiesta: {}\n\n## L'idea\n\n{}\n\n",
         board.title, doc.brief, board.concept
     );
+    if let Some(brand) = state.map(|a| &a.brand).filter(|b| !b.is_empty()) {
+        write!(d, "## Il marchio, da conservare\n\n{brand}\n\n")?;
+    }
     let sections = match &idea {
         Some(idea) => vec![
             ("Prima schermata", &idea.first_view),
@@ -168,8 +171,7 @@ fn notes(s: &Store, doc: &Studio, run: &str) -> R<(String, String)> {
     if !references.is_empty() {
         write!(d, "\n## Riferimenti studiati, mai copiati\n\n")?;
         for r in references {
-            let role = if r.avoid { " (da evitare)" } else { "" };
-            writeln!(d, "- <{}>{role}: {}", r.url, r.study)?;
+            writeln!(d, "- <{}>: {}", r.url, r.study)?;
         }
     }
     d.push_str("\n## Per chi continua il lavoro\n\nColori, caratteri e misure ricorrenti sono variabili in `:root` nella pagina e in `design.tokens.json`. Cambiali lì, non nei singoli elementi. Le sezioni nuove devono nascere dall'idea qui sopra.\n");

@@ -1,5 +1,5 @@
 // What the window says, apart from how it draws it. No DOM here: tested in Node.
-export const CAPS={propose:5,delegate:1,realize:3,change:1};
+export const CAPS={propose:8,delegate:1,realize:3,change:1};
 
 const errors={
   AUTH_REQUIRED:'Il programma della tua AI non risulta collegato al tuo account. Accedi lì e riprova.',
@@ -50,8 +50,8 @@ export function explain(error){
 }
 
 const steps={
-  propose:[['site','Guardo il tuo sito com’è oggi'],['references','Studio sei siti di riferimento'],['direction','Scrivo cinque idee e ne tengo tre'],
-    ['openings','Disegno le tre idee come pagine vere'],['checks','Controllo testi, foto, contrasti e telefono'],['critique','Le confronto alla cieca con l’originale']],
+  propose:[['site','Guardo il tuo sito com’è oggi'],['references','Guardo quattro siti di ottimi studi, scelti per il tuo mestiere'],['direction','Scrivo cinque idee e ne tengo tre'],
+    ['openings','Disegno le tre idee come pagine vere'],['refine','Le riguardo accanto ai siti di riferimento e le ridisegno'],['checks','Controllo testi, foto, contrasti e telefono'],['critique','Le confronto alla cieca con l’originale']],
   delegate:[['critique','Le riguardo in ordine invertito']],
   realize:[['develop','Costruisco la pagina completa'],['checks','Controllo testi e materiali'],['verify','La provo a sei larghezze'],
     ['review','La riguardo da capo'],['revise','Correggo quello che non va']]

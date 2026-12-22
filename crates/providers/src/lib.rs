@@ -259,8 +259,8 @@ struct Image {
     bytes: Vec<u8>,
 }
 fn read_images(q: &ProviderRequest) -> R<Vec<Image>> {
-    if q.images.len() > 4 {
-        return Err(err("IMAGE_LIMIT", "Al massimo quattro immagini."));
+    if q.images.len() > 8 {
+        return Err(err("IMAGE_LIMIT", "Al massimo otto immagini."));
     }
     if q.images.is_empty() {
         return Ok(vec![]);

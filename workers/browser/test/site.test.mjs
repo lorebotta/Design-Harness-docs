@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import http from 'node:http';
+import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
 import {connect} from 'node:net';
 import {chromium} from 'playwright';
-import {gateway,settle} from '../site.mjs';
+import {gateway,settle,study} from '../site.mjs';
 
 const tunnel=(proxy,target)=>new Promise((ok,no)=>{
   const u=new URL(proxy);
@@ -47,4 +50,30 @@ test('a social link called X is never taken for a close button',async t=>{
   await page.setContent('<a href="https://x.com/forno" onclick="window.left=1;return false">X</a><button onclick="window.closed_=1">Rifiuta tutti</button>');
   await settle(page);
   assert.deepEqual(await page.evaluate(()=>[!!window.left,!!window.closed_]),[false,true]);
+});
+
+test('a board shows the moments of a page, and a still or closed one is skipped',{timeout:90_000},async t=>{
+  const chrome=await chromium.launch({executablePath:process.env.DESIGN_HARNESS_CHROMIUM||undefined});
+  const out=await mkdtemp(join(tmpdir(),'dh-study-'));
+  t.after(async()=>{await chrome.close();await rm(out,{recursive:true,force:true});});
+  const scene=(i,c)=>`<section style="height:800px;background:repeating-linear-gradient(${i*40}deg,${c} 0 ${60+i*30}px,#fff 0 ${120+i*60}px)"><h2>Scena</h2></section>`;
+  // Locked behind a notice nobody can see, as many real sites are.
+  const pages={'open.example.com':['navy','red','green','black','orange'].map((c,i)=>scene(i,c)).join(''),
+    'locked.example.com':'<style>html,body{height:100%;overflow:hidden}</style><div style="position:fixed;inset:auto 0 0;height:90px">Usiamo i cookie</div>'+['navy','red','green','black','orange'].map((c,i)=>scene(i,c)).join(''),
+    'gate.example.com':'<body style="background:#000">','refuses.example.com':'x'};
+  const browser={version:()=>chrome.version(),newContext:async o=>{
+    const context=await chrome.newContext(o);
+    const own=context.route.bind(context);
+    context.route=(glob,handler)=>own(glob,route=>handler({request:()=>route.request(),abort:()=>route.abort(),
+      continue:()=>route.fulfill({contentType:'text/html',body:pages[new URL(route.request().url()).hostname]??''})}));
+    return context;
+  }};
+  const allowed=async root=>()=>root.hostname!=='refuses.example.com';
+  const ids=Object.keys(pages),{boards}=await study({out,items:ids.map(h=>({id:h.split('.')[0],url:`https://${h}/`}))},browser,allowed);
+  const by=Object.fromEntries(boards.map(b=>[b.id,b]));
+  assert.ok(by.open.moments>=2,JSON.stringify(by.open));
+  assert.ok(by.locked.moments>=2,JSON.stringify(by.locked));
+  assert.equal(by.gate.error,'NOTHING_TO_SEE');
+  assert.equal(by.refuses.error,'RESEARCH_ROBOTS');
+  assert.deepEqual((await readdir(out)).sort(),['locked.jpg','open.jpg']);
 });

@@ -27,3 +27,15 @@ Nella Biblioteca dello Studio, **Siti e app pubblicati** è distinto dai riferim
 La ricerca accetta parole del titolo e del vocabolario italiano/inglese approvato. Le parole e i filtri devono riferirsi alla **stessa schermata**: un menu di navigazione non documenta un menu di ristorante, né un’immagine fissa prova il movimento. Puoi combinare categoria, settore, compito dell’utente, ambiente d’uso e aspetto da osservare; se nessuna schermata documenta la combinazione, il risultato è vuoto. **Azzera filtri** torna al catalogo locale. Le schermate mantengono l’ordine redazionale e vengono caricate al massimo dodici per pagina dopo la ricerca, non a ogni tasto premuto.
 
 Per aggiungere un riferimento, prima verificare opera, diritti, media e distinta di distribuzione. Solo dopo si possono associare ID stabili di classificazione all’impronta della singola schermata; cambiando immagine, riesaminare le associazioni. Le categorie sono gruppi redazionali, non giudizi di qualità. Non assimilare link di scoperta, concept o studi isolati di un componente a un prodotto pubblicato. Le faccette non osservate rimangono senza assegnazioni; usare superficie e attore distinti da settore e compito.
+
+## Siti veri da studiare durante il lavoro
+
+`knowledge/references/live.json` elenca siti pubblicati e disegnati da persone, scelti guardandoli uno per uno. `knowledge/references/themes.json` li ordina in famiglie (macro) e mestieri (micro), con le parole che le persone usano per nominarli. Ogni voce contiene indirizzo, mestieri, una lezione e una nota nostra su che cosa osservare. `award` riporta il riconoscimento letto nell'elenco pubblico di Awwwards: SOTD, SOTM e SOTY sono sito del giorno, del mese e dell'anno, HM menzione, AH lista del progetto. Dove manca, la scelta è solo nostra.
+
+Il repository non contiene immagini di quei siti. Quando serve, il computer dell'utente apre la pagina, rispetta `robots.txt`, fotografa l'apertura e quattro momenti dello scorrimento e mostra la tavola all'AI. Un sito che rifiuta, è lento o è cambiato in peggio viene saltato. Le tavole restano nella cartella temporanea del lavoro e non finiscono nel risultato.
+
+Per ogni lavoro si alternano siti dello stesso mestiere e siti di altri mestieri che insegnano ciascuno una cosa diversa. Non si ripetono nella serie successiva.
+
+**Fonti escluse.** Pinterest vieta la lettura automatica a tutti. Dribbble contiene soprattutto concetti mai realizzati, belli da fermi e spesso inutilizzabili. 21st.dev raccoglie quasi solo componenti per software. Mobbin è utile per le app: ne sono stati presi alcuni nomi, non le schermate.
+
+**Per aggiungere un sito:** aprirlo, guardarlo tutto, scrivere che cosa insegna in una frase, scegliere i mestieri da `themes.json`. Il test `references_fit_the_subject_and_never_repeat` controlla indirizzi, temi e che ogni mestiere abbia almeno tre siti. I siti cambiano: durante la scelta un dominio premiato è risultato passato a un casinò. La lista va quindi riguardata ogni tanto.

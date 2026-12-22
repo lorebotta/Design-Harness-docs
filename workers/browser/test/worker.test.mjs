@@ -166,6 +166,18 @@ test('capture measures final transition geometry while exercise observes motion 
  }
  await h.req('close');
 });
+test('the whole-page picture and the audit include what still waits for the scroll',async t=>{
+ const h=await harness(t);await h.req('hello');
+ await writeFile(path.join(h.site,'late.html'),`<!doctype html><html lang="it"><title>Prova</title><style>
+  body,h1,p{margin:0}main{height:900px}section{height:1100px;color:#ddd;background:#fff}
+  @media(prefers-reduced-motion:no-preference){section{display:none}}
+ </style><main><h1>Prova</h1></main><section><p>Testo troppo chiaro</p></section>`);
+ const input={...common,route:'/late.html',viewport:{width:800,height:600,dpr:1}};
+ const [shot,audit]=[await h.req('capture',input),await h.req('audit',input)];
+ assert.equal((await readFile(path.join(h.folder,shot.output.evidence.full))).readUInt32BE(20),2000);
+ assert.match(JSON.stringify(audit.output.audit),/color-contrast/);
+ await h.req('close');
+});
 test('five real browser paths on original local fixtures + deliberately broken T5 control', {timeout:240000},async t=>{
  const h=await harness(t);await h.req('hello');
  for(const [id,file,steps] of cases){

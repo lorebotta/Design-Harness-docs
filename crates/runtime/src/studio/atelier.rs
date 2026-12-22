@@ -9,14 +9,17 @@ use std::process::{Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
 mod deliver;
-mod finish;
+pub(super) mod finish;
 pub(super) use deliver::{deliver, open};
 pub(super) use finish::{delegate, realize};
 
 const OPENINGS: usize = 3;
-/// One direction, three isolated openings, one blind critique.
-const CALLS: u32 = 2 + OPENINGS as u32;
-const SECONDS: u32 = 1500;
+/// One direction, three isolated openings, each redrawn once after its author
+/// has seen it, one blind critique.
+const CALLS: u32 = 2 + 2 * OPENINGS as u32;
+const SECONDS: u32 = 2400;
+/// Real pages the director studies: enough to compare, few enough to look at.
+const EXAMPLES: usize = 4;
 const WIDE: (u32, u32) = (1440, 900);
 const PHONE: (u32, u32) = (390, 844);
 
@@ -46,6 +49,9 @@ pub(super) struct State {
     #[serde(skip_serializing_if = "Option::is_none")]
     site: Option<Site>,
     reading: String,
+    /// What makes this business recognisable today, for whoever works after.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    brand: String,
     /// Everything the person asked after the brief, in their own words.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     asked: Vec<String>,
@@ -67,6 +73,7 @@ impl State {
         self.decision = None;
         self.outcome = None;
         self.reading.clear();
+        self.brand.clear();
     }
 }
 
@@ -83,7 +90,6 @@ struct Site {
 struct Reference {
     url: String,
     study: String,
-    avoid: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -106,6 +112,9 @@ struct View {
     weakness: String,
     generic: bool,
     finished: bool,
+    /// Its regular customers would still recognise it.
+    #[serde(default)]
+    belongs: bool,
 }
 
 type Ask<'a> =
@@ -248,11 +257,15 @@ struct Idea {
     action: String,
     phone: String,
     risk: String,
+    /// Absent from ideas saved before pages could move.
+    #[serde(default)]
+    moment: String,
     learned_from: Vec<String>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Direction {
+    brand: String,
     reading: String,
     ideas: Vec<Idea>,
     chosen: Vec<usize>,
@@ -270,11 +283,14 @@ fn direction_schema() -> Value {
         "action",
         "phone",
         "risk",
+        "moment",
     ] {
         idea[key] = words();
     }
-    object(json!({"reading":words(),"ideas":list(object(idea),5,5),
-        "chosen":list(json!({"type":"integer","minimum":0,"maximum":4}),OPENINGS,OPENINGS),"why":words()}))
+    object(
+        json!({"brand":words(),"reading":words(),"ideas":list(object(idea),5,5),
+        "chosen":list(json!({"type":"integer","minimum":0,"maximum":4}),OPENINGS,OPENINGS),"why":words()}),
+    )
 }
 
 #[derive(Deserialize)]
@@ -296,6 +312,7 @@ struct Judged {
     weakness: String,
     generic: bool,
     finished: bool,
+    belongs: bool,
 }
 fn critique_schema(letters: &[String]) -> Value {
     let one = json!({"type":"string","enum":letters});
@@ -304,75 +321,82 @@ fn critique_schema(letters: &[String]) -> Value {
     let n = letters.len();
     object(
         json!({"views":list(object(json!({"letter":one,"seen":words(),"strength":words(),
-            "weakness":words(),"generic":{"type":"boolean"},"finished":{"type":"boolean"}})),n,n),
+            "weakness":words(),"generic":{"type":"boolean"},"finished":{"type":"boolean"},"belongs":{"type":"boolean"}})),n,n),
         "ranking":list(one.clone(),n,n),"choice":{"type":"string","enum":choice},
         "reason":words(),"improve":words()}),
     )
 }
 
+/// A real site chosen by eye: what it does and which trades it can teach.
 #[derive(Deserialize)]
 struct Known {
     url: String,
-    sector: String,
-    keywords: String,
+    micro: Vec<String>,
     #[serde(rename = "trait")]
     lesson: String,
     study: String,
 }
+/// Family of trades, then each trade with the words people use for it.
+type Themes = BTreeMap<String, BTreeMap<String, String>>;
 
-/// Two close to the subject, three from elsewhere that each teach a different
-/// relation, one common answer to avoid. Local and repeatable for one round.
+/// Real pages to study, best first: the same trade, then its wider family,
+/// alternated with other trades that each teach something different. Longer than
+/// needed, because some sites refuse visits or are down. Repeatable for one round.
 fn references(subject: &str, used: &[Reference], seed: &str) -> R<Vec<Reference>> {
     let all: Vec<Known> =
         serde_json::from_str(include_str!("../../../../knowledge/references/live.json"))?;
+    let themes: Themes =
+        serde_json::from_str(include_str!("../../../../knowledge/references/themes.json"))?;
     let subject = subject.to_lowercase();
-    let near = |k: &Known| {
-        k.keywords
-            .split(' ')
-            .filter(|w| {
-                // Italian and English inflect at the end; compare the stem.
-                let stem: String = w.chars().take(w.chars().count().max(5) - 1).collect();
-                subject
-                    .split(|c: char| !c.is_alphanumeric())
-                    .any(|t| t.starts_with(&stem))
-            })
-            .count()
+    let said: std::collections::BTreeSet<&str> =
+        subject.split(|c: char| !c.is_alphanumeric()).collect();
+    // Italian and English inflect at the end; compare the stem of longer words.
+    let named = |word: &str| {
+        let n = word.chars().count();
+        let stem: String = word.chars().take(n - 1).collect();
+        said.contains(word) || n > 4 && said.iter().any(|t| t.starts_with(&stem))
     };
+    let mut trades = BTreeMap::new();
+    for (family, theme) in &themes {
+        for (micro, words) in theme {
+            let score = words.split(' ').filter(|w| named(w)).count();
+            trades.insert(micro.as_str(), (score, family));
+        }
+    }
+    let best = trades.values().map(|t| t.0).max().unwrap_or(0);
+    let families: Vec<&String> = trades
+        .values()
+        .filter(|t| best > 0 && t.0 == best)
+        .map(|t| t.1)
+        .collect();
     let mut rows: Vec<_> = all
         .iter()
         .filter(|k| !used.iter().any(|u| u.url == k.url))
-        .map(|k| (near(k), digest(format!("{seed}{}", k.url).as_bytes()), k))
+        .map(|k| {
+            let own = || k.micro.iter().filter_map(|m| trades.get(m.as_str()));
+            // Every trade it shares counts, then the family it belongs to.
+            let near = 2 * own().map(|t| t.0).sum::<usize>()
+                + usize::from(own().any(|t| families.contains(&t.1)));
+            (near, digest(format!("{seed}{}", k.url).as_bytes()), k)
+        })
         .collect();
     rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-    let mut picked: Vec<&Known> = rows
+    let mut close = rows.iter().filter(|r| r.0 > 0).map(|r| r.2);
+    let mut lessons = std::collections::BTreeSet::new();
+    let mut far = rows
         .iter()
-        .filter(|r| r.0 > 0 && r.2.lesson != "evitare")
-        .take(2)
-        .map(|r| r.2)
-        .collect();
-    rows.sort_by(|a, b| a.1.cmp(&b.1));
-    for (_, _, k) in &rows {
-        if picked.len() < 5
-            && k.lesson != "evitare"
-            && !picked
-                .iter()
-                .any(|p| p.sector == k.sector || p.lesson == k.lesson)
-        {
-            picked.push(k);
-        }
+        .filter(|r| r.0 == 0 && lessons.insert(r.2.lesson.as_str()))
+        .map(|r| r.2);
+    let mut picked = vec![];
+    for _ in 0..EXAMPLES {
+        picked.extend(close.next());
+        picked.extend(far.next());
     }
-    picked.extend(
-        rows.iter()
-            .filter(|r| r.2.lesson == "evitare")
-            .max_by_key(|r| r.0)
-            .map(|r| r.2),
-    );
     Ok(picked
         .into_iter()
         .map(|k| Reference {
             url: k.url.clone(),
             study: k.study.clone(),
-            avoid: k.lesson == "evitare",
         })
         .collect())
 }
@@ -783,7 +807,7 @@ impl Job<'_> {
             }
             let url = text(&reply, "url")?.to_owned();
             let facts = json!({"pages":reply["pages"],"contacts":reply["contacts"],
-                "links":reply["links"],"colors":reply["colors"],"fonts":reply["fonts"]});
+                "links":reply["links"],"colors":reply["colors"],"logo_colors":reply["logo_colors"],"fonts":reply["fonts"]});
             let report = digest(&serde_json::to_vec(&facts)?);
             let mut materials = vec![];
             for image in reply["images"].as_array().ok_or("CAPTURE_FAILED")? {
@@ -859,37 +883,15 @@ impl Job<'_> {
         let wanted = references(&subject, used, &format!("{}{}", self.sid, doc.round))?;
         drop(s);
         self.step("references")?;
-        let asked: Vec<_> = wanted
-            .iter()
-            .enumerate()
-            .map(|(i, r)| json!({"id":format!("ref-{}",i+1),"url":r.url}))
-            .collect();
-        // A site that refuses or is down is left out and declared, never replaced
-        // by a memory of it.
-        let shots = self
-            .look(json!({"op":"shots","items":asked,"out":self.desk}))
-            .or_else(|e| match e.to_string().as_str() {
-                "CANCELLED" | "REMOTE_NOT_ALLOWED" => Err(e),
-                _ => Ok(json!({"shots":[]})),
+        let (mut studied, mut notes) = (vec![], vec![]);
+        for (id, file, known) in self.study(&wanted)? {
+            notes.push(json!({"id":id,"image":file,"relation":known.study}));
+            images.push(json!({"image":file,"shows":format!("{id}, un sito vero fatto da un ottimo studio: in alto l'apertura, sotto quattro momenti scorrendo")}));
+            studied.push((id, file, known.url.clone()));
+            self.update(|_, doc| {
+                doc.atelier.get_or_insert_default().references.push(known);
+                Ok(())
             })?;
-        let (mut studied, mut items, mut notes) = (vec![], vec![], vec![]);
-        for shot in shots["shots"].as_array().into_iter().flatten() {
-            let Some((file, i)) = shot["file"]
-                .as_str()
-                .zip(asked.iter().position(|a| a["id"] == shot["id"]))
-            else {
-                continue;
-            };
-            items.push(json!({"file":file,"label":asked[i]["id"]}));
-            notes.push(json!({"id":asked[i]["id"],
-                "role":if wanted[i].avoid {"da evitare"} else {"da studiare"},"relation":wanted[i].study}));
-            studied.push(wanted[i].clone());
-        }
-        if !items.is_empty() {
-            groups.push(json!({"name":"references.jpg","columns":3,"items":items}));
-            images.push(
-                json!({"image":"references.jpg","shows":"riferimenti dal vivo, vedi references"}),
-            );
         }
         self.sheets(groups)?;
         let names: Vec<&str> = images.iter().filter_map(|i| i["image"].as_str()).collect();
@@ -922,7 +924,8 @@ impl Job<'_> {
         )?;
         require(
             serde_json::to_vec(&plan.ideas)?.len() <= 48_000
-                && plan.reading.len() + plan.why.len() <= 12_000
+                && !plan.brand.trim().is_empty()
+                && plan.brand.len() + plan.reading.len() + plan.why.len() <= 16_000
                 && plan.ideas.iter().all(|i| {
                     [&i.name, &i.thesis, &i.first_view, &i.structure, &i.action]
                         .iter()
@@ -930,11 +933,23 @@ impl Job<'_> {
                 }),
             "INVALID_DIRECTION",
         )?;
-        let ideas: Vec<Idea> = plan.chosen.iter().map(|i| plan.ideas[*i].clone()).collect();
+        let mut ideas: Vec<Idea> = plan.chosen.iter().map(|i| plan.ideas[*i].clone()).collect();
+        // Each author sees the pages its own idea learned from, and the address
+        // stays with the idea so whoever finishes the site can look again.
+        let mut lessons: Vec<Vec<&str>> = vec![];
+        for idea in &mut ideas {
+            let mut own: Vec<_> = studied
+                .iter()
+                .filter(|s| idea.learned_from.contains(&s.0))
+                .collect();
+            own.truncate(2);
+            idea.learned_from = own.iter().map(|s| s.2.clone()).collect();
+            lessons.push(own.iter().map(|s| s.1.as_str()).collect());
+        }
         self.update(|_, doc| {
             let state = doc.atelier.get_or_insert_default();
             state.reading = format!("{}\n\n{}", plan.reading, plan.why);
-            state.references.extend(studied);
+            state.brand = plan.brand.clone();
             explore::last(doc, self.id)?.stage("openings")
         })?;
 
@@ -945,26 +960,110 @@ impl Job<'_> {
         // The home page and every contact are enough for an opening.
         data["site"] = json!({"page":facts["pages"][0],"contacts":facts["contacts"]});
         data["avoid"] = json!(formulas()?);
-        let requests = ideas
+        data["brand"] = json!(plan.brand);
+        // Whoever redraws a site must have seen it.
+        let now = site.map(
+            |_| json!({"image":"view-now.jpg","shows":"il sito attuale, computer e telefono"}),
+        );
+        let sheet = images
             .iter()
-            .map(|idea| {
-                data["idea"] = json!(idea);
-                self.request(
-                    format!("{}\n{data}", include_str!("../../../../prompts/opening.md")),
-                    object(json!({"html":words()})),
-                    &names,
+            .find(|i| i["image"] == "materials.jpg")
+            .cloned();
+        let ask = |i: usize, prompt: &str, data: &mut Value, first: &[Value]| {
+            let mut shown = first.to_vec();
+            shown.extend(now.clone());
+            shown.extend(sheet.clone());
+            shown.extend(
+                images
+                    .iter()
+                    .filter(|v| v["image"].as_str().is_some_and(|v| lessons[i].contains(&v)))
+                    .cloned(),
+            );
+            let names: Vec<&str> = shown.iter().filter_map(|v| v["image"].as_str()).collect();
+            data["idea"] = json!(ideas[i]);
+            data["references"] = json!(
+                notes
+                    .iter()
+                    .filter(|n| { n["image"].as_str().is_some_and(|v| lessons[i].contains(&v)) })
+                    .collect::<Vec<_>>()
+            );
+            data["images"] = json!(shown);
+            self.request(
+                format!("{prompt}\n{data}"),
+                object(json!({"html":words()})),
+                &names,
+            )
+        };
+        let requests = (0..ideas.len())
+            .map(|i| {
+                ask(
+                    i,
+                    include_str!("../../../../prompts/opening.md"),
+                    &mut data,
+                    &[],
                 )
             })
             .collect::<R<Vec<_>>>()?;
-        let pages = self.send("author", &requests)?;
+        let first = self.send("author", &requests)?;
         self.step("checks")?;
         let evidence = evidence(&doc, facts);
+        let draw = |i: usize, page: &Value, kept: Option<&mut Vec<_>>| {
+            self.draw(&ideas[i], page, &materials, &evidence, kept)
+        };
+        // A designer looks at the page before showing it. Each author sees its own
+        // photograph beside the pages it studied and draws again.
+        let mut again = vec![];
+        for (i, page) in first.iter().enumerate() {
+            let Ok(page) = page else { continue };
+            let name = format!("draft-{i}.jpg");
+            let wrong = match draw(i, page, None) {
+                Ok(frames) => {
+                    self.sheets(vec![self.framed(&name, &format!("d{i}"), &frames)?])?;
+                    None
+                }
+                Err(e) => Some(explore::reason(&e.to_string())),
+            };
+            if matches!(wrong.as_deref(), Some("CANCELLED" | "TIME_LIMIT")) {
+                return fail(&wrong.unwrap_or_default());
+            }
+            data["page"] = json!({"html":page["html"]});
+            data["wrong"] = json!(wrong);
+            let own = wrong.is_none().then(
+                || json!({"image":name,"shows":"la tua pagina com'è venuta, computer e telefono"}),
+            );
+            again.push((
+                i,
+                ask(
+                    i,
+                    include_str!("../../../../prompts/refine.md"),
+                    &mut data,
+                    own.as_slice(),
+                )?,
+            ));
+        }
+        self.step("refine")?;
+        let requests: Vec<_> = again.iter().map(|a| a.1.clone()).collect();
+        let mut better = BTreeMap::new();
+        for (reply, (i, _)) in self.send("refiner", &requests)?.into_iter().zip(&again) {
+            better.insert(*i, reply);
+        }
+        self.step("checks")?;
         let mut kept: Vec<(String, Vec<Value>)> = vec![];
         let mut failure = String::new();
-        for (i, (idea, page)) in ideas.iter().zip(pages).enumerate() {
-            let result = page
-                .map_err(Into::into)
-                .and_then(|page| self.keep_opening(idea, &page, &materials, &evidence, &mut kept));
+        for (i, page) in first.into_iter().enumerate() {
+            let second = match better.remove(&i) {
+                Some(Ok(page)) => draw(i, &page, Some(&mut kept)),
+                Some(Err(code)) => Err(code.into()),
+                None => fail("CLIENT_ERROR"),
+            };
+            let Err(e) = second else { continue };
+            // The first drawing stands when the second one cannot be used.
+            let result = match explore::reason(&e.to_string()).as_str() {
+                "CANCELLED" | "TIME_LIMIT" => Err(e),
+                _ => page
+                    .map_err(Into::into)
+                    .and_then(|page| draw(i, &page, Some(&mut kept))),
+            };
             if let Err(e) = result {
                 let code = explore::reason(&e.to_string());
                 if matches!(code.as_str(), "CANCELLED" | "TIME_LIMIT") {
@@ -985,6 +1084,36 @@ impl Job<'_> {
             return fail(&failure);
         }
         self.judge(kept.into_iter().map(|k| k.0).collect(), site.is_some())
+    }
+
+    /// Living pages, photographed now: what refused or was down is left out,
+    /// never replaced by a memory of it.
+    fn study(&self, wanted: &[Reference]) -> R<Vec<(String, String, Reference)>> {
+        if wanted.is_empty() {
+            return Ok(vec![]);
+        }
+        let asked: Vec<_> = wanted
+            .iter()
+            .enumerate()
+            .map(|(i, r)| json!({"id":format!("ref-{}",i+1),"url":r.url}))
+            .collect();
+        let reply = self
+            .look(json!({"op":"study","items":asked,"out":self.desk,"want":EXAMPLES}))
+            .or_else(|e| match e.to_string().as_str() {
+                "CANCELLED" | "REMOTE_NOT_ALLOWED" => Err(e),
+                _ => Ok(json!({"boards":[]})),
+            })?;
+        Ok(reply["boards"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|b| {
+                let i = asked.iter().position(|a| a["id"] == b["id"])?;
+                let (id, file) = (b["id"].as_str()?, b["file"].as_str()?);
+                Some((id.to_owned(), file.to_owned(), wanted[i].clone()))
+            })
+            .take(EXAMPLES)
+            .collect())
     }
 
     /// Real pictures under their exact file names, on one sheet.
@@ -1024,14 +1153,30 @@ impl Job<'_> {
         Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), depth, 0))
     }
 
-    fn keep_opening(
+    /// A fresh page, computer and phone side by side.
+    fn framed(&self, name: &str, prefix: &str, frames: &BTreeMap<String, Vec<u8>>) -> R<Value> {
+        let put = |long: &str, short: &str| -> R<(String, u32)> {
+            let bytes = frames
+                .get(long)
+                .or_else(|| frames.get(short))
+                .ok_or("MISSING_CAPTURE")?;
+            let file = format!("{prefix}-{short}.png");
+            self.write(&file, bytes)?;
+            Ok((file, Store::check_studio_png(bytes)?.1))
+        };
+        let (wide, phone) = (put("page", "desktop")?, put("mobile_page", "mobile")?);
+        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), 2600, 0))
+    }
+
+    /// Check and photograph a page; with `kept`, save it as a proposal too.
+    fn draw(
         &self,
         idea: &Idea,
         page: &Value,
         materials: &[Selection],
         evidence: &str,
-        kept: &mut Vec<(String, Vec<Value>)>,
-    ) -> R<()> {
+        kept: Option<&mut Vec<(String, Vec<Value>)>>,
+    ) -> R<BTreeMap<String, Vec<u8>>> {
         let raw = still(text_of(page, "html")?);
         honest(&raw, idea, evidence)?;
         let (html, font_names) = dress(&raw);
@@ -1085,6 +1230,9 @@ impl Job<'_> {
         )?;
         drop(s);
         let shot = photograph(&files, self.id, self.cancel, self.deadline, None)?;
+        let Some(kept) = kept else {
+            return Ok(shot.frames);
+        };
         require(
             !kept.iter().any(|(_, graphs)| repeats(graphs, &shot.graphs)),
             "COLOR_VARIANT_ONLY",
@@ -1100,7 +1248,7 @@ impl Job<'_> {
         doc.boards.push(board);
         doc.save_frame(&mut s, Some(&layout))?;
         kept.push((id, shot.graphs));
-        Ok(())
+        Ok(shot.frames)
     }
 
     /// The critic sees pictures and letters only: no authors, titles or theses,
@@ -1145,6 +1293,11 @@ impl Job<'_> {
         }
         drop(s);
         self.sheets(groups)?;
+        // The bar: published work by a good studio, never one of the entrants.
+        let bar = (1..=2 * EXAMPLES)
+            .map(|i| format!("ref-{i}.jpg"))
+            .find(|f| self.desk.join(f).is_file());
+        names.extend(bar.clone());
         let letters: Vec<String> = (0..entrants.len())
             .map(|i| char::from(b'A' + i as u8).to_string())
             .collect();
@@ -1154,7 +1307,8 @@ impl Job<'_> {
                 format!(
                     "{}\n{}",
                     include_str!("../../../../prompts/critique.md"),
-                    json!({"brief":doc.brief,"letters":letters})
+                    json!({"brief":doc.brief,"letters":letters,"bar":bar.is_some(),
+                        "brand":doc.atelier.as_ref().map(|a| &a.brand)})
                 ),
                 critique_schema(&letters),
                 &names.iter().map(String::as_str).collect::<Vec<_>>(),
@@ -1191,11 +1345,14 @@ fn advise(v: Critique, letters: &[String], entrants: &[Option<String>]) -> R<Adv
                 weakness: j.weakness.clone(),
                 generic: j.generic,
                 finished: j.finished,
+                belongs: j.belongs,
             })
         })
         .collect::<R<Vec<_>>>()?;
+    // However striking, a page that could be another business is not a redesign.
+    let choice = at(&v.choice).filter(|i| views.iter().any(|w| w.place == *i && w.belongs));
     Ok(Advice {
-        board_id: at(&v.choice).and_then(|i| entrants[i].clone()),
+        board_id: choice.and_then(|i| entrants[i].clone()),
         reason: v.reason,
         improve: v.improve,
         views,

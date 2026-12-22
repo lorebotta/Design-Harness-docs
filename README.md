@@ -17,10 +17,11 @@ It runs on your computer and uses the AI you already have: Codex with a ChatGPT 
 A single prompt tends to give the most likely page: the same hero, the same three cards, invented numbers. The harness changes what the model works with.
 
 1. **It sees your site.** Screens, texts, photos, logo, colours. Your facts are used, none are made up.
-2. **It studies references** chosen for your kind of work, including one to avoid.
-3. **It compares.** One request writes five ideas and keeps the three that differ most in structure, type and use of photos. A separate request judges the pages blind, next to your current site.
-4. **It checks.** Six widths from phone to large screen, links, images, cut text, keyboard, automatic accessibility.
-5. **It keeps the best version.** If a correction makes the page worse, the previous one stays.
+2. **It keeps your brand.** It first writes down the mood, the exact colours and the voice your customers know. The three proposals are three ways to dress that same brand, and one that could belong to somebody else is never the one it advises.
+3. **It studies references** by good studios, picked for your kind of work from 220 sites, and photographs them on your computer.
+4. **It compares.** One request writes five ideas and keeps the three that differ most in structure, type and use of photos. Each page is then photographed, put beside a reference and redrawn once. A separate request judges the results blind, next to your current site.
+5. **It checks.** Six widths from phone to large screen, links, images, cut text, keyboard, automatic accessibility.
+6. **It keeps the best version.** If a correction makes the page worse, the previous one stays.
 
 Taste is not guaranteed by code. The checks prove that the page works; whether it is beautiful is your call.
 
@@ -35,7 +36,7 @@ Five real sites were redesigned on 22 December 2026 with the same request; here 
 | **Paper museum.** Full-screen photo with a menu over it, no headline | A printed poster: giant black letters split by a photo of the machine. **Delivered with a defect:** some links had a hidden name different from the visible one, and the correction did not fix it at first; it does now |
 | **Sushi takeaway.** Order portal | Orange and black page around the restaurant's fish. The weakest: the only photo is small and it shows |
 
-The same AI also did the job alone. Who wins is decided by a blind vote that has not happened yet: [measures, failures and method](docs/prova-qualita.md) (Italian).
+After the blind vote the owner's judgement was that the design was not good enough yet. The method was changed the same day and two of the sites were redone. One was liked a lot; the other was refused because it no longer looked like that business, which is why the harness now starts from the brand: [measures, failures and method](docs/prova-qualita.md) (Italian). The table describes the first round.
 
 ## Use it
 
@@ -46,7 +47,7 @@ design-harness site --url https://example.com --text "Redesign my site" --provid
 design-harness site --work ID --choose best --confirm
 ```
 
-`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 10 requests; the five measured so far used 208,000 to 277,000 tokens of the plan and 11 to 12 minutes. No extra credits are ever switched on.
+`--confirm` is your consent: the public content of the page is sent to your AI. A finished site takes up to 11 requests, or 12 if the harness chooses for you; the three sites finished with this method used 336,000 to 367,000 tokens of the plan and 15 to 17 minutes, a third more than before or slightly above. No extra credits are ever switched on.
 
 You receive the site ready to upload, `DESIGN.md` with the decisions, the design tokens and a report of what was checked.
 

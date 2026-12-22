@@ -145,7 +145,7 @@ function ask(){
     h('label',{},again?'Che cosa vuoi di diverso?':'Che cosa vuoi?',words,again&&h('small',{},'Facoltativo. I motivi dei rifiuti precedenti li conosco già.')),
     ai.fields,
     h('label',{className:'consent'},consent,promise),
-    h('div',{className:'go'},go,h('p',{},`Al massimo ${CAPS.propose} richieste alla tua AI, di solito circa 120.000 token e sei minuti. Il consumo vero lo vedi alla fine.`)));
+    h('div',{className:'go'},go,h('p',{},`Al massimo ${CAPS.propose} richieste alla tua AI, di solito circa 250.000 token e dieci minuti. Il consumo vero lo vedi alla fine.`)));
   url.addEventListener('input',()=>url.setCustomValidity(''));
   return h('div',{className:'ask'},
     h('h1',{tabIndex:-1},again?'Proviamo un’altra strada':'Che sito rifacciamo?'),
@@ -264,7 +264,7 @@ function studied(){
     a.reading&&h('p',{},a.reading),
     a.references.length>0&&h('ul',{},a.references.map(r=>{
       const note=h('span',{role:'status'}),vote=(liked,label)=>h('button',{type:'button',onclick:e=>act(e.currentTarget,async()=>{await remember(taste(liked,r));note.textContent=' Segnato nei tuoi gusti.';})},label);
-      return h('li',{},h('a',{href:r.url,target:'_blank',rel:'noreferrer noopener'},new URL(r.url).hostname.replace(/^www\./,'')),r.avoid?' (da evitare) ':' ',h('span',{},r.study),h('span',{className:'votes'},vote(true,'Mi piace'),vote(false,'Non fa per me'),note));
+      return h('li',{},h('a',{href:r.url,target:'_blank',rel:'noreferrer noopener'},new URL(r.url).hostname.replace(/^www\./,'')),' ',h('span',{},r.study),h('span',{className:'votes'},vote(true,'Mi piace'),vote(false,'Non fa per me'),note));
     })));
 }
 function refused(){

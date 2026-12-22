@@ -16,6 +16,46 @@ pub(super) struct Outcome {
     review: String,
 }
 
+/// The checks a finished verification left open; none means all passed.
+fn measured(p: &Project, run: &str) -> R<Vec<String>> {
+    let report = get(&p.job(run)?.join("report.json"))?;
+    let mut checks: Vec<String> = ["blocking", "missing"]
+        .iter()
+        .flat_map(|key| {
+            report["decision"][key]
+                .as_array()
+                .or(report[key].as_array())
+                .into_iter()
+                .flatten()
+        })
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect();
+    if checks.is_empty() && report["verdict"] != json!(design_harness_core::Verdict::Pass) {
+        checks.push("VERIFICATION".into());
+    }
+    Ok(checks)
+}
+
+/// The same site measured again: the report must speak of the new run.
+pub(in crate::studio) fn remeasured(
+    p: &Project,
+    doc: &mut Studio,
+    old: &str,
+    new: &str,
+) -> R<bool> {
+    let Some(o) = doc
+        .atelier
+        .as_mut()
+        .and_then(|a| a.outcome.as_mut())
+        .filter(|o| o.run_id == old)
+    else {
+        return Ok(false);
+    };
+    o.run_id = new.to_owned();
+    o.checks = measured(p, new)?;
+    Ok(true)
+}
+
 #[derive(Serialize, Deserialize)]
 pub(super) struct Decision {
     board_id: String,
@@ -236,6 +276,13 @@ impl Job<'_> {
             groups.push(sheet);
             images.push("materials.jpg".into());
         }
+        let mut references = vec![];
+        let learned: Vec<_> = state
+            .map_or(&[][..], |a| &a.references)
+            .iter()
+            .filter(|r| idea.learned_from.contains(&r.url))
+            .cloned()
+            .collect();
         let known: Vec<_> = fonts::families()
             .iter()
             .filter(|f| f.faces.iter().any(|x| study.font_names.contains(&x.file)))
@@ -245,20 +292,34 @@ impl Job<'_> {
             .and_then(|a| a.advice.as_ref())
             .filter(|a| a.board_id.as_deref() == Some(&board_id))
             .map(|a| a.improve.clone());
+        let brand = state.map(|a| a.brand.clone());
         let notes: Vec<_> = board.notes.iter().map(|n| json!(n)).collect();
-        let room = Room {
-            evidence: evidence(&doc, facts),
-            data: json!({"brief":doc.brief,"site":facts,"files":files,"fonts":known}),
-            home: site.map(|v| v.url.clone()),
-            idea,
-            images,
-            board_id,
-        };
         let html = undress(text_of(&page, "html")?);
-        let prompt = json!({"site":facts,"brief":doc.brief,"files":files,"fonts":known,"idea":room.idea,
-            "images":room.images,"improve":improve,"notes":notes,"note":self.order.note,"avoid":formulas()?,"opening":{"html":html}});
+        let evidence = evidence(&doc, facts);
+        let home = site.map(|v| v.url.clone());
+        let data = json!({"brief":doc.brief,"site":facts,"files":files,"fonts":known});
         drop(s);
         self.sheets(groups)?;
+        // Whoever finishes the page looks at the same examples as whoever began it.
+        let learned = if doc.active_version.is_none() {
+            &learned[..]
+        } else {
+            &[]
+        };
+        for (_, file, r) in self.study(learned)? {
+            references.push(json!({"image":file,"relation":r.study}));
+            images.push(file);
+        }
+        let prompt = json!({"site":facts,"brief":doc.brief,"brand":brand,"files":files,"fonts":known,"idea":idea,"references":references,
+            "images":images,"improve":improve,"notes":notes,"note":self.order.note,"avoid":formulas()?,"opening":{"html":html}});
+        let room = Room {
+            board_id,
+            idea,
+            evidence,
+            home,
+            data,
+            images,
+        };
         Ok((
             room,
             format!(
@@ -337,21 +398,7 @@ impl Job<'_> {
         drop(s);
         workflow::execute(self.p, &run)?;
         require(!self.cancel.exists(), "CANCELLED")?;
-        let report = get(&self.p.job(&run)?.join("report.json"))?;
-        let mut checks: Vec<String> = ["blocking", "missing"]
-            .iter()
-            .flat_map(|key| {
-                report["decision"][key]
-                    .as_array()
-                    .or(report[key].as_array())
-                    .into_iter()
-                    .flatten()
-            })
-            .filter_map(|v| v.as_str().map(str::to_owned))
-            .collect();
-        if checks.is_empty() && report["verdict"] != json!(design_harness_core::Verdict::Pass) {
-            checks.push("VERIFICATION".into());
-        }
+        let checks = measured(self.p, &run)?;
         Ok((run, checks))
     }
 
@@ -479,13 +526,15 @@ impl Job<'_> {
         let seen = self.show("site", &draft.shot.frames)?;
         let mut images = vec!["opening.jpg"];
         images.extend(seen.iter().map(String::as_str));
+        let bar = room.images.iter().find(|i| i.starts_with("ref-"));
+        images.extend(bar.map(String::as_str));
         let answer = self.send_one(
             "reviewer",
             self.request(
                 format!(
                     "{}\n{}",
                     include_str!("../../../../../prompts/review-site.md"),
-                    json!({"brief":doc.brief,"checks":found})
+                    json!({"brief":doc.brief,"checks":found,"bar":bar.is_some(),"brand":doc.atelier.as_ref().map(|a| &a.brand)})
                 ),
                 look_schema(),
                 &images,

@@ -15,3 +15,17 @@ Lettura mirata di file sorgente e documentazione pubblica del 15 dicembre 2026. 
 - Evitare la scorciatoia «settore uguale stile». Un’app per gestire vendite e una vetrina promozionale appartengono allo stesso settore, ma hanno compiti diversi.
 
 Le due licenze principali consultate sono MIT. Per riusare codice fissare il commit e ricontrollare il singolo file. Preferire implementazione originale per i meccanismi generali.
+
+## Aggiornamento del 22 dicembre 2026
+
+Lettura dei file di istruzioni di cinque raccolte. Nessuna è stata installata e nessuno dei loro script è stato eseguito. Le regole sono state riscritte con parole nostre nei file di `prompts/`; codice, caratteri e immagini non sono stati copiati.
+
+| Skill | Che cosa insegna | Che cosa è entrato nell'harness |
+|---|---|---|
+| [Taste Skill 2.6](https://github.com/Leonxlnx/taste-skill) | Gesti concreti tratti da centinaia di siti; un solo grande momento di movimento, il resto piccolo | Il campo `moment` di ogni idea, la regia del movimento, i trattamenti diversi delle fotografie |
+| [Impeccable](https://github.com/pbakaus/impeccable) | Partire da mondi visivi concreti invece che da aggettivi; spingere oltre la prima risposta | I sette mondi da elencare prima delle idee; le prime due risposte si scartano |
+| [Emil Kowalski](https://github.com/emilkowalski/skills) | Curve decise, durate brevi, risposta alla pressione | Curve e tempi in `develop.md` |
+| [Anthropic, frontend-design](https://github.com/anthropics/skills) | I segni tipici del lavoro automatico di oggi; coraggio in un punto solo | Le formule da lasciare agli altri, aggiornate |
+| [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Archivio di stili, tavolozze e abbinamenti da interrogare | Solo l'idea di cercare per mestiere. Una tavolozza già pronta porta a pagine corrette e intercambiabili |
+
+Non conviene installarle tutte insieme: le regole si contraddicono. Il passo più utile non viene da nessuna di loro: l'autore vede la fotografia della propria pagina accanto a un sito vero di alto livello e la ridisegna.

@@ -16,4 +16,18 @@ Targeted review of source files and public documentation on December 15, 2026. S
 
 Both top-level licenses reviewed are MIT. Pin the commit and recheck each file before reusing code. Prefer original implementations of general mechanisms.
 
+## Update, 22 December 2026
+
+Instruction files of five collections were read. None was installed and none of their scripts was run. The rules were rewritten in our own words in `prompts/`; no code, fonts or images were copied.
+
+| Skill | What it teaches | What entered the harness |
+|---|---|---|
+| [Taste Skill 2.6](https://github.com/Leonxlnx/taste-skill) | Concrete gestures drawn from hundreds of sites; one large motion moment, the rest small | The `moment` of each idea, motion direction, different treatments for photographs |
+| [Impeccable](https://github.com/pbakaus/impeccable) | Start from concrete visual worlds instead of adjectives; push past the first answer | Seven worlds listed before the ideas; the first two answers are dropped |
+| [Emil Kowalski](https://github.com/emilkowalski/skills) | Decisive curves, short durations, response to a press | Curves and timings in `develop.md` |
+| [Anthropic, frontend-design](https://github.com/anthropics/skills) | Current signs of automatic work; courage in one place | The updated list of formulas to leave to others |
+| [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | A searchable archive of styles, palettes and pairings | Only the idea of searching by trade. A ready palette leads to correct, interchangeable pages |
+
+Do not install them all together: their rules contradict each other. The most useful step comes from none of them: the author sees a photograph of its own page beside a real high-level site and redraws it.
+
 [English index](README.md) · [Originale italiano](../27-audit-delle-skill.md)

@@ -5,7 +5,7 @@
 | Requisito | Prova | Esito |
 |---|---|---|
 | Dall'indirizzo al sito finito con la propria AI | Cinque siti veri completati su Windows con Codex e piano ChatGPT | Funziona. Uno su cinque è uscito con un difetto di accessibilità, poi corretto con una richiesta |
-| Design migliore della stessa AI usata da sola | [Cinque confronti preparati alla cieca](prova-qualita.md) | Manca il voto dell'utente |
+| Design migliore della stessa AI usata da sola | [Cinque confronti alla cieca, poi metodo cambiato e siti rifatti](prova-qualita.md) | **Non dimostrato.** L'utente ha votato e ha giudicato la qualità insufficiente. Con il metodo nuovo la fonderia gli piace molto; il pilates è stato respinto perché non rispettava il marchio, poi rifatto. Manca il suo giudizio sull'ultima versione |
 | Claude Code | Protocollo provato con un client simulato | Manca la prima richiesta reale |
 | Ollama | Protocollo provato con risposte registrate | Manca una prova con un modello che legge le immagini |
 | Leggere il sito da rifare | Testi, foto, logo e schermate raccolti da soli su cinque siti | Funziona sulle pagine pubbliche. Rispetta `robots.txt` |

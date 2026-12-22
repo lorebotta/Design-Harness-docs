@@ -19,4 +19,16 @@ Load the [manifest](../../knowledge/manifest.json) automatically. The user suppl
 
 Find examples by task without prompting for an aesthetic. Separate roles, omit unavailable signals, cite selected IDs and describe what transfers. Tags and geometric proxies cannot establish aesthetic quality.
 
+## Real sites studied during the work
+
+`knowledge/references/live.json` lists published sites designed by people, chosen by looking at each one. `knowledge/references/themes.json` sorts them into families (macro) and trades (micro), with the words people use for them. Each entry holds an address, trades, one lesson and our own note on what to look at. `award` repeats the recognition read in the public Awwwards listing: SOTD, SOTM and SOTY are site of the day, month and year, HM an honourable mention, AH the project's list. Where it is missing, the choice is only ours.
+
+The repository contains no pictures of those sites. When needed, the user's computer opens the page, respects `robots.txt`, photographs the opening and four moments of the scroll, and shows the board to the AI. A site that refuses, is slow or has changed for the worse is skipped. Boards stay in the temporary folder and never enter the result.
+
+Each job alternates sites of the same trade with sites of other trades that each teach something different. They are not repeated in the next round.
+
+**Excluded sources.** Pinterest forbids automated reading to everyone. Dribbble mostly holds concepts that were never built. 21st.dev collects almost only software components. Mobbin is useful for apps: a few names were taken, no screens.
+
+**To add a site:** open it, look at all of it, write what it teaches in one sentence, pick trades from `themes.json`. The test `references_fit_the_subject_and_never_repeat` checks addresses, themes and that every trade has at least three sites. Sites change: one awarded domain now belongs to a casino. The list needs another look from time to time.
+
 [English index](README.md) · [Originale italiano](../37-biblioteca-visiva.md)

@@ -21,7 +21,7 @@ test('the recommended proposal comes first and unjudged ones last',()=>{
 });
 test('progress marks what is done, running and next',()=>{
   const d=doc({atelier:{site:{}},explorations:[{status:'running',step:'openings'}]});
-  assert.deepEqual(progress(d).rows.map(r=>r.state),['fatto','fatto','fatto','in corso','da fare','da fare']);
+  assert.deepEqual(progress(d).rows.map(r=>r.state),['fatto','fatto','fatto','in corso','da fare','da fare','da fare']);
   assert.equal(progress(doc({chosen:'a',explorations:[{status:'running',step:'checks'}]})).action,'realize');
   assert.equal(progress(doc({boards:[board('a')],explorations:[{status:'running',step:'critique'}],job:{running:true,action:'delegate'}})).action,'delegate');
 });
