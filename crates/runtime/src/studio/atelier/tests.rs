@@ -114,6 +114,11 @@ fn links_lead_somewhere_real_and_our_fonts_stay_out_of_the_prompt() {
         assert_eq!(finish::dead_links(&html, &known).is_empty(), ok, "{href}");
     }
     let raw = page(0, "a.png");
+    let loose = "<head><link rel='preconnect' href='https://x.it'></head><a href=\"/servizi?a=1&amp;b=2\">a</a><a href='http://x.it/'>b</a><a href=\"https://x.it/\">c</a><form action=\"https://x.it/invia\"></form>";
+    assert_eq!(
+        still(loose),
+        "<head></head><a href=\"#\">a</a><a href='#'>b</a><a href=\"https://x.it/\">c</a><form action=\"#\"></form>"
+    );
     assert_eq!(finish::undress(&dress(&raw).0), raw);
 }
 
@@ -188,7 +193,7 @@ fn from_an_address_to_a_judged_gallery() {
     let look = |q: &Value, cancel: &Path, until: Instant| -> R<Value> {
         let out = PathBuf::from(text(q, "out")?);
         match q["op"].as_str() {
-            Some("sheet") => super::look(q, cancel, until),
+            Some("sheet" | "webp") => super::look(q, cancel, until),
             Some("shots") => {
                 fs::write(out.join("ref-1.png"), &studied)?;
                 Ok(
@@ -394,4 +399,35 @@ fn from_an_address_to_a_judged_gallery() {
     assert_eq!(&after["active_version"], good);
     assert_eq!(after["atelier"]["outcome"]["review"], "restored");
     assert_eq!(after["versions"].as_array().unwrap().len(), 3);
+    // The folder opens on its own and never lands on something that exists.
+    let folder = tempfile::tempdir().unwrap();
+    let folder = PathBuf::from(folder.path()).join("Forno");
+    fs::create_dir_all(folder.parent().unwrap()).unwrap();
+    let s = p.store().unwrap();
+    let doc = explore::load(&s, &sid).unwrap();
+    let made = deliver::write_out(&p, &s, &doc, Some(folder.clone()), &tools).unwrap();
+    assert!(made["path"].is_string());
+    let html = fs::read_to_string(folder.join("sito/index.html")).unwrap();
+    let picture = html
+        .split("<img src=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert!(picture.ends_with(".webp"), "{picture}");
+    for name in [picture, "Newsreader.ttf", "Newsreader-OFL.txt"] {
+        assert!(folder.join("sito").join(name).is_file(), "{name}");
+    }
+    let notes = fs::read_to_string(folder.join("DESIGN.md")).unwrap();
+    assert!(notes.contains("Troppo freddo") && notes.contains("Scelta dall'harness"));
+    assert!(
+        fs::read_to_string(folder.join("RAPPORTO.md"))
+            .unwrap()
+            .contains("tutti superati")
+    );
+    assert!(deliver::write_out(&p, &s, &doc, Some(folder.clone()), &tools).is_err());
+    let open = deliver::open(&s, &doc, doc.active_version.as_deref().unwrap()).unwrap();
+    assert_eq!(open["files"]["index.html"]["media"], "text/html");
+    fs::remove_dir_all(folder.parent().unwrap()).unwrap();
 }

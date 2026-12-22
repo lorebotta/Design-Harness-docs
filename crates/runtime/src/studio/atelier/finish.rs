@@ -9,9 +9,9 @@ const SECONDS: u32 = 1500;
 /// What the browser measured and what the last look concluded.
 #[derive(Serialize, Deserialize)]
 pub(super) struct Outcome {
-    run_id: String,
+    pub(super) run_id: String,
     /// Empty when every automatic check passed.
-    checks: Vec<String>,
+    pub(super) checks: Vec<String>,
     /// `kept`, `corrected`, `restored` or `unreviewed`.
     review: String,
 }
@@ -19,7 +19,7 @@ pub(super) struct Outcome {
 #[derive(Serialize, Deserialize)]
 pub(super) struct Decision {
     board_id: String,
-    reason: String,
+    pub(super) reason: String,
     /// False when the reversed comparison disagreed and measured facts decided.
     confirmed: bool,
 }

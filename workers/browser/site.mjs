@@ -295,13 +295,31 @@ main{${row?'display:flex;align-items:flex-start;gap:16px':`display:grid;grid-tem
   return {sheets:made};
 }
 
+// The same picture for the web: a photograph as WebP weighs a fraction of its PNG.
+async function webp({files,out},browser) {
+  const page=await browser.newPage();
+  for(const file of files.slice(0,32)){
+    if(!/^[\w-]+\.png$/.test(file))throw fault('REQUEST');
+    const data=await page.evaluate(async src=>{
+      const image=new Image();image.src=src;await image.decode();
+      const canvas=new OffscreenCanvas(image.naturalWidth,image.naturalHeight);
+      canvas.getContext('2d').drawImage(image,0,0);
+      const bytes=new Uint8Array(await (await canvas.convertToBlob({type:'image/webp',quality:.88})).arrayBuffer());
+      let text='';for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));
+      return btoa(text);
+    },'data:image/png;base64,'+(await readFile(join(out,file))).toString('base64'));
+    await writeFile(join(out,file.replace(/png$/,'webp')),Buffer.from(data,'base64'),{flag:'wx'});
+  }
+  return {};
+}
+
 if(import.meta.main){
   let gate,browser;
   try{
     let raw='';for await(const chunk of process.stdin){raw+=chunk;if(raw.length>262144)throw fault('REQUEST');}
-    const request=JSON.parse(raw),work={site,shots,sheet}[request.op];
+    const request=JSON.parse(raw),work={site,shots,sheet,webp}[request.op];
     if(!work)throw fault('REQUEST');
-    if(work!==sheet)gate=await gateway();
+    if(work===site||work===shots)gate=await gateway();
     browser=await start(gate?.url);
     const result=await work(request,browser);
     process.stdout.write(JSON.stringify({ok:true,...result,...gate&&{network:gate.stats()}}));

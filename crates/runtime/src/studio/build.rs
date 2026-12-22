@@ -71,6 +71,10 @@ impl Studio {
     }
 }
 impl Version {
+    pub(super) fn finding(&self) -> Option<(&str, &str)> {
+        let d = self.diagnosis.as_ref()?;
+        Some((&d.problem, &d.preserve))
+    }
     pub(super) fn capture(&self, viewport: &str, step: Option<usize>) -> R<&StudioCapture> {
         if let Some(step) = step {
             return Ok(&self.checkpoint(viewport, step)?.capture);
@@ -119,7 +123,7 @@ impl Version {
 
 // The entry digest remains the public HTML identity. The source manifest
 // separately binds every file in an immutable revision, including styles.css.
-fn source_snapshot(s: &Store, v: &Version) -> R<Snapshot> {
+pub(super) fn source_snapshot(s: &Store, v: &Version) -> R<Snapshot> {
     let run = s.run(&v.run_id)?;
     require(
         digest(&s.artifact(&v.run_id, "source")?) == run.config["studio_snapshot"]["digest"],

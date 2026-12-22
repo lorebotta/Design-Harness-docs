@@ -1,24 +1,40 @@
 //! An export is a new, explicit directory; never merge it into existing user design or brand files.
 use super::*;
 use std::collections::BTreeMap;
+/// Names are plain files, or plain files in one folder.
+fn plain(name: &str) -> bool {
+    let parts: Vec<_> = name.split('/').collect();
+    parts.len() <= 2
+        && parts.iter().all(|part| {
+            !part.is_empty()
+                && !part.starts_with('.')
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        })
+}
+/// Windows spells the same resolved folder with a `\\\\?\\` prefix.
+fn direct(folder: &Path) -> bool {
+    folder.is_dir()
+        && folder.canonicalize().is_ok_and(|real| {
+            let real = real.to_string_lossy();
+            let real = real.strip_prefix(r"\\?\").unwrap_or(&real);
+            if cfg!(windows) {
+                real.eq_ignore_ascii_case(&folder.to_string_lossy())
+            } else {
+                Path::new(real) == folder
+            }
+        })
+}
 pub(super) fn write_new(path: &Path, files: &BTreeMap<String, Vec<u8>>) -> R<Value> {
     if !path.is_absolute() || path.file_name().is_none() {
         return fail("ABSOLUTE_NEW_EXPORT_DIRECTORY_REQUIRED");
     }
     let parent = path.parent().ok_or("NO_EXPORT_PARENT")?;
-    if !parent.is_dir() || parent.canonicalize()? != parent || fs::symlink_metadata(path).is_ok() {
+    if !direct(parent) || fs::symlink_metadata(path).is_ok() {
         return fail("EXPORT_DESTINATION_MUST_BE_NEW");
     }
-    use std::path::Component;
-    if files.is_empty()
-        || files.len() > 20
-        || files.keys().any(|k| {
-            Path::new(k).components().count() != 1
-                || !matches!(Path::new(k).components().next(), Some(Component::Normal(_)))
-                || k.contains(['/', '\\'])
-                || k.starts_with('.')
-        })
-    {
+    if files.is_empty() || files.len() > 64 || !files.keys().all(|k| plain(k)) {
         return fail("INVALID_MEMORY_EXPORT");
     }
     // Receipt last: interrupted exports are visibly incomplete, never confused with a successful handoff.
@@ -30,6 +46,9 @@ pub(super) fn write_new(path: &Path, files: &BTreeMap<String, Vec<u8>>) -> R<Val
             return fail("MEMORY_EXPORT_TOO_LARGE");
         }
         let dest = path.join(name);
+        if let Some((folder, _)) = name.split_once('/') {
+            private(&path.join(folder))?;
+        }
         let mut f = fs::OpenOptions::new()
             .create_new(true)
             .write(true)

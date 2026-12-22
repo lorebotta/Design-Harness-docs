@@ -112,6 +112,12 @@ impl Run {
             .get_mut(at)
             .ok_or_else(|| "MISSING_RESERVATION".into())
     }
+    /// Tokens the client reported for each call that reached it.
+    pub(super) fn spent(&self) -> impl Iterator<Item = u64> {
+        self.receipts
+            .iter()
+            .map(|r| r["tokens"].as_u64().unwrap_or(0))
+    }
     pub(super) fn calls(&self) -> usize {
         self.receipts.len()
     }
@@ -318,6 +324,11 @@ fn spend(doc: &Studio, req: &Request) -> R<()> {
             limits.tokens.is_none() && limits.cost_micros.is_none(),
             "UNSUPPORTED_HARD_LIMIT",
         )?;
+        // Each order shows its own cap and is confirmed by the person, so a
+        // third series is never refused for what the first two consumed.
+        if doc.options.get("limits").is_none() {
+            return Ok(());
+        }
     }
     let mut used = Usage {
         elapsed_secs: doc.delegation_reserved_seconds,

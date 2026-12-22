@@ -8,7 +8,9 @@ use design_harness_providers::{
 use std::process::{Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
+mod deliver;
 mod finish;
+pub(super) use deliver::{deliver, open};
 pub(super) use finish::{delegate, realize};
 
 const OPENINGS: usize = 3;
@@ -53,6 +55,9 @@ pub(super) struct State {
     outcome: Option<finish::Outcome>,
 }
 impl State {
+    pub(super) fn seen(&self, frame: &str) -> Option<&Visual> {
+        self.site.as_ref()?.frames.get(frame)
+    }
     /// A refused series keeps what was seen, never the advice about it.
     pub(super) fn reject(&mut self) {
         self.advice = None;
@@ -424,6 +429,44 @@ fn unknown_numbers(html: &str, facts: &str) -> Vec<String> {
         .into_iter()
         .filter(|n| !known.contains(n) && !(n.len() > 2 && digits.contains(n.as_str())))
         .collect()
+}
+
+/// An opening is judged by eye. A link that leads nowhere yet, or a stray
+/// `<link>`, is neutralised instead of costing a whole proposal; the finished
+/// page must then get every link right.
+fn still(html: &str) -> String {
+    let doc = scraper::Html::parse_document(html);
+    let mut page = html.to_owned();
+    for (selector, key) in [
+        ("a[href],area[href]", "href"),
+        ("[action]", "action"),
+        ("[formaction]", "formaction"),
+    ] {
+        let selector = scraper::Selector::parse(selector).expect("static selector");
+        for value in doc.select(&selector).filter_map(|e| e.attr(key)) {
+            let low = value.trim().to_ascii_lowercase();
+            if key == "href"
+                && ["#", "tel:", "mailto:", "https://"]
+                    .iter()
+                    .any(|p| low.starts_with(p))
+            {
+                continue;
+            }
+            for (text, q) in [value.to_owned(), value.replace('&', "&amp;")]
+                .iter()
+                .flat_map(|v| [(v, '"'), (v, '\'')])
+            {
+                page = page.replace(&format!("{key}={q}{text}{q}"), &format!("{key}={q}#{q}"));
+            }
+        }
+    }
+    while let Some(at) = page.find("<link") {
+        let Some(end) = page[at..].find('>') else {
+            break;
+        };
+        page.replace_range(at..=at + end, "");
+    }
+    page
 }
 
 /// Load the named families from our own files. Returns the page and the files used.
@@ -957,9 +1000,9 @@ impl Job<'_> {
         evidence: &str,
         kept: &mut Vec<(String, Vec<Value>)>,
     ) -> R<()> {
-        let raw = text_of(page, "html")?;
-        honest(raw, idea, evidence)?;
-        let (html, font_names) = dress(raw);
+        let raw = still(text_of(page, "html")?);
+        honest(&raw, idea, evidence)?;
+        let (html, font_names) = dress(&raw);
         let study = Study {
             id: new_id(),
             question: idea.thesis.clone(),

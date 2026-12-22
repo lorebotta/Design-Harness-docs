@@ -146,6 +146,17 @@ enum Command {
     StopExploration {
         id: String,
     },
+    /// The files of one saved version, for the isolated preview.
+    Site {
+        run_id: String,
+    },
+    /// Write the finished site to a new folder on this computer.
+    Deliver {
+        revision: u32,
+        #[serde(default)]
+        path: Option<PathBuf>,
+        confirm: bool,
+    },
     Survey {
         revision: u32,
         page: String,
@@ -652,6 +663,16 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
             delegation::develop(p, s, doc, revision, drafts)
         }
         Command::StopExploration { id } => explore::stop(p, &mut s, doc, &id),
+        Command::Site { run_id } => atelier::open(&s, &doc, &run_id),
+        Command::Deliver {
+            revision,
+            path,
+            confirm,
+        } => {
+            doc.check(revision)?;
+            require(confirm, "CONFIRM_REQUIRED")?;
+            atelier::deliver(p, &s, &doc, path)
+        }
         Command::Survey {
             revision,
             page,

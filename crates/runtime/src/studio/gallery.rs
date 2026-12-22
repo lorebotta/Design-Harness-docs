@@ -302,7 +302,21 @@ pub(super) fn handle(s: &mut Store, mut doc: Studio, action: Command) -> R<Value
             return doc.commit_frame(s, Some(&layout));
         }
         Command::Picture { id, frame } => {
-            let board = doc.board(&id)?;
+            if id == "site" {
+                let seen = doc.atelier.as_ref().and_then(|a| a.seen(&frame));
+                return picture(s, seen.ok_or("UNKNOWN_FRAME")?);
+            }
+            let Ok(board) = doc.board(&id) else {
+                // A refused series stays visible beside the reason it was refused.
+                let old = doc
+                    .history
+                    .iter()
+                    .flat_map(|h| h["boards"].as_array().into_iter().flatten())
+                    .find(|b| b["id"] == id.as_str())
+                    .ok_or("UNKNOWN_BOARD")?;
+                require(old["frames"][&frame].is_object(), "UNKNOWN_FRAME")?;
+                return picture(s, &serde_json::from_value(old["frames"][&frame].clone())?);
+            };
             validate_study(s, doc.study(&board.study_id)?)?;
             return picture(s, board.frames.get(&frame).ok_or("UNKNOWN_FRAME")?);
         }
