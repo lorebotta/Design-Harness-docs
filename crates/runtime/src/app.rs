@@ -31,7 +31,7 @@ pub(super) fn exchange(raw: &[u8]) -> Value {
         }
     }
 }
-fn dispatch(op: &str, i: &Value) -> R<Value> {
+pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
     let allowed: &[&str] = match op {
         "workspace.get" => &["project_id", "session_id"],
         "project.create" => &["name", "path"],

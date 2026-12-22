@@ -64,6 +64,9 @@ impl Args {
                     | "--candidate"
                     | "--journal"
                     | "--url"
+                    | "--work"
+                    | "--choose"
+                    | "--reject"
                     | "--public-page"
                     | "--max-calls"
                     | "--max-minutes"
@@ -184,7 +187,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         "help" | "--help" | "-h" => {
             return Ok((
                 0,
-                json!({"message":format!("{HELP}\n  {STUDIO_BUDGET_HELP}")}),
+                json!({"message":format!("{HELP}\n{}\n  {STUDIO_BUDGET_HELP}",site::HELP)}),
             ));
         }
         "--version" | "version" => return Ok((0, json!({"version":env!("CARGO_PKG_VERSION")}))),
@@ -238,6 +241,19 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         _ => {}
     }
     let a = Args::parse(&argv[1..])?;
+    if cmd == "site" {
+        let ask = site::Ask {
+            url: a.val("--url"),
+            text: a.val("--text"),
+            work: a.val("--work"),
+            choose: a.val("--choose"),
+            reject: a.val("--reject"),
+            provider: a.val("--provider"),
+            model: a.val("--model"),
+            confirm: a.on("--confirm"),
+        };
+        return Ok((0, site::run(&ask)?));
+    }
     if (a.val("--public-page").is_some()
         || a.on("--explore-site")
         || a.on("--require-logo")

@@ -114,6 +114,23 @@ fn links_lead_somewhere_real_and_our_fonts_stay_out_of_the_prompt() {
         assert_eq!(finish::dead_links(&html, &known).is_empty(), ok, "{href}");
     }
     let raw = page(0, "a.png");
+    let evidence = r#"{"links":["https://forno.it/pane"]}"#;
+    let slips = "<a href=\"https://altrove.it/?a=1&amp;b=2\" aria-label=\"Vai\">Il pane</a><button aria-label=\"Apri menu\"><i></i></button><a href=\"https://forno.it/pane\" aria-label=\"Il pane, dettagli\">Il pane</a>";
+    assert_eq!(
+        finish::mend(slips, evidence, Some("https://forno.it/"), &json!([])),
+        "<a href=\"https://forno.it/\">Il pane</a><button aria-label=\"Apri menu\"><i></i></button><a href=\"https://forno.it/pane\" aria-label=\"Il pane, dettagli\">Il pane</a>"
+    );
+    assert!(
+        finish::mend(slips, evidence, None, &json!([{"name":"Vai"}]))
+            .starts_with("<a  aria-label=\"Vai\">")
+    );
+    let (page, missed) = finish::edited(
+        "<p>a</p><p>b</p>",
+        &json!([{"find":"<p>a</p>","replace":"<h1>a</h1>"},{"find":"p","replace":"x"}]),
+    )
+    .unwrap();
+    assert_eq!((page.as_str(), missed), ("<h1>a</h1><p>b</p>", 1));
+    assert!(finish::edited("a", &json!([{"find":"b","replace":""}])).is_err());
     let loose = "<head><link rel='preconnect' href='https://x.it'></head><a href=\"/servizi?a=1&amp;b=2\">a</a><a href='http://x.it/'>b</a><a href=\"https://x.it/\">c</a><form action=\"https://x.it/invia\"></form>";
     assert_eq!(
         still(loose),
@@ -266,7 +283,7 @@ fn from_an_address_to_a_judged_gallery() {
                         } else {
                             ("Pane caldo di notte", "Un titolo che non esiste")
                         };
-                        json!({"html":finished(title, &photo),"steps":steps(proved)})
+                        json!({"edits":[{"find":"Pane caldo","replace":title},{"find":"non presente","replace":""}],"steps":steps(proved)})
                     } else if count == 2 {
                         seen.lock().unwrap().push("second look");
                         verdict(&["A", "B"], "A")

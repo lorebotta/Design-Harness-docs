@@ -28,6 +28,7 @@ const errors={
   NOTHING_RECOMMENDED:'Guardandole di nuovo, nessuna proposta convince. Chiedi una nuova serie oppure scegli tu.',
   ADVICE_REQUIRED:'Manca un parere su queste proposte: scegli tu.',
   PAGE_PROPOSAL_REQUIRED:'Questa proposta è un disegno di una versione precedente e non si può costruire. Chiedi una nuova serie.',
+  CORRECTION_INCOMPLETE:'La correzione non è riuscita, quindi ho tenuto la versione precedente.',
   IMPLEMENTATION_FAILED:'La pagina costruita non supera i controlli di base. La proposta scelta è salva.',
   INVENTED_FACT:'La pagina conteneva dati che non sono sul tuo sito, quindi l’ho scartata.',
   TIME_LIMIT:'Il tempo massimo è finito. Quello che era già pronto è rimasto.',

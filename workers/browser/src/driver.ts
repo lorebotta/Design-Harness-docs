@@ -190,6 +190,12 @@ export class Driver {
     evidence.viewport=await emit(staticShot??await viewportShot(),'png','image/png');
     const [w,h]=g.metrics.document;
     if((w??0)*(h??0)*input.viewport.dpr**2<=18_000_000 && (h??Infinity)<=14000){
+      // Pictures further down load on scroll; a full page without them looks broken.
+      await page.evaluate(async()=>{
+       const lazy=Array.from(document.images).filter(image=>image.loading==='lazy').slice(0,60);
+       for(const image of lazy)image.loading='eager';
+       await Promise.race([Promise.allSettled(lazy.map(image=>image.decode())),new Promise(done=>setTimeout(done,3000))]);
+      });
       evidence.full=await emit(await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:8000}),'png','image/png');
     }else warnings.push('FULL_PAGE_LIMIT');
     evidence.accessibility=await emit((await page.locator('body').ariaSnapshot({timeout:3000})).slice(0,160000),'txt','text/plain');

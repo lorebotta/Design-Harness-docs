@@ -42,6 +42,78 @@ fn site_schema() -> Value {
     object(json!({"html":words(),"steps":list(step,1,10)}))
 }
 
+/// A correction names only what changes: it costs a fraction of a rewrite and
+/// cannot disturb the rest.
+fn edits_schema() -> Value {
+    let step = object(json!({"action":words(),"role":words(),"name":words(),"value":words()}));
+    object(
+        json!({"edits":list(object(json!({"find":words(),"replace":words()})),1,24),"steps":list(step,0,10)}),
+    )
+}
+/// Each `find` must point at one place. The others are skipped and counted.
+pub(super) fn edited(html: &str, edits: &Value) -> R<(String, usize)> {
+    let (mut page, mut missed, mut done) = (html.to_owned(), 0, 0);
+    for edit in edits.as_array().into_iter().flatten() {
+        let (find, new) = (
+            text_of(edit, "find")?,
+            edit["replace"].as_str().unwrap_or(""),
+        );
+        if !find.trim().is_empty() && page.matches(find).count() == 1 {
+            page = page.replacen(find, new, 1);
+            done += 1;
+        } else {
+            missed += 1;
+        }
+    }
+    require(done > 0, "CORRECTION_INCOMPLETE")?;
+    Ok((page, missed))
+}
+
+/// Two slips that need no opinion: an address the site never published goes to
+/// the site itself (or stops being a link), and a label that hides the words on
+/// screen from who speaks to the page is dropped.
+pub(super) fn mend(html: &str, evidence: &str, home: Option<&str>, steps: &Value) -> String {
+    let mut page = html.to_owned();
+    for dead in dead_links(html, evidence) {
+        let href = dead.trim_start_matches("LINK ");
+        if href.starts_with('#') || href.chars().count() >= 120 {
+            continue;
+        }
+        for (text, q) in [href.to_owned(), href.replace('&', "&amp;")]
+            .iter()
+            .flat_map(|v| [(v, '"'), (v, '\'')])
+        {
+            let new = home.map_or(String::new(), |home| format!("href={q}{home}{q}"));
+            page = page.replace(&format!("href={q}{text}{q}"), &new);
+        }
+    }
+    let doc = scraper::Html::parse_document(html);
+    let labelled =
+        scraper::Selector::parse("a[aria-label],button[aria-label]").expect("static selector");
+    let plain = |t: &str| {
+        t.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    let mut labels = BTreeMap::<&str, bool>::new();
+    for e in doc.select(&labelled) {
+        let label = e.attr("aria-label").unwrap_or("");
+        let seen = plain(&e.text().collect::<String>());
+        let hides = seen.chars().any(char::is_alphabetic) && !plain(label).contains(&seen);
+        *labels.entry(label).or_insert(true) &= hides;
+    }
+    for (label, _) in labels.into_iter().filter(|(_, hides)| *hides) {
+        // A test step may call the control by this name.
+        if !steps.to_string().contains(&json!(label).to_string()) {
+            for q in ['"', '\''] {
+                page = page.replace(&format!(" aria-label={q}{label}{q}"), "");
+            }
+        }
+    }
+    page
+}
+
 struct Draft {
     html: String,
     steps: Value,
@@ -123,6 +195,7 @@ struct Room {
     board_id: String,
     idea: Idea,
     evidence: String,
+    home: Option<String>,
     data: Value,
     images: Vec<String>,
 }
@@ -164,6 +237,7 @@ impl Job<'_> {
         let room = Room {
             evidence: format!("{} {facts}", doc.brief),
             data: json!({"brief":doc.brief,"site":facts,"files":files,"fonts":known}),
+            home: site.map(|v| v.url.clone()),
             idea,
             images,
             board_id,
@@ -185,7 +259,10 @@ impl Job<'_> {
     /// `Ok(Err(..))` is something the author can correct; `Err` ends the job.
     fn prepare(&self, room: &Room, answer: &Value) -> R<Result<Draft, Vec<String>>> {
         let raw = text_of(answer, "html")?;
+        let raw = &mend(raw, &room.evidence, room.home.as_deref(), &answer["steps"]);
         let mut wrong = dead_links(raw, &room.evidence);
+        // The home page itself is always a real address.
+        wrong.retain(|w| room.home.as_ref().is_none_or(|h| *w != format!("LINK {h}")));
         if let Err(e) = honest(raw, &room.idea, &room.evidence) {
             wrong.push(format!(
                 "{e} {}",
@@ -313,17 +390,43 @@ impl Job<'_> {
         data["steps"] = steps.clone();
         let mut images = vec!["opening.jpg"];
         images.extend(seen.iter().map(String::as_str));
-        self.send_one(
+        let answer = self.send_one(
             "reviser",
             self.request(
                 format!(
                     "{}\n{data}",
                     include_str!("../../../../../prompts/revise.md")
                 ),
-                site_schema(),
+                edits_schema(),
                 &images,
             )?,
-        )
+        )?;
+        let (html, missed) = edited(&undress(html), &answer["edits"])?;
+        if missed > 0 {
+            self.note(&format!("{missed} edits not found"))?;
+        }
+        let new = answer["steps"].as_array().is_some_and(|v| !v.is_empty());
+        Ok(json!({"html":html,"steps":if new { &answer["steps"] } else { steps }}))
+    }
+
+    /// Why an answer was not used as it came, kept with its receipt.
+    fn note(&self, text: &str) -> R<()> {
+        let text: String = text.chars().take(400).collect();
+        self.update(|_, doc| {
+            let run = explore::last(doc, self.id)?;
+            let at = run.calls().checked_sub(1).ok_or("MISSING_RESERVATION")?;
+            run.receipt(at)?["note"] = json!(text);
+            Ok(())
+        })
+    }
+    fn usable(&self, answer: R<Result<Draft, Vec<String>>>) -> R<Draft> {
+        match answer? {
+            Ok(draft) => Ok(draft),
+            Err(wrong) => {
+                self.note(&wrong.join("; "))?;
+                fail("CORRECTION_INCOMPLETE")
+            }
+        }
     }
 
     fn finish(&self) -> R<()> {
@@ -339,11 +442,11 @@ impl Job<'_> {
         let draft = match self.prepare(&room, &answer)? {
             Ok(draft) => draft,
             Err(wrong) => {
+                self.note(&wrong.join("; "))?;
                 let html = text_of(&answer, "html")?;
                 let answer =
                     self.correct(&room, html, &answer["steps"], &Value::Null, &wrong, &[])?;
-                self.prepare(&room, &answer)?
-                    .map_err(|wrong| explore::reason(&wrong[0]))?
+                self.usable(self.prepare(&room, &answer))?
             }
         };
         let (run, checks) = self.build(&room, &draft, None)?;
@@ -409,9 +512,7 @@ impl Job<'_> {
             )
         };
         let as_sent = json!({"html":undress(&html),"steps":steps});
-        let draft = self
-            .prepare(room, &as_sent)?
-            .map_err(|wrong| explore::reason(&wrong[0]))?;
+        let draft = self.usable(self.prepare(room, &as_sent))?;
         let seen = self.show("site", &draft.shot.frames)?;
         let look = Look {
             verdict: "revise".into(),
@@ -443,8 +544,7 @@ impl Job<'_> {
             .correct(room, &draft.html, &draft.steps, &diagnosis, found, seen)
             .and_then(|answer| {
                 self.step("checks")?;
-                self.prepare(room, &answer)?
-                    .map_err(|wrong| explore::reason(&wrong[0]).into())
+                self.usable(self.prepare(room, &answer))
             });
         let next = match next {
             Ok(next) => next,

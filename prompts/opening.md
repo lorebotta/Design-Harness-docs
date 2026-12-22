@@ -19,6 +19,8 @@ Immagini ricevute, nell'ordine indicato da images: il sito attuale, le fotografi
 
 **Contenuti.** Usa solo fatti, nomi, prezzi e orari presenti in site e brief. Puoi accorciare e riscrivere i testi con una voce migliore, senza promettere nulla di nuovo. Mai recensioni, numeri, premi o anni inventati, mai testo segnaposto, mai parole del progetto grafico in pagina. Il marchio si usa intero, con le sue proporzioni e i suoi colori, su un fondo dove si legge.
 
+**Collegamenti.** Per ora ogni voce di menu e ogni azione punta a `#`, a `tel:` o a `mailto:`.
+
 **Regole tecniche.** Un solo documento HTML completo con `<style>` interno, `lang` corretto, `<title>` e meta viewport. Immagini soltanto da files, scritte col nome esatto, con `alt`, `width` e `height` reali. Caratteri soltanto da fonts, per nome di famiglia: vengono caricati automaticamente, non scrivere `@font-face`. Nessuna risorsa esterna, nessun `data:`, nessun emoji. SVG in linea solo per piccoli segni funzionali, mai per ridisegnare il marchio o simulare fotografie. CSS moderno, senza librerie. Lo script non è necessario: la pagina deve essere completa e visibile da ferma, senza elementi nascosti in attesa di animazione. Contrasto AA per ogni testo. HTML semantico con un solo `h1`.
 
 Le formule elencate in avoid sono vietate salvo dove idea le motiva.
