@@ -89,7 +89,7 @@ export const count=n=>new Intl.NumberFormat('it-IT').format(n);
 /** Plain words for one failed automatic check, for example `flow-320`. */
 export function check(id){
   const [,kind,width]=/^(.*?)-?(\d+)?$/.exec(id);
-  const what={flow:'i passi di prova non arrivano in fondo','axe-auto':'il controllo di accessibilità trova un problema serio',render:'qualcosa esce dal bordo, manca o dà errore'}[kind];
+  const what={flow:'i passi di prova non arrivano in fondo','axe-auto':'il controllo di accessibilità trova un problema serio','axe-reached':'dopo i passi di prova l’accessibilità ha un problema serio',render:'qualcosa esce dal bordo, manca o dà errore'}[kind];
   return what&&width?`A ${width} px ${what}.`:'La verifica non è arrivata in fondo.';
 }
 export const reviews={

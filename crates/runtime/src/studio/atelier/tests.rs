@@ -24,6 +24,17 @@ fn page(kind: usize, photo: &str) -> String {
 }
 
 #[test]
+fn the_official_mark_must_appear() {
+    let given = json!([{"file":"logo.png","kind":"logo"},{"file":"photo.png","kind":"photo"}]);
+    let page = |names: &[&str]| -> BTreeMap<String, ()> {
+        names.iter().map(|n| (n.to_string(), ())).collect()
+    };
+    assert!(finish::missing_mark(&given, &page(&["index.html", "photo.png"])).is_some());
+    assert!(finish::missing_mark(&given, &page(&["logo.png"])).is_none());
+    assert!(finish::missing_mark(&json!([]), &page(&[])).is_none());
+}
+
+#[test]
 fn numbers_words_and_fonts_are_checked_against_the_site() {
     let known: Idea = serde_json::from_value(idea("Uno")).unwrap();
     let facts = "Via Roma 12, aperti 7:30, tel 055 123 4567, 25 €";
@@ -366,6 +377,18 @@ fn from_an_address_to_a_judged_gallery() {
     };
     assert_eq!(next["boards"].as_array().unwrap().len(), 2);
     assert!(next["boards"][0]["id"] != out["boards"][0]["id"]);
+    let ask_for = |command: Value| super::super::dispatch(&p, &sid, &command);
+    let page = next["boards"][0]["id"].clone();
+    let liked =
+        ask_for(json!({"action":"favorite","revision":next["revision"],"id":page,"value":true}))
+            .unwrap();
+    let next = ask_for(json!({"action":"note","revision":liked["revision"],"id":page,"frame":"mobile","text":"Tenere il titolo"}))
+    .unwrap();
+    assert_eq!(next["boards"][0]["favorite"], true);
+    assert_eq!(next["boards"][0]["notes"][0]["text"], "Tenere il titolo");
+    assert!(
+        ask_for(json!({"action":"picture","id":page,"frame":"mobile"})).unwrap()["png"].is_string()
+    );
     let act = |doc: &Value, note: Option<&str>, choosing: bool| {
         let s = p.store().unwrap();
         let now = explore::load(&s, &sid).unwrap();
@@ -416,6 +439,24 @@ fn from_an_address_to_a_judged_gallery() {
     assert_eq!(&after["active_version"], good);
     assert_eq!(after["atelier"]["outcome"]["review"], "restored");
     assert_eq!(after["versions"].as_array().unwrap().len(), 3);
+    // Any two versions can be compared on the same view, and an earlier one restored.
+    let (first, second) = (&after["versions"][0], &after["versions"][1]);
+    assert_eq!(first["captures"].as_array().unwrap().len(), 6);
+    let pair = ask_for(json!({"action":"compare","run_id":second["run_id"],"viewport":"390x844"}))
+        .unwrap();
+    assert_ne!(pair["before"]["sha256"], pair["after"]["sha256"]);
+    let one = ask_for(json!({"action":"capture","run_id":second["run_id"],"viewport":"390x844"}))
+        .unwrap();
+    assert!(one["png"].is_string());
+    assert_eq!(
+        ask_for(json!({"action":"recheck","revision":after["revision"],"run_id":second["run_id"]}))
+            .unwrap_err()
+            .to_string(),
+        "CHECKS_ALREADY_COMPLETE"
+    );
+    let back = ask_for(json!({"action":"restore","revision":after["revision"],"run_id":first["run_id"],"reason":"Preferisco la prima"})).unwrap();
+    assert_eq!(back["active_version"], first["run_id"]);
+    ask_for(json!({"action":"restore","revision":back["revision"],"run_id":second["run_id"],"reason":"Torno alla corretta"})).unwrap();
     // The folder opens on its own and never lands on something that exists.
     let folder = tempfile::tempdir().unwrap();
     let folder = PathBuf::from(folder.path()).join("Forno");

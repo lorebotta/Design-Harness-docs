@@ -210,17 +210,6 @@ fn record_with(
     require(doc.surveys.len() > before, "RESEARCH_UNCHANGED")
 }
 
-pub(super) fn counts(doc: &Studio) -> BTreeMap<&str, usize> {
-    let mut totals = BTreeMap::new();
-    let mut seen = std::collections::BTreeSet::new();
-    for item in doc.surveys.iter().flat_map(|report| &report.items) {
-        if seen.insert((&item.url, &item.kind)) {
-            *totals.entry(item.kind.as_str()).or_insert(0) += 1;
-        }
-    }
-    totals
-}
-
 pub(super) fn image(
     p: &Project,
     doc: &Studio,
@@ -343,31 +332,6 @@ impl Studio {
         Ok(())
     }
 
-    pub(super) fn include_materials(
-        &self,
-        s: &Store,
-        sources: &mut Vec<Selection>,
-        audience: library::Audience<'_>,
-        text_only: bool,
-    ) -> R<()> {
-        for &kind in &self.required_materials {
-            require(!text_only, "MATERIAL_REQUIRED")?;
-            if sources
-                .iter()
-                .any(|a| a.material.as_ref().is_some_and(|m| m.kind == kind))
-            {
-                continue;
-            }
-            // One authorized original is unambiguous. Never guess which of
-            // several photographs or marks the art director intends.
-            let mut candidates = library::required_candidates(s, kind, audience)?;
-            require(candidates.len() == 1, "MATERIAL_REQUIRED")?;
-            require(sources.len() < 4, "SOURCE_SELECTION_LIMIT")?;
-            sources.push(candidates.remove(0));
-        }
-        Ok(())
-    }
-
     pub(super) fn check_usage(&self, study: &Study, used: impl Fn(&str) -> bool) -> R<()> {
         for &kind in &self.required_materials {
             require(
@@ -378,25 +342,6 @@ impl Studio {
             )?;
         }
         Ok(())
-    }
-
-    pub(super) fn check_layout(&self, study: &Study, layout: &Value) -> R<()> {
-        let layers = layout["layers"].as_array().ok_or("LAYERS_REQUIRED")?;
-        self.check_usage(study, |name| {
-            layers.iter().any(|l| {
-                let on_canvas = |pos: &str, size: &str| {
-                    l[pos]
-                        .as_i64()
-                        .zip(l[size].as_i64())
-                        .zip(layout[size].as_i64())
-                        .is_some_and(|((x, w), max)| x < max && x.saturating_add(w) > 0)
-                };
-                l["type"] == "image"
-                    && l["file"] == name
-                    && on_canvas("x", "width")
-                    && on_canvas("y", "height")
-            })
-        })
     }
 }
 

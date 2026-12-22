@@ -46,7 +46,7 @@ try {
   await fs.writeFile(stub,`import {writeFileSync} from 'node:fs'; writeFileSync(${JSON.stringify(marker)},'started');`);
   const forbidden='PRIVATE_FIXTURE_NAME_5D4C40C5';
   await fs.writeFile(plan,JSON.stringify({steps:[steps[0],{...steps[1],role:'meter',name:forbidden}]}));
-  const args=['verify','--project',project,'--flow',plan,'--offline','--json'];
+  const args=['verify','--project',project,'--flow',plan,'--json'];
   const invalid=run(args,3,{DESIGN_HARNESS_BROWSER_WORKER:stub});
   assert.equal(invalid.output.verdict,'OPEN');
   assert.equal(invalid.output.report.reason,'OPEN: FLOW_CONTRACT_INVALID: step=2 field=role category=UNSUPPORTED_ROLE');

@@ -10,12 +10,12 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
 const sha=value=>createHash('sha256').update(value).digest('hex');
-const openingOnly=process.env.DELEGATION_REACHED_EXPECT==='opening-only';
-const worker=process.env.DELEGATION_REACHED_WORKER??fileURLToPath(new URL('../dist/worker.js',import.meta.url));
+const openingOnly=process.env.REACHED_AUDIT_EXPECT==='opening-only';
+const worker=process.env.REACHED_AUDIT_WORKER??fileURLToPath(new URL('../dist/worker.js',import.meta.url));
 const fixture=await readFile(new URL('./fixtures/reached-panel.html',import.meta.url),'utf8');
 
 test('only the audit on the reached page sees the unnamed panel control',async t=>{
- const root=await mkdtemp(join(tmpdir(),'dh-delegation-reached-'));
+ const root=await mkdtemp(join(tmpdir(),'dh-reached-audit-'));
  const site=join(root,'site'),artifacts=join(root,'evidence');
  await mkdir(site);await mkdir(artifacts);
  assert.equal(fixture.split('<button type="button"></button>').length,2);

@@ -17,7 +17,7 @@ Immagini ricevute, nell'ordine indicato da images: il sito attuale, le fotografi
 - L'azione principale è evidente e ha una forma propria del progetto. Disegna gli stati hover e focus-visible.
 - Su telefono ricomponi: altra gerarchia, altri tagli, corpo del titolo pensato per 390 px. Nessuno scorrimento orizzontale, bersagli di almeno 44 px.
 
-**Contenuti.** Usa solo fatti, nomi, prezzi e orari presenti in site e brief. Puoi accorciare e riscrivere i testi con una voce migliore, senza promettere nulla di nuovo. Mai recensioni, numeri, premi o anni inventati, mai testo segnaposto, mai parole del progetto grafico in pagina. Il marchio si usa intero, con le sue proporzioni e i suoi colori, su un fondo dove si legge.
+**Contenuti.** Usa solo fatti, nomi, prezzi e orari presenti in site e brief. Puoi accorciare e riscrivere i testi con una voce migliore, senza promettere nulla di nuovo. Mai recensioni, numeri, premi o anni inventati, mai testo segnaposto, mai parole del progetto grafico in pagina. Se tra files ci sono fotografie, almeno una compare in pagina. Se c'è un logo, quel file si usa intero, con le sue proporzioni e i suoi colori, su un fondo dove si legge.
 
 **Collegamenti.** Per ora ogni voce di menu e ogni azione punta a `#`, a `tel:` o a `mailto:`.
 

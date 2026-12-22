@@ -1,24 +1,14 @@
-//! Offline research and blinded comparison; only the separate opt-in discovery entry point uses HTTPS.
-//! The caller owns consent, real captures, provider invocation, persistence and final verdicts.
-mod arena;
+//! Offline checks on sources, page structure, design memory and tokens. Nothing here uses the network.
 mod memory;
 mod memory_tokens;
 pub use memory::*;
-mod online;
-pub use online::*;
-mod proposals;
-pub use proposals::*;
 mod catalog;
-mod direction;
 mod graph;
 pub mod methods;
 mod retrieval;
 pub mod sources;
-pub use arena::*;
 pub use catalog::*;
-pub use direction::*;
 pub use graph::*;
-pub use retrieval::*;
 use serde_json::Value;
 pub type Result<T> = std::result::Result<T, String>;
 pub(crate) fn string<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
@@ -43,9 +33,4 @@ pub(crate) fn good_id(s: &str) -> bool {
 pub(crate) fn digest(b: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     format!("{:x}", Sha256::digest(b))
-}
-
-/// Versioned task-centered design charter; caller can append it to the relevant prompt.
-pub fn human_design_charter() -> &'static str {
-    include_str!("../../../prompts/human-design-review.v1.md")
 }

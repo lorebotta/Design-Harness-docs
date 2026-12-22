@@ -1,7 +1,7 @@
 //! Model-facing schema and early validation derived from the browser v1 contract.
 //! Errors only carry fixed categories/fields and an optional one-based index.
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{fmt, sync::OnceLock};
 
 #[derive(Debug, Deserialize)]
@@ -41,40 +41,6 @@ fn contract() -> &'static Contract {
     })
 }
 
-pub(super) fn model_steps_schema() -> Value {
-    let c = contract();
-    let mut forms = Vec::new();
-    for form in &c.forms {
-        let mut properties = serde_json::Map::new();
-        properties.insert(
-            "action".into(),
-            json!({"type":"string","enum":form.actions}),
-        );
-        if form.target {
-            properties.insert("role".into(), json!({"type":"string","enum":c.roles}));
-            properties.insert(
-                "name".into(),
-                json!({"type":"string","maxLength":c.max_name_units,"description":"Exact accessible name of the target"}),
-            );
-        }
-        let value = match form.value {
-            ValueKind::None => None,
-            ValueKind::Text => Some(json!({"type":"string","maxLength":c.max_value_units})),
-            ValueKind::Key => Some(json!({"type":"string","enum":c.keys})),
-            ValueKind::LocalRoute => Some(json!({"type":"string","maxLength":c.max_value_units,
-                "description":"A local path starting with one slash; no external origin, control characters, backslash or token query parameter"})),
-        };
-        if let Some(value) = value {
-            properties.insert("value".into(), value);
-        }
-        let required = properties.keys().cloned().collect::<Vec<_>>();
-        forms.push(json!({"type":"object","properties":properties,"required":required,"additionalProperties":false}));
-    }
-    // Keep the existing generated-plan budget. Explicit browser exercises can
-    // contain 1–40 steps; a generated product needs both an action and an assertion.
-    json!({"type":"array","items":{"anyOf":forms},"minItems":2,"maxItems":20.min(c.max_steps)})
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Diagnostic {
     step: Option<usize>,
@@ -88,10 +54,6 @@ impl Diagnostic {
             field,
             category,
         }
-    }
-
-    pub(super) fn model_output_rejected() -> Self {
-        Self::new(None, "brief", "MODEL_SCHEMA_REJECTED")
     }
 
     /// Only known field-category pairs from the worker reach a durable report.
@@ -254,7 +216,7 @@ pub(super) fn validate_steps(v: &Value) -> Result<(), Diagnostic> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use design_harness_providers::{CancelToken, Provider, ProviderRequest, generate};
+    use serde_json::json;
     use std::{
         collections::BTreeSet,
         io::Write,
@@ -263,8 +225,7 @@ mod tests {
     };
 
     // Invented protocol-only cases; no holdout brief, UI, screenshot or result.
-    // Flags respectively indicate worker acceptance and structural schema acceptance.
-    fn cases() -> Vec<(String, Value, bool, bool)> {
+    fn cases() -> Vec<(String, Value, bool)> {
         let c = contract();
         let mut out = vec![];
         for form in &c.forms {
@@ -289,7 +250,7 @@ mod tests {
                     let target = if form.target { 3 } else { 0 };
                     let value = if form.value == ValueKind::None { 0 } else { 4 };
                     let passes = mask == (target | value);
-                    out.push((format!("{action}-mask-{mask}"), row, passes, passes));
+                    out.push((format!("{action}-mask-{mask}"), row, passes));
                 }
                 if form.target {
                     for role in &c.roles {
@@ -297,7 +258,7 @@ mod tests {
                         if form.value != ValueKind::None {
                             row["value"] = json!(val);
                         }
-                        out.push((format!("{action}-{role}"), row, true, true));
+                        out.push((format!("{action}-{role}"), row, true));
                     }
                 }
             }
@@ -307,97 +268,78 @@ mod tests {
                 format!("key-{key}"),
                 json!({"action":"press","value":key}),
                 true,
-                true,
             ));
         }
-        for (case, row, passes, schema_passes) in [
+        for (case, row, passes) in [
             (
                 "unsupported-role",
                 json!({"action":"expectVisible","role":"private-synthetic-role","name":""}),
-                false,
                 false,
             ),
             (
                 "unknown-action",
                 json!({"action":"unknown-synthetic-action"}),
                 false,
-                false,
             ),
             (
                 "unknown-field",
                 json!({"action":"back","private-synthetic-field":true}),
                 false,
-                false,
             ),
-            ("invalid-object", json!(["back"]), false, false),
+            ("invalid-object", json!(["back"]), false),
             (
                 "nonstring-name",
                 json!({"action":"click","role":"button","name":8}),
-                false,
                 false,
             ),
             (
                 "nonstring-role",
                 json!({"action":"click","role":null,"name":""}),
                 false,
-                false,
             ),
             (
                 "nonstring-value",
                 json!({"action":"fill","role":"textbox","name":"","value":null}),
-                false,
                 false,
             ),
             (
                 "nonempty-value",
                 json!({"action":"check","role":"checkbox","name":"","value":""}),
                 false,
-                false,
             ),
             (
                 "unexpected-target",
                 json!({"action":"press","name":"","value":"Enter"}),
-                false,
                 false,
             ),
             (
                 "long-name",
                 json!({"action":"click","role":"button","name":"a".repeat(201)}),
                 false,
-                false,
             ),
             (
                 "utf16-name-at-limit",
                 json!({"action":"click","role":"button","name":"🙂".repeat(100)}),
-                true,
                 true,
             ),
             (
                 "utf16-name-too-long",
                 json!({"action":"click","role":"button","name":"🙂".repeat(101)}),
                 false,
-                true,
             ),
             (
                 "long-value",
                 json!({"action":"expectText","role":"status","name":"","value":"x".repeat(513)}),
-                false,
                 false,
             ),
             (
                 "utf16-value-too-long",
                 json!({"action":"expectValue","role":"textbox","name":"","value":"🙂".repeat(257)}),
                 false,
-                true,
             ),
-            (
-                "invalid-key",
-                json!({"action":"press","value":"F9"}),
-                false,
-                false,
-            ),
+            ("invalid-key", json!({"action":"press","value":"F9"}), false),
         ] {
-            out.push((case.into(), row, passes, schema_passes));
+            out.push((case.into(), row, passes));
         }
         for (i, (path, passes)) in [
             ("/", true),
@@ -423,14 +365,13 @@ mod tests {
                 format!("route-{i}"),
                 json!({"action":"expectURL","value":path}),
                 passes,
-                true,
             ));
         }
         out
     }
 
     #[test]
-    fn closed_forms_preserve_roles_and_reject_bad_model_step_shapes() {
+    fn closed_forms_preserve_roles_and_reject_bad_step_shapes() {
         let c = contract();
         let action_count = c.forms.iter().map(|f| f.actions.len()).sum::<usize>();
         assert_eq!(action_count, 15);
@@ -444,38 +385,19 @@ mod tests {
         );
         assert_eq!(c.roles.len(), 20);
         assert_eq!(c.roles.iter().collect::<BTreeSet<_>>().len(), c.roles.len());
-        for (name, row, accepted, model_shape) in cases() {
+        for (name, row, accepted) in cases() {
             assert_eq!(
                 validate_steps(&json!([row.clone()])).is_ok(),
                 accepted,
                 "{name}"
             );
-            let mut request = ProviderRequest::new(
-                Provider::Mock,
-                "Only a schema fixture",
-                model_steps_schema(),
-            );
-            request.mock_output = Some(json!([row, {"action":"back"}]));
-            assert_eq!(
-                generate(&request, &CancelToken::default()).is_ok(),
-                model_shape,
-                "{name}: model shape"
-            );
         }
-        let mut request =
-            ProviderRequest::new(Provider::Mock, "Model plan cap", model_steps_schema());
         for n in [0, 1, 2, 20, 21, 40, 41] {
             let rows = json!(vec![json!({"action":"back"}); n]);
             assert_eq!(
                 validate_steps(&rows).is_ok(),
                 (1..=40).contains(&n),
                 "preflight count {n}"
-            );
-            request.mock_output = Some(rows);
-            assert_eq!(
-                generate(&request, &CancelToken::default()).is_ok(),
-                (2..=20).contains(&n),
-                "model count {n}"
             );
         }
     }
@@ -506,10 +428,6 @@ mod tests {
             )
             .is_none()
         );
-        assert_eq!(
-            Diagnostic::model_output_rejected().to_string(),
-            "FLOW_CONTRACT_INVALID: step=unknown field=brief category=MODEL_SCHEMA_REJECTED"
-        );
     }
 
     #[test]
@@ -529,7 +447,7 @@ mod tests {
         let named = cases();
         let mut sequences = named
             .iter()
-            .map(|(_, row, _, _)| json!([row]))
+            .map(|(_, row, _)| json!([row]))
             .collect::<Vec<_>>();
         sequences.extend(
             [0, 2, 40, 41]

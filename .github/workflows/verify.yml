@@ -1,93 +1,91 @@
-name: Verify a candidate (manual only)
+name: Verify
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      authorized:
-        description: I have reviewed this ref and runner budget; start one manual Linux job
-        type: boolean
-        default: false
-        required: true
-      node_lts:
-        description: Test exactly one pinned Linux Node runtime
-        type: choice
-        options:
-          - "26.15.1"
-          - "24.24.0"
-        default: "26.15.1"
-      browser_qa:
-        description: Also download the pinned Chromium shell and run full local acceptance
-        type: boolean
-        default: false
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  NODE_VERSION: "26.15.1"
 jobs:
   verify:
-    if: github.event_name == 'workflow_dispatch' && inputs.authorized
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            archive: linux-x64.tar.xz
+            sha: 382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
+            host: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            archive: win-x64.zip
+            sha: d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e
+            host: x86_64-pc-windows-gnu
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # checkout v4.2.2
         with:
           persist-credentials: false
-      - name: Install reviewed, checksum-pinned Node in the runner temporary directory
-        shell: bash
-        env:
-          NODE_VERSION: ${{ inputs.node_lts }}
+      - name: Install the pinned Node
         run: |
           set -euo pipefail
-          case "$NODE_VERSION" in
-            26.15.1) sha=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae ;;
-            24.24.0) sha=e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17 ;;
-            *) exit 2 ;;
-          esac
-          f="node-v$NODE_VERSION-linux-x64.tar.xz"
+          f="node-v$NODE_VERSION-${{ matrix.archive }}"
           cd "$RUNNER_TEMP"
           curl --proto '=https' --tlsv1.2 --fail --retry 2 -o "$f" "https://nodejs.org/dist/v$NODE_VERSION/$f"
-          printf '%s  %s\n' "$sha" "$f" | sha256sum --check -
-          tar -xJf "$f"
-          "$RUNNER_TEMP/node-v$NODE_VERSION-linux-x64/bin/node" --version
-          echo "$RUNNER_TEMP/node-v$NODE_VERSION-linux-x64/bin" >> "$GITHUB_PATH"
-      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+          printf '%s  %s\n' "${{ matrix.sha }}" "$f" | sha256sum --check -
+          case "$f" in
+            *.zip) unzip -q "$f"; cygpath -w "$PWD/${f%.zip}" >> "$GITHUB_PATH" ;;
+            *) tar -xJf "$f"; echo "$PWD/${f%.tar.xz}/bin" >> "$GITHUB_PATH" ;;
+          esac
+      - name: Install the pinned Rust
+        run: |
+          set -euo pipefail
+          chain="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)-${{ matrix.host }}"
+          rustup toolchain install "$chain" --profile minimal --component clippy --component rustfmt --component rust-docs
+          echo "RUSTUP_TOOLCHAIN=$chain" >> "$GITHUB_ENV"
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: cargo build --release --locked -p design-harness-cli
-      - run: npm ci --ignore-scripts && npm run build
-        working-directory: workers/browser
-      - run: npm ci --ignore-scripts && npm test
-        working-directory: apps/desktop
-      - run: python3 tools/verify_seed.py
+      - name: Prepare the workers, the window and the pinned browser
+        run: |
+          set -euo pipefail
+          for d in workers/browser workers/boards apps/desktop; do npm --prefix "$d" ci --ignore-scripts --no-audit --no-fund; done
+          npm --prefix workers/browser run build
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/browsers"
+          node workers/browser/node_modules/playwright/cli.js install chromium --only-shell
+          exe="$(find "$PLAYWRIGHT_BROWSERS_PATH" -type f \( -name chrome-headless-shell -o -name chrome-headless-shell.exe \))"
+          test "$(printf '%s\n' "$exe" | wc -l)" -eq 1 && test -n "$exe"
+          suffix=""; root="$PWD"
+          if [ "$RUNNER_OS" = Windows ]; then exe="$(cygpath -m "$exe")"; root="$(cygpath -m "$PWD")"; suffix=.exe
+          else sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; fi
+          {
+            echo "DESIGN_HARNESS_CHROMIUM=$exe"
+            echo "DESIGN_HARNESS_RESOURCES=$root"
+            echo "DESIGN_HARNESS_BIN=$root/target/release/design-harness$suffix"
+          } >> "$GITHUB_ENV"
+      - run: npm --prefix apps/desktop test
+      - run: npm --prefix workers/browser test
+      - run: npm --prefix workers/boards run check && npm --prefix workers/boards test
+      - run: node --test tests/studio.mjs tests/derivatives.mjs
       - run: node tests/independent-gates.mjs
-        env:
-          DESIGN_HARNESS_BIN: ${{ github.workspace }}/target/release/design-harness
-          DESIGN_HARNESS_RESOURCES: ${{ github.workspace }}
-      - name: Prepare explicit optional browser (no sudo or personal profiles)
-        if: inputs.browser_qa
-        shell: bash
+      - run: node tests/acceptance/run-cli.mjs --external-assets
+      - name: The whole path with recorded answers, no AI account
+        run: cargo test --locked -p design-harness-runtime --lib -- --ignored from_an_address
+      - run: python3 tools/verify_seed.py
+        if: runner.os == 'Linux'
+      - name: Build the offline kit, install it fresh, remove it
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
-          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/dh-pinned-browsers"
-          ./workers/browser/node_modules/.bin/playwright install chromium --only-shell
-          mapfile -t browsers < <(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
-          test "${#browsers[@]}" -eq 1
-          test -x "${browsers[0]}"
-          printf 'DESIGN_HARNESS_CHROMIUM=%s\n' "${browsers[0]}" >> "$GITHUB_ENV"
-      - name: Build unpublished offline kit and verify bytes and notices
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" ]; then rustup component add rust-docs; fi
           node packaging/package-local.mjs --binary "$PWD/target/release/design-harness" --out "$RUNNER_TEMP/design-harness-kit"
           python3 tests/acceptance/check-package.py "$RUNNER_TEMP/design-harness-kit"
-      - name: Fresh install, startup, interrupted upgrade, check and removal
-        run: node tests/acceptance/install-smoke.mjs "$RUNNER_TEMP/design-harness-kit"
-      - name: Validate full browser cases on the actual installed release
-        if: inputs.browser_qa
-        shell: bash
-        run: |
-          set -euo pipefail
-          node --test workers/browser/test/worker.test.mjs
-          kit="$RUNNER_TEMP/design-harness-kit"
-          prefix="$RUNNER_TEMP/Release verificata è"
-          sh "$kit/INSTALLA-LINUX.sh" --prefix "$prefix"
-          export DESIGN_HARNESS_BIN="$prefix/node_modules/.bin/design-harness"
-          node tests/acceptance/run-cli.mjs --external-assets
-          node "$kit/local-install.mjs" remove --prefix "$prefix"
+          node tests/acceptance/install-smoke.mjs "$RUNNER_TEMP/design-harness-kit"

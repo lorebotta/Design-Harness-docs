@@ -64,24 +64,6 @@ mod tests {
         )
     }
 
-    fn wait_at_reservation(_: &Value, deadline: Instant, cancel: &Path) -> R<Value> {
-        let dir = crate::home_path()?;
-        if std::env::var("DH_TEST_CASE").as_deref() == Ok("crash") {
-            // Use the actual worker spawn/capture path, with a disposable,
-            // non-model child. Its private witness lock is held until it exits.
-            let mut worker = invoke();
-            worker.env(ROLE, "worker");
-            let _ = cpu::capture(worker, &dir, deadline, cancel, 4096)?;
-        } else {
-            // A controller which has not yet acknowledged stop.
-            fs::write(dir.join("entered"), [])?;
-            while Instant::now() < deadline && !dir.join("release").exists() {
-                std::thread::sleep(Duration::from_millis(10));
-            }
-        }
-        fail("TEST_WORKER_ENDED")
-    }
-
     struct ChildGuard(Child);
     impl Drop for ChildGuard {
         fn drop(&mut self) {
@@ -106,25 +88,25 @@ mod tests {
             return;
         }
         let dir = crate::home_path().unwrap();
-        let request = |revision: Value| json!({"revision":revision,"max_calls":2,"max_studies":1,"max_new_tokens":64,"max_seconds":90});
-        if role == "worker" {
-            let witness = File::create(dir.join("worker-witness")).unwrap();
-            witness.lock().unwrap();
-            fs::write(dir.join("entered"), []).unwrap();
-            // The timeout is only to self-clean an uncontained failing regression.
-            let end = Instant::now() + Duration::from_secs(30);
-            while Instant::now() < end && !dir.join("release").exists() {
-                std::thread::sleep(Duration::from_millis(20));
-            }
-            return;
-        }
         if role == "owner" {
             let p = crate::project(&std::env::var("DH_TEST_PROJECT").unwrap()).unwrap();
             let sid = std::env::var("DH_TEST_SESSION").unwrap();
-            let store = p.store().unwrap();
-            let doc = stored(&store, &sid).unwrap().unwrap();
-            let req = serde_json::from_value(request(json!(doc.revision))).unwrap();
-            let result = explore::start(&p, store, doc, req, wait_at_reservation).unwrap();
+            let mut store = p.store().unwrap();
+            let mut doc = stored(&store, &sid).unwrap().unwrap();
+            let started = Instant::now();
+            let (_owner, id, cancel) = explore::begin(&p, &mut store, &mut doc, 2, 90).unwrap();
+            // One request is out with the client when the controller waits or dies.
+            explore::last(&mut doc, &id)
+                .unwrap()
+                .reserve(json!({"status":"reserved","input_sha256":digest(b"request")}));
+            doc.save_frame(&mut store, None).unwrap();
+            drop(store);
+            fs::write(dir.join("entered"), []).unwrap();
+            while started.elapsed() < Duration::from_secs(30) && !dir.join("release").exists() {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let result =
+                explore::settle(&p, &sid, &id, started, &cancel, fail("TEST_ENDED")).unwrap();
             assert_eq!(result["explorations"][0]["status"], "cancelled");
             return;
         }
@@ -169,9 +151,10 @@ mod tests {
                 envelope("studio", i)
             };
             let start_again = |revision: Value| {
-                let mut cmd = request(revision);
-                cmd["action"] = json!("explore");
-                command(cmd)
+                // It asks for more calls than the limit leaves: no client is ever reached.
+                command(
+                    json!({"action":"propose","revision":revision,"provider":"codex","confirm":true}),
+                )
             };
             let mut child = ChildGuard(
                 invoke()
@@ -246,31 +229,8 @@ mod tests {
                 let recovered = &after["explorations"][0];
                 assert_eq!(recovered["id"], r["id"]);
                 assert_eq!(recovered["status"], "open");
-                let contained = cfg!(target_os = "linux");
-                if contained {
-                    let witness = OpenOptions::new()
-                        .read(true)
-                        .write(true)
-                        .open(dir.join("worker-witness"))
-                        .unwrap();
-                    let deadline = Instant::now() + Duration::from_secs(4);
-                    loop {
-                        match witness.try_lock() {
-                            Ok(()) => break,
-                            Err(TryLockError::WouldBlock) => {
-                                assert!(
-                                    Instant::now() < deadline,
-                                    "orphan inference still owns its witness"
-                                );
-                                std::thread::sleep(Duration::from_millis(10));
-                            }
-                            Err(e) => panic!("worker exit not verifiable: {e}"),
-                        }
-                    }
-                } else {
-                    // The product does not assume this child ended.
-                    fs::write(dir.join("release"), []).unwrap();
-                }
+                // Only there does the client live in a job that closes with its owner.
+                let contained = cfg!(windows);
                 assert_eq!(
                     recovered["reason"],
                     if contained {
@@ -297,15 +257,6 @@ mod tests {
                     }
                 );
                 assert_eq!(get(), after);
-                if !contained {
-                    let witness = OpenOptions::new()
-                        .read(true)
-                        .write(true)
-                        .open(dir.join("worker-witness"))
-                        .unwrap();
-                    witness.lock().unwrap();
-                    fs::remove_file(dir.join("release")).unwrap();
-                }
             }
             fs::remove_file(dir.join("entered")).unwrap();
         }

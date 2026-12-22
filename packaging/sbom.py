@@ -173,10 +173,6 @@ for mod in [*modules(root/"node_modules"),*modules(boardmods)]:
         summaries.append(f"axe-core {v} — tagged upstream source: {source}; included notices: node_modules/axe-core/LICENSE and LICENSE-3RD-PARTY.txt")
     npms.append((r,p));nref[n]=r;summaries.append(f"{n} {v} — {p['license']} — {entry['resolved']}")
 for r,p in npms:edges[r]=sorted(nref[n] for n in (set(p.get("dependencies",{})) | set(p.get("optionalDependencies",{}))) if n in nref)
-dsrev="9e7a0955611d0ce6ad198b8b750cbb90ee1d120b"
-ds="https://github.com/deepseek-ai/deepseek-harness/blob/"+dsrev+"/packages/client/ui-primitives/src/client/clipboard.ts"
-shutil.copyfile(ROOT/"apps/desktop/THIRD_PARTY_NOTICES.md",legal/"DeepSeek-Harness-MIT.md")
-components.append(component("deepseek-clipboard","DeepSeek Harness · adapted clipboard helper only",dsrev,lic="MIT",url=ds))
 browser=json.loads((root/"node_modules/playwright-core/browsers.json").read_text())
 b=next(x for x in browser["browsers"] if x["name"]=="chromium-headless-shell")
 components.append(component("browser-external","Chromium Headless Shell",b["browserVersion"],"application",lic="BSD-3-Clause and Chromium third-party terms",url="https://playwright.dev/docs/browsers",properties={"distribution":"external, not in this kit","pinned-revision":b["revision"]}))
@@ -186,7 +182,7 @@ components.append(component("desktop-browser-external","Chromium-family desktop 
 for ref,name,url in [("provider-codex","Codex CLI","https://github.com/openai/codex"),("provider-claude","Claude Code","https://code.claude.com/"),("provider-ollama","Ollama","https://ollama.com/")]:
     components.append(component(ref,name,"user-installed; live capabilities probed at runtime","application",url=url,scope="optional",properties={"distribution":"not distributed; provider credentials, subscriptions and models excluded"}))
 app=component(native,"Design Harness Linux x64" if a.host=="linux-x64" else "Design Harness "+a.host,"0.1.0-beta.1","application",properties={"license-status":"No grant asserted; see LICENSE-CODE","host-target":host,"compiler-host":build_host,"native-binary-SHA256":nativehash,"separate-knowledge-rights":"see knowledge/PROVENIENZA.md; API terms and linked third-party sites excluded"})
-edges[native]=[rid(packages[cli]),"rust-standard-library","deepseek-clipboard","browser-external","node-external",*sorted(nref.values())]
+edges[native]=[rid(packages[cli]),"rust-standard-library","browser-external","node-external",*sorted(nref.values())]
 edges[native].extend(["npm-installer-external","desktop-browser-external","provider-codex","provider-claude","provider-ollama"])
 # Material-level declarations supplement package-level SPDX metadata.
 attach_to_sbom(root, wasm_sources, native, nref, components, edges, summaries)
@@ -208,6 +204,6 @@ document={"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"metadata":{"c
     f"{checked} locked crate source hashes verified; normal and build graph included; no dev-only or other-target inventory.\n"+
     "Licenses below describe upstream packages; see legal/ for their original texts, selectors/MPL sources and Rust library notices.\n"+
     "npm hashes identify official source tarballs, also pinned in package-lock.json. No hosted CLI, desktop browser, model, Node runtime or Chromium binary is distributed.\n"+
-    "DeepSeek clipboard MIT source/notice only: "+ds+"\nChromium external: "+b["browserVersion"]+" rev "+b["revision"]+"; SQLite amalgamation: "+sv+".\n"+
+    "Chromium external: "+b["browserVersion"]+" rev "+b["revision"]+"; SQLite amalgamation: "+sv+".\n"+
     "\n".join(sorted(summaries))+"\n")
 print(f"Verified {checked} Cargo archives; {len(npms)} shipped npm packages; SBOM components {len(components)}")

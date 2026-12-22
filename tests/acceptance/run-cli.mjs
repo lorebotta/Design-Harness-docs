@@ -21,8 +21,6 @@ try{
  assert.equal(ui('workspace.get').projects.length,0);
  const pr=ui('project.create',{name:'Progetto prova'}),sid=ui('session.create',{project_id:pr.project_id,title:'Sessione prova'});
  const w=ui('workspace.get',{project_id:pr.project_id,session_id:sid.session_id});assert.equal(w.session_id,sid.session_id);assert.equal(w.projects.length,1);
- const researchProject=path.join(tmp,'Ricerca');await fs.mkdir(researchProject);
- const research=run(['research','--project',researchProject,'--text','Trovare il prossimo servizio fotografico sul telefono','--offline','--json']);assert.equal(research.verdict,'INFO');
  const css=await fs.readFile(path.join(dir,'style.css'),'utf8');
  for(const [id,file,steps] of cases){
   const proj=path.join(tmp,id);await fs.mkdir(proj);
@@ -50,5 +48,5 @@ try{
   }
   console.log(id+' browser and CLI PASS');
  }
- console.log(JSON.stringify({version:doc.version,node:process.version,platform:process.platform,arch:process.arch,externalAssets:external,records,scope:'native verify/doctor/research/UI IPC, local fixtures, no provider generation or account used'},null,2));
+ console.log(JSON.stringify({version:doc.version,node:process.version,platform:process.platform,arch:process.arch,externalAssets:external,records,scope:'native verify/doctor/UI IPC, local fixtures, no provider generation or account used'},null,2));
 }finally{if(!keep)await fs.rm(tmp,{recursive:true,force:true});else console.log('Private local evidence retained: '+tmp);}

@@ -1,4 +1,4 @@
-use design_harness_design::{Catalog, compare_renders, validate_record};
+use design_harness_design::{Catalog, validate_record};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::{
@@ -124,19 +124,5 @@ fn reject_symlinked_seed_at_import_boundary() {
     assert_eq!(
         Catalog::load(&f.path).unwrap_err(),
         "LIBRARY_SYMLINK_REJECTED"
-    );
-}
-#[test]
-fn capture_worker_contract_and_truncated_graph() {
-    let mut a = json!({"state":"loaded","route":"/","screenshot_sha256":"8".repeat(64),"graph":{"metrics":{"viewport":[390,844]},"nodes":[{"id":"n0","role":"main","box":[0,0,390,220]}],"edges":[],"truncated":false}});
-    assert!(
-        compare_renders(&[a.clone()], &[a.clone()])
-            .unwrap()
-            .equivalent_pixels
-    );
-    a["graph"]["truncated"] = json!(true);
-    assert_eq!(
-        compare_renders(&[a.clone()], &[a]).unwrap_err(),
-        "TRUNCATED_GRAPH_NOT_COMPARABLE"
     );
 }

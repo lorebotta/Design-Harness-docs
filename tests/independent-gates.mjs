@@ -35,8 +35,10 @@ try {
  assert.equal(ok(rpc('workspace.get',ctx)).session_id,session_id);
  checks.push('native workspace context and session persistence');
 
- const research=cmd(['research','--session',session_id,'--text','Trovare il prossimo servizio fotografico','--offline','--json'],undefined,0);
- assert.equal(research.verdict,'INFO');
+ const plan=path.join(base,'piano.json');
+ await fs.writeFile(plan,JSON.stringify({steps:[{action:'expectVisible',role:'meter',name:'Inesistente'}]}));
+ const research=cmd(['verify','--session',session_id,'--flow',plan,'--json'],undefined,3);
+ assert.equal(research.verdict,'OPEN');
  const rid=research.run_id;
  const run={...ctx,run_id:rid};
  const context=ok(rpc('workspace.get',ctx));
@@ -49,7 +51,7 @@ try {
  const applyReason=denied.error;
  assert.equal(rpc('version.apply',run).ok,false);
  assert.equal(await fs.readFile(entry,'utf8'),original);
- checks.push('research is INFO, zero model invocations, never writable through either interface');
+ checks.push('an unproved check is OPEN, zero model invocations, never writable through either interface');
 
  assert.equal(rpc('evidence.purge',{...run,confirm:false}).error.code,'CONFIRM_REQUIRED');
  assert.equal(rpc('evidence.purge',{...run,session_id:otherId,confirm:true}).error.code,'RUN_SCOPE');
@@ -60,11 +62,6 @@ try {
  assert.equal(await fs.readFile(entry,'utf8'),original);
  checks.push('purge confirmation and session scope; receipt idempotent and project untouched');
 
- const capped=cmd(['create','--pr1','--session',otherId,'--no-network','--max-minutes','0','--text','Apri un appuntamento fittizio','--json'],undefined,3);
- assert.equal(capped.verdict,'OPEN');
- assert.equal(cmd(['status','--run',capped.run_id,'--json'],undefined,0).calls,0);
- assert.equal(await fs.readFile(entry,'utf8'),original);
- checks.push('zero-time run stays OPEN without provider or source edits');
  console.log(JSON.stringify({checks,applyReason,platform:process.platform,arch:process.arch,
    claim:'native CLI and desktop RPC only; no provider, browser, release installer, or account exercised'}));
 } finally { await fs.rm(base,{recursive:true,force:true}); }

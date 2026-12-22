@@ -1,17 +1,8 @@
-# Editorial workspace (V2)
+# Design della finestra
 
-**The work, not its controls, comes first.** A session has a conversation for intent and an inspection desk for the document; the rails no longer compete with a persistent empty chat. When a project has no session, the next action is to open one. In a populated session with output, the document opens first. Within the open window, each session remembers its pane, desk section and unsubmitted writing. This is not a claim that an unsent draft survives application restart.
+**Il lavoro viene prima dei comandi.** Una sola azione principale per schermata: descrivi, conferma, guarda, scegli, prova, esporta. Le opzioni secondarie si aprono su richiesta.
 
-The desktop rail separates projects, sessions and settings. On a narrow window one native labelled section selector replaces six repeated buttons. Each direction has its own title, document, explanation and actions in that order. Additional viewing options are disclosed on request. The single reject path is offered only for an explicitly eligible generated run. A preference is not an application to disk. A saved browser capture is not replaced with the static, noninteractive view when capture evidence does not exist. “Studio connesso” describes the local bridge connection, not the provider or location of inference.
-
-## Identity and reproduction
-
-Locally served Lora (headings), IBM Plex Sans (UI), warmer paper, dark rail and one restrained oxblood accent. The primary mark is `public/mark.svg` (64-unit square, transparent, oxblood); on dark surfaces a warm-white silhouette is used. It is an original monogram. The concept was made with the available official OpenAI ImageGen tool. The two stepped uprights, diagonal bridge and triangular aperture were traced into one single-colour, compact vector; the app ships the SVG rather than fetching or decoding a large raster on launch. Not a trademark-clearance or authorship guarantee. Font redistributions and their original licenses are in `THIRD_PARTY_NOTICES.md` and `public/fonts/`. For a taskbar or shortcut icon with an unknown background, use an ivory tile to retain the contour; OS integration and sample inspection are separate.
-
-## Review boundary
-
-The shell is distinct from the generated site. Test content is explicitly fictitious and cannot establish aesthetic quality of generated interfaces or human preference. Screenshots from headless sandboxed Chromium demonstrate the actual DOM and sizes in CSS pixels, not Windows-native window chrome, display scaling, or Explorer icon behaviour. Re-run the existing `test/ui-browser.mjs`, `test/ux-layout.mjs`, `test/critique-view.mjs`, `test/ambiguity-view.mjs` and `test/real-engine.mjs` with the supplied Chromium and engine environment variables. No hooks into a user account, online fonts, or model quotas are used.
-
-Accessibility regression checks in `test/studio-identity.mjs`: at 320 × 568 CSS px a keyboard user can leave a preview, write an unsent message, inspect the preview again and return to the intact draft. Background refresh of the project list preserves the focused project button, and successful polls do not repeat connection announcements in the live region. The test verifies all three actual font responses and decoded glyph shapes, rather than accepting a fallback. Small-size checks verify two stems, the gap and the triangular aperture at eleven sizes from 16 to 256 px; that is structural evidence, not proof of recognition by everyone.
-
-The static-preview end-to-end checks actually round-trip Rust/SQLite and the browser worker for a local project: document, CSS and image bytes match; the shell shows saved Chromium captures for phone, tablet and desktop. Run [the multifile check](test/real-bundle.mjs) on a fictional project.
+- **Galleria:** il sito di oggi sta accanto alle proposte, alle stesse dimensioni. La proposta consigliata è indicata con il motivo, le altre restano ugualmente leggibili.
+- **Parole:** quelle di chi ha un sito, non quelle del motore. Un controllo non riuscito dice cosa succede e cosa fare.
+- **Identità:** Lora per i titoli, IBM Plex Sans per il resto, carta calda e un solo accento bordeaux. Il monogramma è `public/mark.svg`.
+- **Accesso:** tutto si usa da tastiera, da 320 pixel in su. Gli aggiornamenti non spostano il focus.

@@ -98,6 +98,7 @@ pub(super) fn explain(check: &str) -> String {
     let what = match kind {
         "flow" => "i passi di prova non arrivano in fondo",
         "axe-auto" => "il controllo di accessibilità trova un problema serio",
+        "axe-reached" => "dopo i passi di prova l'accessibilità ha un problema serio",
         "render" => "qualcosa esce dal bordo, manca o dà errore",
         _ => return "la verifica non è arrivata in fondo".into(),
     };

@@ -1,4 +1,4 @@
-"""Build-only inventory of fonts, visual studies, published captures and Wasm in the offline kit.
+"""Build-only inventory of fonts, visual studies and Wasm in the offline kit.
 
 This says which bytes and declarations ship, not that every upstream right is cleared.
 """
@@ -11,19 +11,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 FONTS = "resources/apps/desktop/public/fonts/"
+LIBRARY = "resources/knowledge/fonts/"
 STUDIES = "resources/knowledge/studies/"
-PUBLISHED = "resources/apps/desktop/public/published/"
-PUBLISHED_MANIFEST = "resources/packaging/published-captures.json"
-PUBLISHED_CONTROLS = {"NOTICE.md", "catalog.js", "published.css", "view.js", "query.js"}
-# Only explicit schemes in the reviewed local declarations, not inheritance
-# from the application, the surrounding website, or a reference library.
-PUBLISHED_LICENSES = {
-    "CC0 1.0": ("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
-    "CC BY 3.0": ("CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/"),
-    "CC BY-SA 3.0 Unported": ("CC-BY-SA-3.0", "https://creativecommons.org/licenses/by-sa/3.0/"),
-    "CC BY 4.0": ("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"),
-    "CC BY-SA 4.0": ("CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
-}
 FACES = {
     "IBMPlexSans_400Regular.ttf": ("IBM-Plex-OFL.txt", "8685116dfbcfa639621631c4af0ad62e52ddeb9979acbec0007ccef2e4801a27"),
     "IBMPlexSans_700Bold.ttf": ("IBM-Plex-OFL.txt", "cf74841e461235ac7205369329b14fd13a126af4c93927f8b287cad9aa6ffaab"),
@@ -38,10 +27,6 @@ OFL = {
 WASM = {
     "playwright-core": ("node_modules/playwright-core/", [
         ("lib/webp_codec.wasm", "lib/webp_codec.LICENSE", "Upstream codec and glue notices"),
-    ]),
-    "harfbuzzjs": ("resources/workers/boards/node_modules/harfbuzzjs/", [
-        ("dist/harfbuzz.wasm", "LICENSE", "Wrapper notice only; exact compiled upstream source and notices unqualified"),
-        ("dist/harfbuzz-subset.wasm", "LICENSE", "Wrapper notice only; exact compiled upstream source and notices unqualified"),
     ]),
 }
 
@@ -66,77 +51,6 @@ def require_set(directory: Path, expected: set[str], pattern: str) -> None:
 def public_url(value: str) -> bool:
     url = urlsplit(value)
     return url.scheme == "https" and bool(url.hostname) and not url.username and not url.password and not any(c.isspace() for c in value)
-
-
-def published_captures(root: Path):
-    # Old H4 receipts contain neither path; current assembly copies both.
-    # A half-present editorial namespace never passes silently.
-    gallery, manifest = root / PUBLISHED, root / PUBLISHED_MANIFEST
-    if not any(p.exists() or p.is_symlink() for p in (gallery, manifest)):
-        return []
-    raw = json.loads(read_shipped(root, PUBLISHED_MANIFEST), object_pairs_hook=checked_json_object)
-    if not isinstance(raw, dict) or set(raw) != {"schema", "catalog_sha256", "notice_sha256", "captures"} or type(raw["schema"]) is not int or raw["schema"] != 1:
-        raise ValueError("Invalid reviewed published-capture manifest")
-    notice = read_shipped(root, PUBLISHED + "NOTICE.md")
-    if not notice.strip() or sha(notice) != raw["notice_sha256"] or sha(read_shipped(root, PUBLISHED + "catalog.js")) != raw["catalog_sha256"]:
-        raise ValueError("Published capture catalog or notice changed; recheck the manifest")
-    entries = raw["captures"]
-    if not isinstance(entries, list) or not entries:
-        raise ValueError("Missing published captures")
-    expected = set(PUBLISHED_CONTROLS)
-    ids = set()
-    digests = set()
-    checked = []
-    fields = {"file", "id", "title", "author", "credit", "state", "source", "published", "policy", "license", "licenseUrl", "width", "height", "bytes", "sha256"}
-    for e in entries:
-        if not isinstance(e, dict) or not fields <= set(e) <= fields | {"treatment"}:
-            raise ValueError("Incomplete published capture metadata")
-        name, ident = e["file"], e["id"]
-        if (not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,64}[.]png", name)
-                or name in expected or not isinstance(ident, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,64}", ident)
-                or ident in ids):
-            raise ValueError("Unsafe or duplicate published capture name/ID")
-        expected.add(name)
-        ids.add(ident)
-        texts = ("title", "author", "credit", "state", "source", "published", "policy", "license", "licenseUrl")
-        if not all(isinstance(e[k], str) and e[k].strip() and not any(ord(c) < 32 for c in e[k]) for k in texts):
-            raise ValueError(f"Missing capture attribution or scope: {name}")
-        declared = PUBLISHED_LICENSES.get(e["license"])
-        if (not declared or declared[1] != e["licenseUrl"] or e["source"] == e["published"]
-                or not all(public_url(e[k]) for k in ("source", "published", "policy", "licenseUrl"))):
-            raise ValueError(f"Missing or unrecognized declared capture terms: {name}")
-        treatment = e.get("treatment")
-        # A BY-family capture records the operation on the raster (including
-        # explicitly unmodified) independently of the visible historic state.
-        if ("treatment" in e or declared[0].startswith("CC-BY-")) and (
-                not isinstance(treatment, str) or not treatment.strip() or any(ord(c) < 32 for c in treatment)):
-            raise ValueError(f"Missing explicit capture transformation scope: {name}")
-        dimensions = (e["width"], e["height"])
-        if (not all(type(n) is int and 0 < n <= 8192 for n in dimensions)
-                or type(e["bytes"]) is not int or not 24 <= e["bytes"] <= 2_000_000
-                or not isinstance(e["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])):
-            raise ValueError(f"Invalid capture digest, size or viewport: {name}")
-        if e["sha256"] in digests:
-            raise ValueError(f"Duplicate published capture bytes: {name}")
-        digests.add(e["sha256"])
-        data = read_shipped(root, PUBLISHED + name)
-        if (len(data) != e["bytes"] or sha(data) != e["sha256"] or data[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
-                or tuple(int.from_bytes(data[i:i+4], "big") for i in (16,20)) != dimensions):
-            raise ValueError(f"Published capture bytes or dimensions changed: {name}")
-        checked.append((name, e, declared[0], data, raw["notice_sha256"]))
-    members = list(gallery.iterdir())
-    if {member.name for member in members} != expected or any(member.is_symlink() or not member.is_file() for member in members):
-        raise ValueError("Unexpected or missing material in published capture directory")
-    return checked
-
-
-def checked_json_object(items):
-    result = {}
-    for key, value in items:
-        if key in result:
-            raise ValueError(f"Duplicate published manifest field: {key}")
-        result[key] = value
-    return result
 
 
 def inventory(root: Path, npm_files: dict[str, dict[str, str]]):
@@ -165,6 +79,25 @@ def inventory(root: Path, npm_files: dict[str, dict[str, str]]):
         add(None, FONTS + face, data, "OFL-1.1; " + FONTS + notice,
             license_id="OFL-1.1", properties=[("notice", FONTS + notice), ("notice-sha256", notice_digest)])
 
+    # The typefaces a finished site may use; every one ships with its own OFL text.
+    families = json.loads(read_shipped(root, LIBRARY + "families.json"))
+    listed = {"families.json"}
+    for family in families:
+        notice = family["licence"]
+        legal = read_shipped(root, LIBRARY + notice)
+        if b"SIL OPEN FONT LICENSE" not in legal.upper() or not public_url(family["source"]):
+            raise ValueError(f"Typeface without its licence or source: {family['family']}")
+        listed.add(notice)
+        for face in family["faces"]:
+            data = read_shipped(root, LIBRARY + face["file"])
+            if sha(data) != face["sha256"] or face["file"] in listed:
+                raise ValueError(f"Typeface changed or listed twice: {face['file']}")
+            listed.add(face["file"])
+            add(None, LIBRARY + face["file"], data, "OFL-1.1; " + LIBRARY + notice,
+                license_id="OFL-1.1", refs=[("website", family["source"])],
+                properties=[("notice", LIBRARY + notice), ("notice-sha256", sha(legal))])
+    require_set(root / LIBRARY, listed, "*")
+
     catalog = json.loads(read_shipped(root, STUDIES + "catalog.json"))
     read_shipped(root, STUDIES + "README.md")  # contextual attribution, original sources and documented conversions
     if not isinstance(catalog, list) or not catalog:
@@ -188,18 +121,6 @@ def inventory(root: Path, npm_files: dict[str, dict[str, str]]):
             properties=[("license-url", entry["license_url"]), ("catalog-declared-original-sha256", entry["original_sha256"]),
                         ("attribution", STUDIES + "README.md")])
     require_set(root / STUDIES, {name + ".png" for name in names} | {"catalog.json", "README.md"}, "*")
-
-    for name, e, identifier, data, notice_digest in published_captures(root):
-        add(None, PUBLISHED + name, data,
-            (f"{e['title']} / {e['credit']} — declared {identifier}; {e['source']} — {e['licenseUrl']}; see {PUBLISHED}NOTICE.md"
-             + (f" — {e['treatment']}" if "treatment" in e else "")),
-            license_id=identifier, author=e["author"],
-            refs=[("website", e["published"]), ("distribution", e["source"]), ("documentation", e["policy"])],
-            properties=[("scope", "Published work screenshot: source declaration, not a software licence or independent rights clearance"),
-                        ("credit", e["credit"]), ("captured-state", e["state"]), ("licence-url", e["licenseUrl"]),
-                        ("notice", PUBLISHED + "NOTICE.md"), ("notice-sha256", notice_digest),
-                        ("capture-size", str(e["bytes"])), ("capture-dimensions", f"{e['width']}x{e['height']}"),
-                        *([("capture-treatment", e["treatment"])] if "treatment" in e else [])])
 
     for owner, (prefix, known) in WASM.items():
         require_set(root / prefix, {rel for rel, _, _ in known}, "*.wasm")

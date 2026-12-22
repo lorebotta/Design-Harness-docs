@@ -1,6 +1,6 @@
 # Perché piacerebbe a chi lo usa: estetica dei siti e delle app generati
 
-**20 dicembre 2026 · Ricerca separata dalla UI di Design Harness.** Qui «qualità» è il risultato che vede e usa il pubblico finale. Il criterio non è far sparire i segni dell’AI, ma far emergere **segni che appartengono a quel prodotto**. Un’interfaccia può essere chiara e memorabile, una soltanto vistosa, una molto bella ma inadatta al momento in cui qualcuno deve usarla. Non sono stati coinvolti utenti reali, non sono stati aperti i risultati dei bracci e nulla qui modifica il [gate preregistrato](../visual-quality-gate.md).
+**20 dicembre 2026 · Ricerca separata dalla UI di Design Harness.** Qui «qualità» è il risultato che vede e usa il pubblico finale. Il criterio non è far sparire i segni dell’AI, ma far emergere **segni che appartengono a quel prodotto**. Un’interfaccia può essere chiara e memorabile, una soltanto vistosa, una molto bella ma inadatta al momento in cui qualcuno deve usarla. Non sono stati coinvolti utenti reali, non sono stati aperti i risultati dei bracci e nulla qui modifica il gate preregistrato.
 
 ## Cosa ho verificato negli studi
 

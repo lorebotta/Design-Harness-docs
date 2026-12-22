@@ -13,18 +13,20 @@ fn plain(name: &str) -> bool {
                     .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
         })
 }
-/// Windows spells the same resolved folder with a `\\\\?\\` prefix.
 fn direct(folder: &Path) -> bool {
+    // Windows spells the same resolved folder with a `\\?\` prefix.
+    let name = |p: &Path| {
+        let p = p.to_string_lossy().into_owned();
+        if cfg!(windows) {
+            p.trim_start_matches(r"\\?\").to_lowercase()
+        } else {
+            p
+        }
+    };
     folder.is_dir()
-        && folder.canonicalize().is_ok_and(|real| {
-            let real = real.to_string_lossy();
-            let real = real.strip_prefix(r"\\?\").unwrap_or(&real);
-            if cfg!(windows) {
-                real.eq_ignore_ascii_case(&folder.to_string_lossy())
-            } else {
-                Path::new(real) == folder
-            }
-        })
+        && folder
+            .canonicalize()
+            .is_ok_and(|real| name(&real) == name(folder))
 }
 pub(super) fn write_new(path: &Path, files: &BTreeMap<String, Vec<u8>>) -> R<Value> {
     if !path.is_absolute() || path.file_name().is_none() {
@@ -87,19 +89,7 @@ pub(super) fn from_store(s: &Store, rid: &str, path: &Path) -> R<Value> {
     }
     let memory = design_harness_design::build_design_memory(&m)?;
     let mut files = memory.files();
-    let mut quality = json!({"run_id":rid,"snapshot":m["snapshot"],"verdict":r.verdict,"state":r.state,"selection":"automatic_not_user_approval","private":true});
-    if m["design_findings"]["schema"] == "design-critique/1" {
-        let findings = &m["design_findings"];
-        files.insert(
-            "design-critique.json".into(),
-            serde_json::to_vec_pretty(findings)?,
-        );
-        files.insert(
-            "DESIGN-CRITIQUE.md".into(),
-            workflow::critique::markdown(findings).into_bytes(),
-        );
-        quality["design_critique"] = json!({"document":"DESIGN-CRITIQUE.md","data":"design-critique.json","coverage":findings["coverage"]});
-    }
+    let quality = json!({"run_id":rid,"snapshot":m["snapshot"],"verdict":r.verdict,"state":r.state,"selection":"automatic_not_user_approval","private":true});
     files.insert("quality.json".into(), serde_json::to_vec_pretty(&quality)?);
     write_new(path, &files)
 }
@@ -109,7 +99,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn completed_run_exports_findings_as_bound_bytes_and_legacy_still_exports() {
+    fn a_completed_earlier_run_still_exports_its_memory() {
         use design_harness_core::{Mode, Profile, RunState, Verdict};
         let td = tempfile::tempdir().unwrap();
         let root = td.path().join("site");
@@ -121,73 +111,42 @@ mod tests {
         .unwrap();
         let mut store = Store::open(&td.path().join("vaults"), &root).unwrap();
         let session = store.add_session("Revisione esportata").unwrap();
-        for structured in [false, true] {
-            let run = store
-                .create_run(
-                    &session,
-                    Mode::Create,
-                    Profile::Fast,
-                    &digest(b"export-critique"),
-                    &json!({}),
-                )
-                .unwrap();
-            store
-                .save_snapshot(&run, "snapshot-c1", &["index.html".into()])
-                .unwrap();
-            let snap = digest(&store.artifact(&run, "snapshot-c1").unwrap());
-            let mut input = json!({"run_id":run,"candidate_id":"c1","snapshot":snap,"selected_by":"system","selection_reason":"Fixture",
+        let run = store
+            .create_run(
+                &session,
+                Mode::Create,
+                Profile::Fast,
+                &digest(b"export-critique"),
+                &json!({}),
+            )
+            .unwrap();
+        store
+            .save_snapshot(&run, "snapshot-c1", &["index.html".into()])
+            .unwrap();
+        let snap = digest(&store.artifact(&run, "snapshot-c1").unwrap());
+        let input = json!({"run_id":run,"candidate_id":"c1","snapshot":snap,"selected_by":"system","selection_reason":"Fixture",
                 "contract":{"goal":"Apri collezione"},"direction":{"title":"Mostra"},"captures":[{"route":"/","state":"ready",
                 "snapshot":snap,"screenshot_sha256":"a".repeat(64),"graph":{"metrics":{"viewport":[390,844]},
                 "nodes":[{"id":"n0","role":"main","box":[0,0,390,844]}],"edges":[]}}]});
-            if structured {
-                input["design_findings"] = json!({"schema":"design-critique/1","coverage":"structured_findings_returned","findings":[{
-                    "candidate_id":"c1","snapshot":snap,"disposition":"selected_snapshot","dimension":"composition","status":"observed",
-                    "severity":"minor","observation":"Il titolo è dopo la descrizione.","impact":"Gerarchia meno immediata",
-                    "change":"Portare il titolo al livello principale","retest":"Aprire la scheda Mostra a 390 px","viewport":[390,844],"route":"/","state":"ready"}]});
-            }
-            store
-                .put_artifact(
-                    &run,
-                    "design-memory-input",
-                    "application/json",
-                    &serde_json::to_vec(&input).unwrap(),
-                )
-                .unwrap();
-            store
-                .set_state(
-                    &run,
-                    RunState::Completed,
-                    Some(Verdict::Open),
-                    "Fixture non applicata",
-                )
-                .unwrap();
-            let path = td.path().canonicalize().unwrap().join(if structured {
-                "Design strutturato"
-            } else {
-                "Design legacy"
-            });
-            let receipt = from_store(&store, &run, &path).unwrap();
-            assert!(receipt["files"]["DESIGN.md"]["sha256"].is_string());
-            if structured {
-                let findings = bounded(&path.join("design-critique.json"), 1024 * 1024).unwrap();
-                assert_eq!(
-                    serde_json::from_slice::<Value>(&findings).unwrap(),
-                    input["design_findings"]
-                );
-                assert_eq!(
-                    receipt["files"]["design-critique.json"]["sha256"],
-                    digest(&findings)
-                );
-                assert!(
-                    fs::read_to_string(path.join("DESIGN-CRITIQUE.md"))
-                        .unwrap()
-                        .contains("Portare il titolo al livello principale")
-                );
-            } else {
-                assert!(receipt["files"]["design-critique.json"].is_null());
-                assert!(!path.join("DESIGN-CRITIQUE.md").exists());
-            }
-        }
+        store
+            .put_artifact(
+                &run,
+                "design-memory-input",
+                "application/json",
+                &serde_json::to_vec(&input).unwrap(),
+            )
+            .unwrap();
+        store
+            .set_state(
+                &run,
+                RunState::Completed,
+                Some(Verdict::Open),
+                "Fixture non applicata",
+            )
+            .unwrap();
+        let path = td.path().canonicalize().unwrap().join("Design legacy");
+        let receipt = from_store(&store, &run, &path).unwrap();
+        assert!(receipt["files"]["DESIGN.md"]["sha256"].is_string());
         assert_eq!(
             fs::read(root.join("index.html")).unwrap(),
             b"<!doctype html><title>Fixture</title>"

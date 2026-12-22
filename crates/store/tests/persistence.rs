@@ -406,6 +406,7 @@ fn ready_assessment(s: &mut Store, r: &str, paths: &[&str], new: &[&str]) -> Ass
         },
     }
 }
+#[cfg(target_os = "linux")]
 fn approved(s: &mut Store, r: &str, paths: &[&str], new: &[&str]) {
     let a = ready_assessment(s, r, paths, new);
     assert_eq!(s.finalize_assessment(&a).unwrap().verdict, Verdict::Pass);

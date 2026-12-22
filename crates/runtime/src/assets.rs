@@ -531,33 +531,9 @@ fn collect_scoped_files(
     }
     Ok(files)
 }
-pub(super) const STUDIO_STYLESHEET: &str = "styles.css";
-
-pub(super) fn portable_studio_dependencies(
-    html: &str,
-    styles: Option<&str>,
-) -> R<BTreeSet<String>> {
-    // The exported document must reopen with a different origin and root.
-    for (name, body) in [("index.html", Some(html)), (STUDIO_STYLESHEET, styles)] {
-        let Some(body) = body else {
-            continue;
-        };
-        for (reference, _) in extract(name, body.as_bytes())?.items {
-            let raw = reference.trim();
-            if raw.starts_with('/') || raw.contains(':') || raw.contains('%') {
-                return fail("STUDIO_EXPORT_REFERENCE_NOT_PORTABLE");
-            }
-        }
-    }
-    studio_dependencies(html, styles, None)
-}
 
 /// Parse only supplied bytes. No file in the user's source tree supplies a dependency.
-pub(super) fn studio_dependencies(
-    html: &str,
-    styles: Option<&str>,
-    scope: Option<&Scope>,
-) -> R<BTreeSet<String>> {
+pub(super) fn studio_dependencies(html: &str, scope: Option<&Scope>) -> R<BTreeSet<String>> {
     fn resolved(base: &str, bytes: &[u8], scope: Option<&Scope>) -> R<BTreeSet<String>> {
         let links = extract(base, bytes)?;
         if links.unresolved {
@@ -595,37 +571,7 @@ pub(super) fn studio_dependencies(
     }
     let mut files = resolved("index.html", html.as_bytes(), scope)?;
     files.remove("index.html");
-    if let Some(css) = styles {
-        if !(1..=48_000).contains(&css.len()) || css.trim().is_empty() {
-            return fail("INVALID_STUDIO_STYLESHEET");
-        }
-        let doc = Html::parse_document(html);
-        let resources =
-            scraper::Selector::parse("link[href],script[src]").expect("static selector");
-        let mut linked = false;
-        for node in doc.select(&resources) {
-            let item = node.value();
-            if item.name() == "script" {
-                return fail("STUDIO_SCRIPT_MUST_BE_INLINE");
-            }
-            linked |= item.attr("href") == Some(STUDIO_STYLESHEET)
-                && item.attr("rel").is_some_and(|r| {
-                    r.split_ascii_whitespace()
-                        .any(|token| token.eq_ignore_ascii_case("stylesheet"))
-                });
-        }
-        if !linked || !files.remove(STUDIO_STYLESHEET) {
-            return fail("STUDIO_STYLESHEET_LINK_REQUIRED");
-        }
-        let nested = resolved(STUDIO_STYLESHEET, css.as_bytes(), scope)?;
-        if nested.contains(STUDIO_STYLESHEET) || nested.contains("index.html") {
-            return fail("INVALID_STUDIO_STYLESHEET_REFERENCE");
-        }
-        files.extend(nested);
-    } else if files.contains(STUDIO_STYLESHEET) {
-        return fail("STUDIO_STYLESHEET_REQUIRED");
-    }
-    if files.len() > MAX_FILES - 1 - usize::from(styles.is_some()) {
+    if files.len() > MAX_FILES - 1 {
         return reject("too many studio dependencies");
     }
     Ok(files)
@@ -653,32 +599,6 @@ pub(super) fn clone_snapshot(
     new_id: &str,
 ) -> R<Snapshot> {
     Ok(p.store()?.copy_snapshot(old_run, old_id, new_run, new_id)?)
-}
-pub(super) fn proposal(
-    p: &Project,
-    run: &str,
-    id: &str,
-    baseline_id: &str,
-    html: &[u8],
-) -> R<Snapshot> {
-    let mut store = p.store()?;
-    let old = store.snapshot(run, baseline_id)?;
-    let scoped = super::scope::from_config(&p.root, &store.run(run)?.config)?;
-    let links = extract("index.html", html)?;
-    if scoped.is_some() && links.unresolved {
-        return super::scope::open(
-            "la proposta ha riferimenti dinamici non verificabili; usa risorse esplicite",
-        );
-    }
-    for (raw, nav) in links.items {
-        if let Some(dep) = resolved_path("index.html", &raw, nav, scoped.as_ref())?
-            && dep != "index.html"
-            && old.files.get(&dep).is_none_or(Option::is_none)
-        {
-            return reject("proposal requires a resource outside the frozen static snapshot");
-        }
-    }
-    Ok(store.replace_entry(run, baseline_id, id, html)?)
 }
 /// The other baseline files must still match the tested capture when applying. Only the entry may be written.
 pub(super) fn allowed(p: &Project, run: &str) -> R<BTreeSet<String>> {

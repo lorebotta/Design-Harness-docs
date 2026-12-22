@@ -114,6 +114,18 @@ pub(super) fn mend(html: &str, evidence: &str, home: Option<&str>, steps: &Value
     page
 }
 
+/// The official mark appears as it is: a drawing inspired by it does not replace it.
+pub(super) fn missing_mark<T>(given: &Value, used: &BTreeMap<String, T>) -> Option<String> {
+    let marks: Vec<&str> = given
+        .as_array()?
+        .iter()
+        .filter(|f| f["kind"] == "logo")
+        .filter_map(|f| f["file"].as_str())
+        .collect();
+    (!marks.is_empty() && !marks.iter().any(|m| used.contains_key(*m)))
+        .then(|| format!("MARK {} non compare in pagina", marks.join(" o ")))
+}
+
 struct Draft {
     html: String,
     steps: Value,
@@ -280,15 +292,16 @@ impl Job<'_> {
         let files = {
             let s = self.p.store()?;
             let doc = explore::load(&s, self.sid)?;
-            let draft = build::SiteDraft {
-                html: html.clone(),
-                styles: None,
-            };
-            build::materialize(self.p, &s, &doc, doc.board(&room.board_id)?, draft)
+            build::materialize(self.p, &s, &doc, doc.board(&room.board_id)?, html.clone())
         };
         let files = match files {
-            Ok(v) if wrong.is_empty() => v,
-            Ok(_) => return Ok(Err(wrong)),
+            Ok(files) => {
+                wrong.extend(missing_mark(&room.data["files"], &files));
+                if !wrong.is_empty() {
+                    return Ok(Err(wrong));
+                }
+                files
+            }
             Err(e) => {
                 wrong.push(e.to_string());
                 return Ok(Err(wrong));
@@ -377,7 +390,7 @@ impl Job<'_> {
         &self,
         room: &Room,
         html: &str,
-        steps: &Value,
+        proof: &Value,
         diagnosis: &Value,
         checks: &[String],
         seen: &[String],
@@ -387,7 +400,7 @@ impl Job<'_> {
         data["diagnosis"] = diagnosis.clone();
         data["checks"] = json!(checks);
         data["page"] = json!({"html":undress(html)});
-        data["steps"] = steps.clone();
+        data["steps"] = proof.clone();
         let mut images = vec!["opening.jpg"];
         images.extend(seen.iter().map(String::as_str));
         let answer = self.send_one(
@@ -405,8 +418,9 @@ impl Job<'_> {
         if missed > 0 {
             self.note(&format!("{missed} edits not found"))?;
         }
-        let new = answer["steps"].as_array().is_some_and(|v| !v.is_empty());
-        Ok(json!({"html":html,"steps":if new { &answer["steps"] } else { steps }}))
+        // An incomplete list of steps must not throw away a good correction.
+        let new = steps(&answer["steps"]).is_ok();
+        Ok(json!({"html":html,"steps":if new { &answer["steps"] } else { proof }}))
     }
 
     /// Why an answer was not used as it came, kept with its receipt.
@@ -708,7 +722,7 @@ pub(super) fn choose(p: &Project, s: Store, doc: Studio, order: Order, tools: &T
             .ok_or("ADVICE_REQUIRED")?;
         let decision = job.decide(&finalists, &advice)?;
         job.update(|s, doc| {
-            gallery::choose(s, doc, decision.board_id.clone(), delegation::Actor::System)?;
+            gallery::choose(s, doc, decision.board_id.clone(), Actor::System)?;
             doc.atelier.get_or_insert_default().decision = Some(decision);
             Ok(())
         })

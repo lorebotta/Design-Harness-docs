@@ -1040,11 +1040,7 @@ impl Job<'_> {
         let mut doc = explore::load(&s, self.sid)?;
         explore::last(&mut doc, self.id)?;
         doc.studies.push(study);
-        let draft = build::SiteDraft {
-            html: html.clone(),
-            styles: None,
-        };
-        let files = build::materialize(self.p, &s, &doc, &board, draft)?;
+        let files = build::materialize(self.p, &s, &doc, &board, html.clone())?;
         let is_photo = |m: &&Selection| {
             m.material
                 .as_ref()

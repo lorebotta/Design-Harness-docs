@@ -1,4 +1,4 @@
-use crate::{Result, Signature, arr, digest, graph_signature, string};
+use crate::{Result, arr, digest, graph_signature, string};
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -24,7 +24,6 @@ pub struct Catalog {
     pub rows: Vec<Value>,
     pub pairs: Vec<Value>,
     pub counts: CatalogCounts,
-    pub(crate) signals: BTreeMap<String, Signature>,
 }
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct CatalogCounts {
@@ -284,7 +283,6 @@ impl Catalog {
         let mut counts = CatalogCounts::default();
         let mut rows = vec![];
         let mut pairs = vec![];
-        let mut signals = BTreeMap::new();
         let mut seen = BTreeSet::new();
         let mut origins = BTreeSet::new();
         let mut families_seen = BTreeSet::new();
@@ -358,7 +356,7 @@ impl Catalog {
                             return Err("FIXTURE_PNG".into());
                         }
                         let gr = json(&hashed(&root, gp, "json", string(cap, "graph_sha256")?)?)?;
-                        let g = graph_signature(&gr)?;
+                        graph_signature(&gr)?;
                         if gr["viewport"] != cap["viewport"]
                             || gr["document"] != cap["document"]
                             || arr(&gr, "nodes", 16384)?.len() as u64
@@ -371,7 +369,6 @@ impl Catalog {
                         }
                         if s["observed_graph"] == gp && cap["features"] == s["visual_features"] {
                             matched = true;
-                            signals.insert(id.clone(), g);
                         }
                         counts.screenshots += 1;
                         counts.graphs += 1;
@@ -437,7 +434,6 @@ impl Catalog {
             rows,
             pairs,
             counts,
-            signals,
         })
     }
 }

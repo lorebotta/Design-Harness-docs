@@ -2,75 +2,10 @@
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use design_harness_design::sources::{self, Query, Selection, Source};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 mod derivatives;
 mod intake;
-
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct CodexMaterial {
-    id: String,
-    sha256: String,
-}
-
-// Only the coordinator can supply a per-job list. Neither the catalogue nor
-// the generic external context inherits this permission.
-#[derive(Clone, Copy)]
-pub(super) enum Audience<'a> {
-    Local,
-    External,
-    Codex(&'a [CodexMaterial]),
-}
-impl From<bool> for Audience<'_> {
-    fn from(external: bool) -> Self {
-        if external {
-            Self::External
-        } else {
-            Self::Local
-        }
-    }
-}
-impl CodexMaterial {
-    fn permits(&self, source: &Source) -> bool {
-        source.id == self.id
-            && source.sha256 == self.sha256
-            && source.role == sources::Role::Asset
-            && source.eligible(false)
-            && source
-                .material
-                .as_ref()
-                .is_some_and(|m| m.codex_vision && m.report_sha256.is_some())
-            && (source.original.is_some() || source.derivation.is_some())
-    }
-}
-impl Audience<'_> {
-    fn eligible(self, source: &Source) -> bool {
-        match self {
-            Self::Local => source.eligible(false),
-            Self::Codex(grants) if source.material.is_some() && !grants.is_empty() => {
-                grants.iter().any(|g| g.permits(source))
-            }
-            Self::Codex(_) | Self::External => source.eligible(true),
-        }
-    }
-}
-pub(super) fn validate_codex_materials(s: &Store, grants: &[CodexMaterial]) -> R<()> {
-    if grants.is_empty() {
-        return Ok(());
-    }
-    let catalogue = registered(s)?;
-    let visible = sources::visible(&catalogue, s.project_id());
-    let mut ids = std::collections::BTreeSet::new();
-    if grants.len() > 4
-        || !grants
-            .iter()
-            .all(|g| ids.insert(&g.id) && visible.iter().any(|r| g.permits(r)))
-    {
-        return fail("CODEX_MATERIAL_DENIED");
-    }
-    Ok(())
-}
 
 pub(super) fn save_material(s: &mut Store, source: Source, bytes: Vec<u8>) -> R<Value> {
     intake::save(s, source, bytes)
@@ -85,23 +20,6 @@ pub(super) fn preview_material(bytes: Vec<u8>) -> R<Value> {
     };
     let (width, height) = Store::check_studio_png(&png)?;
     Ok(json!({"sha256":sha256,"png":STANDARD.encode(png),"width":width,"height":height}))
-}
-
-pub(super) fn required_candidates(
-    s: &Store,
-    kind: sources::MaterialKind,
-    audience: Audience<'_>,
-) -> R<Vec<Selection>> {
-    let catalogue = all(s)?;
-    Ok(sources::visible(&catalogue, s.project_id())
-        .into_iter()
-        .filter(|item| {
-            item.derivation.is_none()
-                && audience.eligible(item)
-                && item.material.as_ref().is_some_and(|m| m.kind == kind)
-        })
-        .map(|item| item.selection(vec!["required".into()]))
-        .collect())
 }
 
 #[derive(Deserialize)]
@@ -191,82 +109,17 @@ pub(super) fn search(s: &Store, query: &Query, external: bool, limit: usize) -> 
     )?)
 }
 
-pub(super) fn research_index(s: &Store, audience: Audience<'_>) -> R<Vec<Value>> {
-    let catalogue = all(s)?;
-    let mut visible = sources::visible(&catalogue, s.project_id());
-    visible.sort_by_key(|item| item.material.is_none());
-    Ok(visible
-        .into_iter()
-        .filter(|item| audience.eligible(item))
-        .map(|item| {
-            let mut reference = json!({
-                "id":item.id,"role":item.role,"sha256":item.sha256,"task":item.task,
-                "behavior":item.behavior,"content":item.content,"relation":item.relation,
-                "criterion":item.criterion,"limits":item.limits
-            });
-            if let Some(material) = item.selection(vec![]).material {
-                reference["material"] = json!(material);
-            }
-            reference
-        })
-        .collect())
-}
-
-pub(super) fn pick(s: &Store, query: &Query, ids: Option<Vec<String>>) -> R<Vec<Selection>> {
-    query.validate()?;
-    let Some(ids) = ids else {
-        return search(s, query, false, 4);
-    };
-    if ids.len() > 4 {
-        return fail("SOURCE_SELECTION_LIMIT");
-    }
-    let sources = all(s)?;
-    let available = sources::visible(&sources, s.project_id());
-    let mut chosen = Vec::new();
-    for id in ids {
-        let source = available
-            .iter()
-            .find(|r| r.id == id && r.eligible(false))
-            .ok_or("SOURCE_SELECTION_DENIED")?;
-        if chosen
-            .iter()
-            .any(|other: &Selection| other.sha256 == source.sha256)
-        {
-            return fail("SOURCE_SELECTION_DENIED");
-        }
-        source.validate()?;
-        chosen.push(source.selection(vec!["manual".into()]));
-    }
-    Ok(chosen)
-}
-
-pub(super) fn check(s: &Store, selected: &[Selection], audience: Audience<'_>) -> R<()> {
+pub(super) fn check(s: &Store, selected: &[Selection]) -> R<()> {
     let sources = all(s)?;
     let available = sources::visible(&sources, s.project_id());
     for item in selected {
         if !available.iter().any(|v| {
-            audience.eligible(v) && v.id == item.id && v.selection(item.matched.clone()) == *item
+            v.eligible(false) && v.id == item.id && v.selection(item.matched.clone()) == *item
         }) {
             return fail("REFERENCE_NO_LONGER_ELIGIBLE");
         }
     }
     Ok(())
-}
-
-pub(super) fn attachments(s: &Store, selected: &[Selection]) -> R<Vec<Value>> {
-    let mut total = 0;
-    let mut result = vec![];
-    for item in selected {
-        let bytes = bytes(s, &item.id, &item.sha256)?;
-        total += bytes.len();
-        if total > 24 * 1024 * 1024 {
-            return fail("CONTEXT_SIZE_LIMIT");
-        }
-        let mut row = json!(item);
-        row["png"] = json!(STANDARD.encode(bytes));
-        result.push(row);
-    }
-    Ok(result)
 }
 
 pub(super) fn dispatch(p: &Project, cmd: &Value) -> R<Value> {

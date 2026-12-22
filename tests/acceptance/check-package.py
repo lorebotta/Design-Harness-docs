@@ -9,14 +9,14 @@ p=argparse.ArgumentParser()
 p.add_argument("dist",type=Path);p.add_argument("--cdx",type=Path);p.add_argument("--spdx",type=Path);p.add_argument("--binary",type=Path)
 a=p.parse_args();d=a.dist
 entries={}
-for line in (d/"SHA256SUMS").read_text().splitlines():
+for line in (d/"SHA256SUMS").read_text(encoding="utf-8").splitlines():
     m=re.fullmatch(r"([a-f0-9]{64})  ([a-zA-Z0-9._-]+)",line);assert m
     expected,f=m.groups();assert f not in entries and hashlib.sha256((d/f).read_bytes()).hexdigest()==expected;entries[f]=expected
 assert set(entries)=={p.name for p in d.iterdir() if p.name!="SHA256SUMS"}
 sb=json.loads((d/"SBOM.cdx.json").read_bytes());root=sb["metadata"]["component"]
 ids=[root["bom-ref"]]+[v["bom-ref"] for v in sb["components"]];assert len(ids)==len(set(ids))
 refs=set(x for r in sb["dependencies"] for x in [r["ref"],*r["dependsOn"]]);assert refs==set(ids)
-assert {v["name"] for v in sb["components"]} >= {"playwright","playwright-core","axe-core","parse5","entities","@napi-rs/canvas","harfbuzzjs","zod","Chromium Headless Shell","DeepSeek Harness · adapted clipboard helper only","Rust standard library","SQLite amalgamation"}
+assert {v["name"] for v in sb["components"]} >= {"playwright","playwright-core","axe-core","parse5","entities","@napi-rs/canvas","zod","Chromium Headless Shell","Rust standard library","SQLite amalgamation"}
 if a.cdx or a.spdx:
     assert a.cdx and a.spdx
     import jsonschema,referencing
@@ -46,18 +46,16 @@ def inspect(t):
             if root["bom-ref"]=="design-harness-linux-x64":
                 glibc=next(v["value"] for v in root["properties"] if v["name"]=="design-harness:native-highest-glibc-symbol-version")
                 assert re.fullmatch(r"GLIBC_\d+(?:\.\d+)+",glibc)
-            for f in ["legal/rust-standard-library/COPYRIGHT-library.html","legal/DeepSeek-Harness-MIT.md","legal/bundled-sqlite/NOTICE.txt",
+            for f in ["legal/rust-standard-library/COPYRIGHT-library.html","legal/bundled-sqlite/NOTICE.txt",
                       "apps/desktop/THIRD_PARTY_NOTICES.md","workers/browser/dist/worker.js","workers/browser/dist/flow-contract.json","knowledge/PROVENIENZA.md"]:
                 assert "package/resources/"+f in names
             boards="package/resources/workers/boards/"
-            for asset in ["dist/render.js","dist/files.js","package-lock.json","node_modules/@napi-rs/canvas/index.js","node_modules/harfbuzzjs/dist/harfbuzz.wasm","node_modules/zod/package.json"]:
+            for asset in ["dist/render.js","dist/files.js","package-lock.json","node_modules/@napi-rs/canvas/index.js","node_modules/zod/package.json"]:
                 assert boards+asset in names
             assert boards+"src/render.ts" not in names
             native=[n for n in names if n.startswith(boards+"node_modules/@napi-rs/") and n.endswith(".node")]
             assert len(native)==1, "Exactly one platform-native canvas binding is required"
             assert any(n.startswith("package/resources/legal/npm/@napi-rs/canvas-") and n.endswith("/sbom.cdx.json") for n in names)
-            assert "package/resources/workers/local/infer.py" in names
-            assert "package/resources/tools/study.mjs" in names and not any(n.endswith("test-sol.ps1") for n in names)
             assert any(n.startswith("package/resources/legal/rust/") and n.endswith(".crate") for n in names)
             assert not any(n.split("/")[-1] in {"chrome-headless-shell","chrome.exe","chrome","chromium","ollama"} for n in names)
         return bool(native_bins)

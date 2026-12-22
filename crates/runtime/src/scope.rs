@@ -155,14 +155,14 @@ impl Scope {
         let local = logical_path(route)?;
         let parent = parent_path(parent)?;
         let mut root = parent.clone();
-        let top = directory(&parent)?;
+        let _top = directory(&parent)?;
         for part in &local {
             root.push(part);
-            let here = directory(&root)?;
+            let _here = directory(&root)?;
             #[cfg(unix)]
             {
                 use std::os::unix::fs::MetadataExt;
-                if here.dev() != top.dev() {
+                if _here.dev() != _top.dev() {
                     return fail("STATIC_SCOPE_DEVICE_BOUNDARY");
                 }
             }
@@ -170,8 +170,6 @@ impl Scope {
                 return fail("STATIC_SCOPE_NESTED_REPOSITORY");
             }
         }
-        #[cfg(not(unix))]
-        let _ = top;
         if !root.starts_with(&parent) || root == parent || root.canonicalize()? != root {
             return fail("STATIC_SCOPE_UNSAFE_DIRECTORY");
         }

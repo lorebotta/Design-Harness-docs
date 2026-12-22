@@ -66,6 +66,7 @@ pub(crate) fn run(
         cmd.process_group(0);
     }
     let mut child = cmd.spawn()?;
+    #[cfg(unix)]
     let pid = child.id();
     let (tx, rx) = std::sync::mpsc::sync_channel::<Option<Vec<u8>>>(2);
     let stdout = child.stdout.take().ok_or("WORKER_PIPE")?;

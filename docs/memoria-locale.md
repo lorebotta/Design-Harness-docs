@@ -2,7 +2,7 @@
 
 Lo stesso progetto può contenere più profili, ciascuno identificato da un ID opaco assegnato dal programma. Il profilo appartiene solo al vault locale del progetto. Non identifica automaticamente una persona o una sessione: l'operatore sceglie quale ID gestire. Il programma non crea profili a partire da chat, nomi, riferimenti, siti, note o versioni passate.
 
-Puoi gestire le preferenze dichiarate dalla finestra di Studio o dal terminale. Non collega la memoria alle proposte o ad agenti, provider, anteprime, export, FTS o telemetria. Non è una separazione multi-tenant di tutto il progetto. Serve l'accesso locale al profilo dell'app e a un progetto già registrato; chi può usarne il medesimo profilo OS e vault può accedervi. Non inserire password, segreti o dati di clienti reali nella verifica.
+Puoi gestire le preferenze dichiarate dalla finestra di Studio o dal terminale. Quando chiedi nuove proposte, le preferenze salvate nel progetto arrivano alla tua AI insieme al brief e guidano la direzione. Non entrano in anteprime, esportazioni, ricerca o telemetria. Non è una separazione multi-tenant di tutto il progetto. Serve l'accesso locale al profilo dell'app e a un progetto già registrato; chi può usarne il medesimo profilo OS e vault può accedervi. Non inserire password, segreti o dati di clienti reali nella verifica.
 
 ## Nella finestra di Studio
 
@@ -28,11 +28,9 @@ Usare al massimo 12 voci non duplicate, non vuote, senza ritorni a capo o caratt
 
 **Compatibilità del vault:** l'apertura con questa build aggiorna anche un vault precedente senza preferenze. La build precedente rifiuta il vault aggiornato con `NEWER_DATABASE`; non tentare il downgrade nello stesso profilo. La migrazione conserva il backup `pre-v7-*.sqlite` per il passaggio da v7. Per provare un ritorno alla build precedente lavorare su una copia isolata di quel backup e della configurazione del profilo, lasciando intatto il vault attivo. Il backup v7 non contiene eventuali lavori successivi alla migrazione.
 
-Cancellazione locale logica, non forense: non riscrive chat, file, esportazioni, cronologie del terminale, eventuali backup o pagine residue del dispositivo. Nulla viene inviato fuori dal vault da questa funzione, oltre alla lettura esplicita nel terminale o nella finestra locale. Il comando non copia le preferenze in dossier di Studio o run.
+Cancellazione locale logica, non forense: non riscrive chat, file, esportazioni, cronologie del terminale, eventuali backup o pagine residue del dispositivo. Le preferenze escono dal dispositivo solo con una richiesta di proposte che hai confermato. Il comando non copia le preferenze in dossier di Studio o run.
 
-## Stato
-
-Restano aperti: associazione esplicita di sessione/incarico e uso locale per singolo incarico, politica di precedenza verificata rispetto a brief, decisioni e permessi, prova dall’app installata e dal sistema operativo nativo e verifica di assenza di riuso dopo correzione/revoca attraverso quel futuro percorso. Non c'è oggi apprendimento automatico e questa parte **non chiude A08**.
+## Controlli
 
 Controlli sintetici dedicati, senza provider:
 `cargo test --locked --offline -p design-harness-store --lib client_memory` e

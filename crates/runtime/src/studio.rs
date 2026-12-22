@@ -11,19 +11,9 @@ use std::collections::BTreeMap;
 
 mod atelier;
 mod build;
-mod bundle;
-mod continuity;
-mod contrast;
-mod cpu;
-pub(super) mod delegation;
-mod director;
 mod explore;
-mod frames;
 mod gallery;
-mod qwen;
 mod recovery;
-#[cfg(all(test, windows))]
-mod sol;
 mod survey;
 
 #[derive(Serialize, Deserialize)]
@@ -33,7 +23,7 @@ struct Study {
     query: Query,
     sources: Vec<Selection>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    intent: Option<director::Intent>,
+    intent: Option<Value>,
     #[serde(default)]
     methods: Vec<String>,
     #[serde(default)]
@@ -115,29 +105,32 @@ struct Studio {
     studies: Vec<Study>,
     boards: Vec<Board>,
     #[serde(default)]
-    contrasts: Vec<contrast::Assessment>,
+    contrasts: Vec<Value>,
     chosen: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    selected_by: Option<delegation::Actor>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    delegation: Option<delegation::Grant>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    delegation_attempt: Option<delegation::Attempt>,
-    #[serde(default, skip_serializing_if = "delegation::no_reservation")]
-    delegation_reserved_seconds: u64,
+    selected_by: Option<Actor>,
     #[serde(default)]
     history: Vec<Value>,
     #[serde(default)]
     versions: Vec<build::Version>,
     active_version: Option<String>,
     options: Value,
+    /// Written by an earlier version and no longer read: kept as it was.
+    #[serde(flatten)]
+    older: serde_json::Map<String, Value>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Actor {
+    User,
+    System,
 }
 
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Command {
     Get,
-    Explore(explore::Request),
     Propose(atelier::Order),
     /// The person lets the harness decide between the proposals.
     Delegate(atelier::Order),
@@ -182,59 +175,6 @@ enum Command {
         sha256: String,
         material: survey::Approval,
     },
-    Commission {
-        scope: director::Scope,
-    },
-    Direct {
-        revision: u32,
-        scope: director::Scope,
-        assignment: String,
-        studies: Vec<director::Proposal>,
-    },
-    Research {
-        revision: u32,
-        question: String,
-        query: Query,
-        #[serde(default)]
-        methods: Vec<String>,
-        source_ids: Option<Vec<String>>,
-        #[serde(default)]
-        text_only: bool,
-        #[serde(default = "fonts::bundled")]
-        font_names: Vec<String>,
-        #[serde(default)]
-        share_font_names: bool,
-    },
-    Context {
-        id: String,
-        #[serde(default)]
-        external: bool,
-    },
-    Continuation {
-        study_id: String,
-        #[serde(default)]
-        external: bool,
-    },
-    Proof {
-        study_id: String,
-        layout: Value,
-    },
-    Compose {
-        revision: u32,
-        study_id: String,
-        title: String,
-        concept: String,
-        preserve: String,
-        behavior: String,
-        observations: Vec<Observation>,
-        layout: Value,
-    },
-    Extend {
-        revision: u32,
-        id: String,
-        frame: String,
-        layout: Value,
-    },
     Picture {
         id: String,
         frame: String,
@@ -250,88 +190,17 @@ enum Command {
         frame: String,
         text: String,
     },
-    RejectAll {
-        revision: u32,
-        reason: String,
-    },
-    ReviewPair {
-        first: String,
-        second: String,
-        #[serde(default)]
-        external: bool,
-    },
-    Contrast {
-        revision: u32,
-        assessment: contrast::Assessment,
-    },
     Choose {
         revision: u32,
         id: String,
     },
-    ArmDelegation {
+    RejectAll {
         revision: u32,
-        confirm: bool,
-        drafts: Vec<delegation::DraftPin>,
+        reason: String,
     },
-    RevokeDelegation {
-        revision: u32,
-    },
-    DevelopDelegated {
-        revision: u32,
-        drafts: Vec<delegation::Draft>,
-    },
-    Handoff,
     Recheck {
         revision: u32,
         run_id: String,
-    },
-    Plan {
-        revision: u32,
-        steps: Value,
-    },
-    PlanLocal {
-        revision: u32,
-        round: u32,
-        board_id: String,
-        steps: Value,
-        confirm: bool,
-    },
-    Implement {
-        revision: u32,
-        board_id: String,
-        html: String,
-        #[serde(default)]
-        styles: Option<String>,
-        parent: Option<String>,
-    },
-    ContinuityPlan {
-        revision: u32,
-        frame: continuity::Frame,
-        interaction_step: usize,
-        return_step: usize,
-    },
-    ContinuityEvidence {
-        run_id: String,
-        #[serde(default, deserialize_with = "continuity::explicit_request")]
-        after_action: Option<continuity::ReachedRequest>,
-    },
-    Observe {
-        revision: u32,
-        run_id: String,
-        viewport: String,
-        step: usize,
-        #[serde(default)]
-        reduced_motion: bool,
-    },
-    Diagnose {
-        revision: u32,
-        run_id: String,
-        viewport: String,
-        step: Option<usize>,
-        sha256: String,
-        problem: String,
-        effect: String,
-        preserve: String,
     },
     Capture {
         run_id: String,
@@ -347,12 +216,6 @@ enum Command {
         revision: u32,
         run_id: String,
         reason: String,
-    },
-    ExportBundle {
-        revision: u32,
-        run_id: String,
-        path: PathBuf,
-        confirm: bool,
     },
 }
 
@@ -372,13 +235,6 @@ fn new_id() -> String {
 }
 
 impl Studio {
-    fn reconsider(&self) -> Option<&Value> {
-        self.history
-            .iter()
-            .rev()
-            .find(|h| h.get("boards").is_some())?
-            .get("reason")
-    }
     fn study(&self, id: &str) -> R<&Study> {
         self.studies
             .iter()
@@ -404,11 +260,8 @@ impl Studio {
         self.check(revision)?;
         require(self.chosen.is_none(), "DIRECTION_LOCKED")
     }
-    fn commit(self, s: &mut Store) -> R<Value> {
-        self.commit_frame(s, None)
-    }
-    fn commit_frame(mut self, s: &mut Store, layout: Option<&Value>) -> R<Value> {
-        let doc = self.save_frame(s, layout)?;
+    fn commit(mut self, s: &mut Store) -> R<Value> {
+        let doc = self.save_frame(s, None)?;
         public(s, doc)
     }
     fn save_frame(&mut self, s: &mut Store, layout: Option<&Value>) -> R<Value> {
@@ -443,13 +296,11 @@ pub(super) fn open(p: &Project, sid: &str, brief: &str, mode: Mode, options: &Va
         contrasts: vec![],
         chosen: None,
         selected_by: None,
-        delegation: None,
-        delegation_attempt: None,
-        delegation_reserved_seconds: 0,
         versions: vec![],
         active_version: None,
         history: vec![],
         options: options.clone(),
+        older: Default::default(),
     };
     if let Some(kinds) = options.get("required_materials") {
         doc.require_materials(serde_json::from_value(kinds.clone())?)?;
@@ -470,31 +321,17 @@ fn public(s: &Store, mut doc: Value) -> R<Value> {
     if let Some(steps) = doc["options"]["test_plan"]["steps"].as_array() {
         doc["step_count"] = json!(steps.len());
     }
-    let local_plan_start = build::local_plan_start(&doc);
     if let Some(fields) = doc.as_object_mut() {
-        fields.remove("options");
-        fields.insert("local_plan_start".into(), json!(local_plan_start));
-        fields.remove("delegation_reserved_seconds");
-        let attempt = fields
-            .remove("delegation_attempt")
-            .filter(|a| a.get("round") == fields.get("round"));
-        let attempted = attempt.is_some();
-        let reason = attempt
-            .as_ref()
-            .and_then(|a| a.get("reason"))
-            .cloned()
-            .unwrap_or(Value::Null);
-        fields.insert("delegation_attempted".into(), json!(attempted));
-        fields.insert("delegation_reason".into(), reason);
-        let armed = fields.remove("delegation").is_some_and(|grant| {
-            !attempted
-                && grant.get("armed_revision") == fields.get("revision")
-                && grant.get("round") == fields.get("round")
-        });
-        fields.insert("delegation_armed".into(), json!(armed));
+        for private in [
+            "options",
+            "delegation",
+            "delegation_attempt",
+            "delegation_reserved_seconds",
+        ] {
+            fields.remove(private);
+        }
     }
-    // The existing gallery's one checkpoint per step remains the normal-shot
-    // view. Reduced shots are private to the continuity evidence API.
+    // Reduced-motion shots of earlier versions are not part of the normal view.
     if let Some(versions) = doc["versions"].as_array_mut() {
         for version in versions {
             if let Some(checkpoints) = version["checkpoints"].as_array_mut() {
@@ -507,7 +344,6 @@ fn public(s: &Store, mut doc: Value) -> R<Value> {
             }
         }
     }
-    doc["direction_groups"] = json!(contrast::groups(&doc)?);
     doc["view"] = json!("gallery");
     let catalogue = library::registered(s)?;
     doc["library_revision"] = json!(catalogue.len());
@@ -570,50 +406,13 @@ pub(super) fn reopen_workspace(p: &Project, s: &mut Store, sid: &str) -> R<(Valu
     Ok((out, strict_no_network))
 }
 
-pub(super) fn allow_preview(s: &Store, sid: &str, run: &str) -> R<()> {
-    if let Some(value) = s.studio(sid)? {
-        let doc: Studio = serde_json::from_value(value)?;
-        require(
-            doc.active_version.as_deref() == Some(run),
-            "VERSION_NOT_ACTIVE",
-        )?;
-        let b = doc.board(doc.chosen.as_deref().ok_or("CHOICE_REQUIRED")?)?;
-        gallery::validate_study(s, doc.study(&b.study_id)?)?;
-    }
-    Ok(())
-}
-
-pub(super) const BUNDLE_EXPORT_SUPPORTED: bool = cfg!(target_os = "linux");
-const EXPORT_CONFIRM_REQUIRED: &str = "STUDIO_EXPORT_CONFIRM_REQUIRED";
-const EXPORT_PLATFORM_NOT_QUALIFIED: &str = "STUDIO_EXPORT_PLATFORM_NOT_QUALIFIED";
-
 fn decode_command(cmd: &Value) -> R<Command> {
     Ok(serde_json::from_value(cmd.clone())?)
-}
-
-pub(super) fn preflight_bundle_export(
-    cmd: &Value,
-    bundle_export_supported: bool,
-    check_ids: impl FnOnce() -> R<()>,
-) -> R<()> {
-    // Classify with the same decoder as dispatch, not a separate check of the JSON shape.
-    if !bundle_export_supported && let Command::ExportBundle { confirm, .. } = decode_command(cmd)?
-    {
-        check_ids()?;
-        require(confirm, EXPORT_CONFIRM_REQUIRED)?;
-        return fail(EXPORT_PLATFORM_NOT_QUALIFIED);
-    }
-    Ok(())
 }
 
 pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
     let mut s = p.store()?;
     let mut doc = stored(&s, sid)?.ok_or("STUDIO_NOT_OPEN")?;
-    if cmd.get("action").and_then(Value::as_str) == Some("plan_local") {
-        // Unlike ordinary dispatch, do not reconcile old activity while saving
-        // this plan. A non-settled context is a refusal, not an instruction to recover.
-        return build::handle(p, s, doc, decode_command(cmd)?);
-    }
     let notice = explore::recover(p, &mut s, &mut doc)?;
     build::refresh(&s, &mut doc)?;
     let action = decode_command(cmd)?;
@@ -627,7 +426,6 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
             Command::Picture { .. }
             | Command::StopExploration { .. }
             | Command::Compare { .. }
-            | Command::ContinuityEvidence { .. }
             | Command::Capture { .. } => (),
             _ => return fail(reason),
         }
@@ -638,30 +436,15 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
                 action,
                 Command::Get | Command::StopExploration { .. } | Command::Picture { .. }
             ) || (notice.is_some()
-                && matches!(
-                    action,
-                    Command::Capture { .. }
-                        | Command::Compare { .. }
-                        | Command::ContinuityEvidence { .. }
-                )),
+                && matches!(action, Command::Capture { .. } | Command::Compare { .. })),
             "EXPLORATION_RUNNING",
         )?;
     }
     match action {
         Command::Get => public(&s, serde_json::to_value(doc)?),
-        Command::Explore(request) => explore::execute(p, s, doc, request),
         Command::Propose(order) => atelier::propose(p, s, doc, order),
         Command::Delegate(order) => atelier::delegate(p, s, doc, order),
         Command::Realize(order) => atelier::realize(p, s, doc, order),
-        Command::ArmDelegation {
-            revision,
-            confirm,
-            drafts,
-        } => delegation::arm(&mut s, doc, revision, confirm, drafts),
-        Command::RevokeDelegation { revision } => delegation::revoke(&mut s, doc, revision),
-        Command::DevelopDelegated { revision, drafts } => {
-            delegation::develop(p, s, doc, revision, drafts)
-        }
         Command::StopExploration { id } => explore::stop(p, &mut s, doc, &id),
         Command::Site { run_id } => atelier::open(&s, &doc, &run_id),
         Command::Deliver {
@@ -720,118 +503,10 @@ pub(super) fn dispatch(p: &Project, sid: &str, cmd: &Value) -> R<Value> {
             library::save_material(&mut s, source, bytes)?;
             doc.commit(&mut s)
         }
-        Command::Commission { scope } => director::packet(&s, &doc, &scope),
-        Command::Direct {
-            revision,
-            scope,
-            assignment,
-            studies,
-        } => {
-            doc.exploring(revision)?;
-            director::assign(&s, &mut doc, &scope, &assignment, studies)?;
-            doc.commit(&mut s)
-        }
-        Command::Research {
-            revision,
-            question,
-            query,
-            methods,
-            source_ids,
-            text_only,
-            font_names,
-            share_font_names,
-        } => {
-            doc.exploring(revision)?;
-            require(line(&question), "INVALID_QUESTION")?;
-            methods::resolve(&methods)?;
-            fonts::site_names(&s, &font_names, false)?;
-            let mut sources = library::pick(&s, &query, source_ids)?;
-            doc.include_materials(&s, &mut sources, library::Audience::Local, text_only)?;
-            require(
-                !doc.studies.iter().any(|e| {
-                    e.question == question.trim()
-                        && e.query == query
-                        && e.methods == methods
-                        && e.sources == sources
-                        && e.text_only == text_only
-                        && e.font_names == font_names
-                }),
-                "DUPLICATE_STUDY",
-            )?;
-            doc.studies.push(Study {
-                id: new_id(),
-                question: question.trim().to_owned(),
-                intent: None,
-                query,
-                sources,
-                methods,
-                text_only,
-                font_names,
-                share_font_names,
-            });
-            doc.commit(&mut s)
-        }
-        Command::Context { id, external } => {
-            require(doc.chosen.is_none(), "DIRECTION_LOCKED")?;
-            let study = doc.study(&id)?;
-            library::check(&s, &study.sources, external.into())?;
-            let site_fonts =
-                fonts::site_names(&s, &study.font_names, external && !study.share_font_names)?;
-            let images = if study.text_only {
-                vec![]
-            } else {
-                library::attachments(&s, &study.sources)?
-            };
-            let mut context = json!({"study_id":id,"mode":doc.mode,"brief":doc.brief,"question":study.question,
-                "delivery":"prepared_local","text_only":study.text_only,"references":study.sources,"attachments":images,"query":study.query,
-                "methods":methods::resolve(&study.methods)?, "required_materials":doc.required_materials,
-                "fonts":study.font_names,"site_fonts":site_fonts,
-                "reconsider":if external {None} else {doc.reconsider()},
-                "instructions":include_str!("../../../prompts/board.md")});
-            if let Some(intent) = &study.intent {
-                context["intent"] = json!(intent);
-            }
-            Ok(context)
-        }
-        Command::ReviewPair {
-            first,
-            second,
-            external,
-        } => contrast::packet(&s, &doc, &first, &second, external.into()),
-        Command::Contrast {
-            revision,
-            assessment,
-        } => {
-            doc.exploring(revision)?;
-            contrast::record(&s, &mut doc, assessment)?;
-            doc.commit(&mut s)
-        }
-        Command::ContinuityPlan {
-            revision,
-            frame,
-            interaction_step,
-            return_step,
-        } => {
-            doc.check(revision)?;
-            continuity::plan(&mut doc, frame, interaction_step, return_step)?;
-            doc.commit(&mut s)
-        }
-        Command::ContinuityEvidence {
-            run_id,
-            after_action,
-        } => match after_action {
-            Some(requested) => Ok(continuity::requested_pair(&s, &doc, &run_id, &requested)),
-            None => continuity::read(&s, &doc, &run_id),
-        },
-        action @ (Command::Plan { .. }
-        | Command::Observe { .. }
-        | Command::Recheck { .. }
-        | Command::Implement { .. }
-        | Command::Diagnose { .. }
+        action @ (Command::Recheck { .. }
         | Command::Capture { .. }
         | Command::Compare { .. }
-        | Command::Restore { .. }
-        | Command::ExportBundle { .. }) => build::handle(p, s, doc, action),
+        | Command::Restore { .. }) => build::handle(p, s, doc, action),
         action => gallery::handle(&mut s, doc, action),
     }
 }

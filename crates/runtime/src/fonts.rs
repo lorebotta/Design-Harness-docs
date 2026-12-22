@@ -133,45 +133,6 @@ pub(super) fn bundled() -> Vec<String> {
     SHELL.iter().map(|(name, _, _)| name.to_string()).collect()
 }
 
-// The study includes names, never the source path, foundry or file. Permission
-// to compose a proof does not grant permission to embed the face in a site.
-pub(super) fn site_names(s: &Store, names: &[String], bundled_only: bool) -> R<Vec<String>> {
-    if names.len() > 16
-        || names
-            .iter()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            != names.len()
-    {
-        return fail("INVALID_FONT_SELECTION");
-    }
-    let mut site = Vec::new();
-    let mut custom = None;
-    for name in names {
-        if SHELL.iter().any(|(face, _, _)| face == name) || open_face(name).is_some() {
-            site.push(name.clone());
-            continue;
-        }
-        if bundled_only {
-            return fail("PRIVATE_FONT_NAMES");
-        }
-        if custom.is_none() {
-            custom = Some(s.studio_fonts()?);
-        }
-        let Some(face) = custom
-            .iter()
-            .flatten()
-            .find(|f| f["name"] == *name && f["compose"] == true)
-        else {
-            return fail("FONT_NOT_AUTHORIZED");
-        };
-        if face["site"] == true {
-            site.push(name.clone());
-        }
-    }
-    Ok(site)
-}
-
 pub(super) fn load(s: &Store, name: &str, for_site: bool) -> R<Vec<u8>> {
     if let Some((_, hash, _)) = SHELL.iter().find(|(face, _, _)| *face == name) {
         let bytes = bounded(
@@ -255,10 +216,6 @@ mod tests {
                 String::from_utf8(text)
                     .unwrap()
                     .contains("SIL OPEN FONT LICENSE")
-            );
-            assert_eq!(
-                site_names(&s, std::slice::from_ref(&face.file), true).unwrap(),
-                [face.file.clone()]
             );
         }
     }

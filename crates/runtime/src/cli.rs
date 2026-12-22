@@ -1,14 +1,13 @@
 use super::*;
-use design_harness_core::{Mode, RunState, Verdict};
+use design_harness_core::{Mode, Verdict};
 use std::{
     collections::{BTreeMap, BTreeSet},
     ffi::OsString,
     process::Command,
 };
 
-const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both\n  create | redesign | research --brief file.md [--profile fast|studio|flagship]\n  critique | verify --flow piano.json [--project cartella] | verify --run ID\n  status | pause | resume | cancel | report | apply | restore | recover | export --run ID [--json]\n  memory --project-id ID legge una richiesta JSON da stdin, solo in locale.\n  create e redesign aprono una galleria (codice 3). Usa ui su stdin per lo studio.\n  --pr1 riserva il percorso storico ai confronti in una sessione separata.\n  create e redesign con --pr1 tengono 30 secondi per la verifica finale. Usa --final-seconds N per regolare la riserva.\n  --online-research --public-page URL [--explore-site] legge la pagina e, se richiesto, fino a tre pagine collegate dello stesso sito.\n  --require-logo e --require-photo vincolano lo studio ai materiali autorizzati.\n  Ricerca locale predefinita. Il progetto sorgente cambia solo con apply esplicito.";
-const FINAL_SECONDS_REQUIRES_PR1: &str = "FINAL_SECONDS_REQUIRE_PR1_DESIGN";
-const STUDIO_BUDGET_HELP: &str = "Per limitare il tempo di esplorazione nello Studio, usa --max-minutes N con create o redesign. La verifica ha una scadenza separata.";
+const HELP: &str = "Design Harness • beta locale\n  desktop | doctor --json | init --agent both | uninstall --agent both";
+const MORE: &str = "  verify --flow piano.json [--project cartella] | verify --run ID | critique --flow piano.json\n  status | cancel | report | apply | restore | recover | export | purge --run ID [--json]\n  memory --project-id ID legge una richiesta JSON da stdin, solo in locale.";
 struct Args {
     kv: BTreeMap<String, String>,
     flags: BTreeSet<String>,
@@ -24,56 +23,30 @@ impl Args {
             let k = &argv[i];
             if matches!(
                 k.as_str(),
-                "--check-browser"
-                    | "--pr1"
-                    | "--allow-reference-upload"
-                    | "--confirm"
-                    | "--offline"
-                    | "--online-research"
-                    | "--explore-site"
-                    | "--require-logo"
-                    | "--require-photo"
-                    | "--allow-remote"
-                    | "--no-network"
-                    | "--review-only"
-                    | "--apply"
-                    | "--redact"
-                    | "--json"
-                    | "--require-professional-reference"
+                "--check-browser" | "--confirm" | "--redact" | "--json"
             ) {
                 if !a.flags.insert(k.clone()) {
                     return fail("DUPLICATE_FLAG");
                 }
             } else if matches!(
                 k.as_str(),
-                "--provider-timeout-ms"
-                    | "--out"
+                "--out"
                     | "--project"
                     | "--run"
                     | "--session"
                     | "--brief"
                     | "--text"
                     | "--provider"
-                    | "--profile"
                     | "--model"
                     | "--flow"
                     | "--scope"
-                    | "--reference-manifest"
                     | "--assets-manifest"
                     | "--agent"
-                    | "--candidate"
                     | "--journal"
                     | "--url"
                     | "--work"
                     | "--choose"
                     | "--reject"
-                    | "--public-page"
-                    | "--max-calls"
-                    | "--max-minutes"
-                    | "--final-seconds"
-                    | "--max-tokens"
-                    | "--max-turns"
-                    | "--max-cost-micros"
             ) {
                 i += 1;
                 let v = argv
@@ -187,7 +160,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         "help" | "--help" | "-h" => {
             return Ok((
                 0,
-                json!({"message":format!("{HELP}\n{}\n  {STUDIO_BUDGET_HELP}",site::HELP)}),
+                json!({"message":format!("{HELP}\n{}\n{MORE}", site::HELP)}),
             ));
         }
         "--version" | "version" => return Ok((0, json!({"version":env!("CARGO_PKG_VERSION")}))),
@@ -210,14 +183,6 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
                 0,
                 client_memory::command(&argv[2], std::io::stdin().lock())?,
             ));
-        }
-        "_job" => {
-            if argv.len() != 3 {
-                return fail("JOB_ARGUMENTS");
-            }
-            let p = project(&argv[1])?;
-            workflow::execute(&p, &argv[2])?;
-            return Ok((0, json!({})));
         }
         "desktop" => {
             if argv.len() != 1 {
@@ -254,30 +219,6 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         };
         return Ok((0, site::run(&ask)?));
     }
-    if (a.val("--public-page").is_some()
-        || a.on("--explore-site")
-        || a.on("--require-logo")
-        || a.on("--require-photo"))
-        && (a.on("--pr1") || !matches!(cmd, "create" | "redesign"))
-    {
-        return fail("STUDIO_REQUIRED");
-    }
-    if a.val("--final-seconds").is_some()
-        && !(a.on("--pr1") && matches!(cmd, "create" | "redesign"))
-    {
-        return fail(FINAL_SECONDS_REQUIRES_PR1);
-    }
-    if a.val("--url").is_some()
-        && matches!(
-            cmd,
-            "create" | "redesign" | "critique" | "verify" | "research"
-        )
-    {
-        return Ok((
-            3,
-            json!({"verdict":"OPEN","reason":"LIVE_ORIGIN_NOT_AUTHORIZED","detail":"La verifica integrata usa una copia statica locale isolata; non apre URL arbitrari."}),
-        ));
-    }
     let project_arg = a.val("--project");
     let parent = match project_arg {
         Some(p) => PathBuf::from(p),
@@ -290,15 +231,12 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         if project_arg.is_none()
             || !matches!(
                 cmd,
-                "redesign"
-                    | "verify"
+                "verify"
                     | "critique"
                     | "purge"
                     | "status"
                     | "report"
                     | "apply"
-                    | "pause"
-                    | "resume"
                     | "cancel"
                     | "restore"
                     | "recover"
@@ -345,16 +283,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
     }
     if matches!(
         cmd,
-        "purge"
-            | "status"
-            | "report"
-            | "apply"
-            | "pause"
-            | "resume"
-            | "cancel"
-            | "restore"
-            | "recover"
-            | "export"
+        "purge" | "status" | "report" | "apply" | "cancel" | "restore" | "recover" | "export"
     ) {
         let rid = a.key("--run")?;
         let mut s = p.store()?;
@@ -410,9 +339,6 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
                 {
                     return fail("JOURNAL_ALREADY_ACTIVE");
                 }
-                if a.val("--candidate").is_some_and(|c| c != "best") {
-                    return fail("ONLY_VERIFIED_BEST_CAN_BE_APPLIED");
-                }
                 drop(s);
                 let scoped = assets::allowed(&p, rid)?;
                 let v = p.store()?.apply(rid, "baseline", &scoped)?;
@@ -426,208 +352,32 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
                     .restore_snapshot(rid, a.key("--journal")?, &scoped)?;
                 return Ok((0, json!(v)));
             }
-            "pause" => {
-                drop(s);
-                let v = workflow::request_pause(&p, rid)?;
-                return Ok((if v["accepted"] == true { 0 } else { 3 }, v));
-            }
             "cancel" => {
                 drop(s);
                 let v = workflow::request_cancel(&p, rid)?;
                 return Ok((if v["state"] == "cancelled" { 130 } else { 3 }, v));
             }
-            "resume" => {
-                if run.config.get("studio_snapshot").is_some() {
-                    return fail("USE_STUDIO_RECHECK");
-                }
-                if run.state == RunState::Cancelled {
-                    return Ok((
-                        130,
-                        json!({"run_id":rid,"state":"cancelled","reason":"CANCELLED"}),
-                    ));
-                }
-                if run.state == RunState::Paused {
-                    drop(s);
-                    match workflow::resume_paused(&p, rid) {
-                        Ok(()) => {}
-                        Err(e) if e.to_string() == "INPUT_CHANGED" => {
-                            return Ok((
-                                3,
-                                json!({"run_id":rid,"state":"paused","verdict":"OPEN","reason":"INPUT_CHANGED","detail":"Il progetto è cambiato dal checkpoint. Il lavoro salvato rimane intatto."}),
-                            ));
-                        }
-                        Err(e) if e.to_string() == "PAUSE_CHECKPOINT_UNAVAILABLE" => {
-                            return Ok((
-                                3,
-                                json!({"run_id":rid,"state":"paused","verdict":"OPEN","reason":"PAUSE_CHECKPOINT_UNAVAILABLE","detail":"Questa pausa non ha un checkpoint riprendibile. Le prove e il budget originali non sono cambiati."}),
-                            ));
-                        }
-                        Err(e) => return Err(e),
-                    }
-                    let state = p.store()?.run(rid)?;
-                    let v = state.verdict.unwrap_or(Verdict::Open);
-                    return Ok((
-                        if state.state == RunState::Cancelled {
-                            130
-                        } else {
-                            v.exit_code()
-                        },
-                        json!({"run_id":rid,"verdict":v,"state":state.state,"resumed":"same_run_checkpoint"}),
-                    ));
-                }
-
-                if let Ok(f) = get(&dir.join("input-fingerprint.json")) {
-                    if digest(&s.artifact(rid, "baseline")?) != text(&f, "snapshot_sha256")? {
-                        return fail("INPUT_FINGERPRINT_CORRUPT");
-                    }
-                    let snap = s.snapshot(rid, "baseline")?;
-                    for (key, h) in snap.files {
-                        let actual = s.read_source_file(&key)?.as_deref().map(digest);
-                        if actual != h {
-                            return fail("INPUT_CHANGED: progetto modificato dopo il checkpoint");
-                        }
-                    }
-                }
-                if run.state == RunState::Running {
-                    let guard = fs::OpenOptions::new()
-                        .create(true)
-                        .truncate(false)
-                        .read(true)
-                        .write(true)
-                        .open(dir.join("job.lock"))?;
-                    guard.try_lock().map_err(|_| "JOB_ALREADY_RUNNING")?;
-                    s.set_state(
-                        rid,
-                        RunState::Completed,
-                        Some(Verdict::Open),
-                        "Processo non attivo; riprendi con ricevute e budget conservati",
-                    )?;
-                }
-                let child = s.resume(rid, &run.input_hash)?;
-                drop(s);
-                let cr = p.store()?.run(&child)?;
-                if cr.state == RunState::Running {
-                    workflow::execute(&p, &child)?;
-                }
-                let state = p.store()?.run(&child)?;
-                let v = state.verdict.unwrap_or(Verdict::Open);
-                return Ok((
-                    if state.state == RunState::Cancelled {
-                        130
-                    } else {
-                        v.exit_code()
-                    },
-                    json!({"run_id":child,"verdict":v,"state":state.state}),
-                ));
-            }
             _ => unreachable!(),
         }
     }
-    let mode: Mode = cmd.parse().map_err(|_| "UNKNOWN_COMMAND")?;
-    if a.on("--apply") && a.on("--review-only") {
-        return fail("INCOMPATIBLE_APPLY_FLAGS");
-    }
+    let mode = match cmd {
+        "verify" => Mode::Verify,
+        "critique" => Mode::Critique,
+        "create" | "redesign" | "research" => return fail("USE_SITE: usa design-harness site"),
+        _ => return fail("UNKNOWN_COMMAND"),
+    };
     let brief = match (a.val("--brief"), a.val("--text")) {
         (Some(f), None) => String::from_utf8(bounded(Path::new(f), 16000)?)?,
         (None, Some(t)) => t.to_owned(),
-        (None, None) if matches!(mode, Mode::Verify | Mode::Critique) => {
-            "Valuta il percorso del progetto senza modificare i file.".into()
-        }
+        (None, None) => "Valuta il percorso del progetto senza modificare i file.".into(),
         _ => return fail("PROVIDE_ONE_BRIEF_OR_TEXT"),
     };
     let mut config = json!({});
-    if a.on("--explore-site") {
-        if a.val("--public-page").is_none() {
-            return fail("PUBLIC_PAGE_REQUIRED");
-        }
-        config["explore_site"] = json!(true);
-    }
-    if let Some(page) = a.val("--public-page") {
-        if !a.on("--online-research") {
-            return fail("RESEARCH_CONFIRM_REQUIRED");
-        }
-        config["public_page"] = json!(page);
-    }
-    let required: Vec<_> = ["logo", "photo"]
-        .into_iter()
-        .filter(|kind| a.on(&format!("--require-{kind}")))
-        .collect();
-    if !required.is_empty() {
-        config["required_materials"] = json!(required);
-    }
     if let Some(binding) = &binding {
         config["scope_binding"] = serde_json::to_value(binding)?;
     }
-    for (k, opt) in [
-        ("profile", "--profile"),
-        ("model", "--model"),
-        ("provider", "--provider"),
-        ("scope", "--scope"),
-    ] {
-        if let Some(v) = a.val(opt) {
-            if k == "provider" && v == "auto" {
-                continue;
-            }
-            config[k] = json!(v)
-        }
-    }
-    if let Some(v) = a.val("--provider-timeout-ms") {
-        let ms: u64 = v.parse()?;
-        if !(1000..=600000).contains(&ms) {
-            return fail("PROVIDER_TIMEOUT_OUT_OF_RANGE");
-        }
-        config["provider_timeout_ms"] = json!(ms);
-    }
-    if a.on("--allow-remote") {
-        config["allow_remote"] = json!(true)
-    }
-    if a.on("--no-network") {
-        config["no_network"] = json!(true)
-    }
-    if a.on("--offline") {
-        config["offline"] = json!(true)
-    }
-    if a.on("--online-research") {
-        if a.on("--offline") || a.on("--no-network") {
-            return fail("ONLINE_CONFLICTS_WITH_OFFLINE");
-        }
-        config["online_research"] = json!(true);
-        config["offline"] = json!(false)
-    }
-    if a.on("--require-professional-reference") {
-        config["require_professional_reference"] = json!(true)
-    }
-    for (k, opt) in [
-        ("calls", "--max-calls"),
-        ("minutes", "--max-minutes"),
-        ("final_seconds", "--final-seconds"),
-        ("tokens", "--max-tokens"),
-        ("turns", "--max-turns"),
-        ("cost_micros", "--max-cost-micros"),
-    ] {
-        if let Some(n) = a.val(opt) {
-            let n: u64 = n.parse()?;
-            config["limits"][k] = json!(n)
-        }
-    }
-    if let Some(file) = a.val("--reference-manifest") {
-        let path = Path::new(file).canonicalize()?;
-        let mut v = get(&path)?;
-        let file = text(&v, "file")?;
-        if Path::new(file).components().count() != 1
-            || !file.ends_with(".png")
-            || file.contains(['/', '\\'])
-        {
-            return fail("REFERENCE_FILENAME_REQUIRED");
-        }
-        let full = path.parent().ok_or("REFERENCE_PARENT")?.join(file);
-        let b = bounded(&full, 4 * 1024 * 1024)?;
-        v["path"] = json!(full);
-        v["sha256"] = json!(digest(&b));
-        config["reference"] = v;
-    }
-    if a.on("--allow-reference-upload") {
-        config["allow_reference_upload"] = json!(true)
+    if let Some(v) = a.val("--scope") {
+        config["scope"] = json!(v);
     }
     if let Some(file) = a.val("--assets-manifest") {
         config["assets_manifest"] = get(Path::new(file))?;
@@ -657,23 +407,11 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
         p.store()?
             .add_session(&brief.chars().take(80).collect::<String>())?
     };
-    if matches!(mode, Mode::Create | Mode::Redesign) && !a.on("--pr1") {
-        return Ok((3, studio::open(&p, &sid, &brief, mode, &config)?));
-    }
-    let v = app::start(&p, &sid, &brief, mode, false, Some(&config))?;
+    let v = app::start(&p, &sid, &brief, mode, &config)?;
     if v["state"] == "cancelled" {
         return Ok((130, v));
     }
     let ver = v["verdict"].as_str().unwrap_or("OPEN").parse::<Verdict>()?;
-    if a.on("--apply") && ver == Verdict::Pass {
-        if !matches!(mode, Mode::Create | Mode::Redesign) {
-            return fail("MODE_CANNOT_APPLY");
-        }
-        let rid = text(&v, "run_id")?;
-        let scoped = assets::allowed(&p, rid)?;
-        let x = p.store()?.apply(rid, "baseline", &scoped)?;
-        return Ok((0, json!({"result":v,"applied":x})));
-    }
     Ok((ver.exit_code(), v))
 }
 pub fn run_cli(argv: Vec<OsString>) -> i32 {
@@ -703,9 +441,6 @@ pub fn run_cli(argv: Vec<OsString>) -> i32 {
                 println!("{}", json!({"ok":false,"verdict":"ERROR","error":code}));
             } else {
                 eprintln!("Errore: {code}");
-                if code == FINAL_SECONDS_REQUIRES_PR1 {
-                    eprintln!("{STUDIO_BUDGET_HELP}");
-                }
             }
             2
         }

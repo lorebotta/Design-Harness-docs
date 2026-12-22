@@ -1,2 +1,0 @@
-root ::= "{\"evidence\":" line ",\"effect\":" line ",\"verdict\":\"" ("variant" | "distinct") "\",\"next_question\":" line "}"
-line ::= "\"" [^"\\\x00-\x1f]{1,260} "\""

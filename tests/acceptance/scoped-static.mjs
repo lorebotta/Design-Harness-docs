@@ -48,29 +48,23 @@ try{
   {action:'expectURL',value:detail},
   {action:'expectText',role:'heading',name:'Scheda tornio',value:'Scheda tornio'}
  ]}));
- const pass=run(command('verify','--flow',flow,'--no-network'),0);assert.equal(pass.verdict,'PASS');
+ const pass=run(command('verify','--flow',flow),0);assert.equal(pass.verdict,'PASS');
  const info=run(command('status','--run',pass.run_id),0);assert.equal(info.calls,0);assert.equal(info.verdict,'PASS');
  const report=run(command('report','--run',pass.run_id,'--redact'),0);assert.equal(report.verdict,'PASS');assert.equal(report.redacted,true);
  assert.match(run(['report','--project',catalog,'--run',pass.run_id],2).error,/STATIC_SCOPE_SELECTION_MISMATCH/);
  assert.equal(run(['apply','--project',project,'--run',pass.run_id],2).verdict,'ERROR');
  assert.match(run(command('apply','--run',pass.run_id),2).error,/APPLY_REQUIRES_PASS/);
 
- // A valid redesign enters the scoped pipeline but model access was not authorized.
- const offline=run(command('redesign','--pr1','--text','Mantieni il catalogo locale e rendi la scheda più facile da trovare.','--no-network'),3);
- assert.equal(run(command('status','--run',offline.run_id),0).calls,0);
- assert.match(JSON.stringify(offline),/MODEL_REQUIRED|NETWORK_ISOLATION_UNVERIFIED/);
-
  // Even a same-named file *inside* the subtree must not stand in for the outside URI.
  await fs.writeFile(path.join(catalog,'index.html'),entry.replace(detail,'/index.html'));
- const denied=run(command('redesign','--pr1','--text','Non raggiungere le pagine fuori ambito.','--no-network'),3);
+ const denied=run(command('verify','--flow',flow),3);
  assert.match(JSON.stringify(denied),/STATIC_SCOPE_OPEN/);
- assert.equal(run(command('status','--run',denied.run_id),0).calls,0);
  await fs.writeFile(path.join(catalog,'index.html'),entry);
 
  // Authored plan mistakes are never silently re-rooted.
  const mismatch=path.join(tmp,'wrong route.json');
  await fs.writeFile(mismatch,JSON.stringify({route:'/',steps:[{action:'expectURL',value:'/'}]}));
- const wrong=run(command('verify','--flow',mismatch,'--no-network'),3);
+ const wrong=run(command('verify','--flow',mismatch),3);
  assert.match(JSON.stringify(wrong),/STATIC_SCOPE_OPEN/);
 
  // A browser-time navigation is denied even when it is not discovered by the static reader.
@@ -81,26 +75,26 @@ try{
   {action:'expectText',role:'heading',name:'Origine sentinella indipendente',value:'Origine sentinella indipendente'}
  ]}));
  await fs.writeFile(path.join(catalog,'index.html'),wrap(heading+"<button type=\"button\" onclick=\"location.assign('/index.html')\">Apri fuori</button>"));
- const dynamic=run(command('verify','--flow',dynamicFlow,'--no-network'),3);
+ const dynamic=run(command('verify','--flow',dynamicFlow),3);
  assert.match(JSON.stringify(dynamic),/STATIC_SCOPE_OPEN/);
  assert.equal(run(command('status','--run',dynamic.run_id),0).calls,0);
  await fs.writeFile(path.join(catalog,'index.html'),entry);
 
  for(const name of ['/catalogo/../altro','//catalogo','/catalogo%2f..','/catalogo/','/.git','/credentials']){
-  assert.match(run(['redesign','--project',project,'--scope',name,'--text','controllo'],2).error,/INVALID_STATIC_SCOPE_PATH/);
+  assert.match(run(['verify','--project',project,'--scope',name,'--flow',flow],2).error,/INVALID_STATIC_SCOPE_PATH/);
  }
  const empty=path.join(project,'vuoto');await fs.mkdir(empty);
- assert.match(run(['redesign','--pr1','--project',project,'--scope','/vuoto','--text','controllo'],3).detail,/index.html/);
+ assert.match(run(['verify','--project',project,'--scope','/vuoto','--flow',flow],3).detail,/index.html/);
  if(process.platform!=='win32'){
   await fs.symlink(path.join(project,'altro'),path.join(project,'collegamento'));
-  assert.match(run(['redesign','--project',project,'--scope','/collegamento','--text','non leggere alias'],2).error,/STATIC_SCOPE_UNSAFE_DIRECTORY/);
+  assert.match(run(['verify','--project',project,'--scope','/collegamento','--flow',flow],2).error,/STATIC_SCOPE_UNSAFE_DIRECTORY/);
   const externalAsset=path.join(catalog,'fuori.css');await fs.link(path.join(project,'stile.css'),externalAsset);
   await fs.writeFile(path.join(catalog,'index.html'),entry.replace('/catalogo/stile.css','fuori.css'));
-  const crossLink=run(command('verify','--flow',flow,'--no-network'),3);
+  const crossLink=run(command('verify','--flow',flow),3);
   assert.match(JSON.stringify(crossLink),/STATIC_SCOPE_HARDLINK_UNSUPPORTED/);
   await fs.writeFile(path.join(catalog,'index.html'),entry);
   await fs.unlink(externalAsset);
  }
  for(const [file,original] of Object.entries(files))assert.equal(await fs.readFile(path.join(project,file),'utf8'),original,file);
- console.log(JSON.stringify({scopedVerification:info.verdict,scope:'/catalogo',verifiedOriginalRoute:entryRoute,verifiedDestination:detail,separateSiblingUnchanged:true,sourceBytesUnchanged:true,allowedScriptExecutedOnlyInBrowser:true,relativeAndAbsoluteAssetsObservedInRealChromium:true,providerCalls:info.calls,wrongRouteAndExternalRootReference:'OPEN',browserTimeScopeEscape:'OPEN',traversalAndSymlinkRejected:true,aliasCannotReadScopedRunWithoutFlag:true,redesignWithoutProvider:offline.verdict},null,2));
+ console.log(JSON.stringify({scopedVerification:info.verdict,scope:'/catalogo',verifiedOriginalRoute:entryRoute,verifiedDestination:detail,separateSiblingUnchanged:true,sourceBytesUnchanged:true,allowedScriptExecutedOnlyInBrowser:true,relativeAndAbsoluteAssetsObservedInRealChromium:true,providerCalls:info.calls,wrongRouteAndExternalRootReference:'OPEN',browserTimeScopeEscape:'OPEN',traversalAndSymlinkRejected:true,aliasCannotReadScopedRunWithoutFlag:true},null,2));
 }finally{await fs.rm(tmp,{recursive:true,force:true});}
