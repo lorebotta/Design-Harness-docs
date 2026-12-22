@@ -109,6 +109,37 @@ impl Work {
     }
 }
 
+/// The proposal behind a number; none means `best`. A different one already
+/// chosen is never built in its place.
+fn wanted<'a>(doc: &'a Value, choice: &str) -> R<Option<&'a Value>> {
+    if choice == "best" {
+        return Ok(None);
+    }
+    let id = choice
+        .parse::<usize>()
+        .ok()
+        .and_then(|n| n.checked_sub(1))
+        .and_then(|n| doc["boards"].get(n))
+        .map(|b| &b["id"])
+        .ok_or("UNKNOWN_PROPOSAL")?;
+    if !doc["chosen"].is_null() && doc["chosen"] != *id {
+        return fail(
+            "ANOTHER_PROPOSAL_CHOSEN: hai già scelto un'altra proposta; per cambiare strada usa --reject",
+        );
+    }
+    Ok(Some(id))
+}
+
+/// The client and model of the last request, unless the person names others.
+fn client<'a>(ask: &Ask<'a>, last: &'a Value) -> R<(&'a str, Option<&'a str>)> {
+    let earlier = last["provider"].as_str();
+    let provider = ask.provider.or(earlier).ok_or("PROVIDER_REQUIRED")?;
+    let same = last["asked_model"]
+        .as_str()
+        .filter(|_| earlier == Some(provider));
+    Ok((provider, ask.model.or(same)))
+}
+
 fn address(text: &str) -> String {
     if text.contains("://") {
         text.to_owned()
@@ -182,10 +213,10 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
         .into_iter()
         .flatten()
         .flat_map(|e| e["receipts"].as_array().into_iter().flatten())
-        .filter_map(|r| r["provider"].as_str())
-        .next_back();
-    let provider = ask.provider.or(earlier).ok_or("PROVIDER_REQUIRED")?;
-    let order = json!({"provider":provider,"model":ask.model,"confirm":true});
+        .next_back()
+        .unwrap_or(&Value::Null);
+    let (provider, model) = client(ask, earlier)?;
+    let order = json!({"provider":provider,"model":model,"confirm":true});
     let with = |key: &str, value: Value| {
         let mut v = order.clone();
         v[key] = value;
@@ -201,18 +232,12 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
         return work.tell(&doc, None);
     }
     if let Some(choice) = ask.choose {
+        let board = wanted(&doc, choice)?;
         if doc["chosen"].is_null() {
-            if choice == "best" {
-                work.go("delegate", order.clone())?;
-            } else {
-                let board = choice
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|n| n.checked_sub(1))
-                    .and_then(|n| doc["boards"].get(n))
-                    .ok_or("UNKNOWN_PROPOSAL")?;
-                work.go("choose", json!({"id":board["id"]}))?;
-            }
+            match board {
+                Some(id) => work.go("choose", json!({"id":id}))?,
+                None => work.go("delegate", order.clone())?,
+            };
         }
         // A site already built only needs its folder.
         if doc["active_version"].is_null() {
@@ -259,6 +284,22 @@ mod tests {
             error(ask(None, None, Some("ab"), None, false)),
             "UNKNOWN_WORK"
         );
+        let doc = json!({"boards":[{"id":"a"},{"id":"b"}],"chosen":"a"});
+        assert_eq!(wanted(&doc, "1").unwrap(), Some(&json!("a")));
+        assert_eq!(wanted(&doc, "best").unwrap(), None);
+        assert!(
+            wanted(&doc, "2")
+                .unwrap_err()
+                .to_string()
+                .starts_with("ANOTHER_PROPOSAL_CHOSEN")
+        );
+        assert!(wanted(&doc, "3").is_err());
+        let last = json!({"provider":"ollama","asked_model":"llava"});
+        let mut later = ask(None, None, Some("a:b"), Some("1"), true);
+        later.provider = None;
+        assert_eq!(client(&later, &last).unwrap(), ("ollama", Some("llava")));
+        later.provider = Some("codex");
+        assert_eq!(client(&later, &last).unwrap(), ("codex", None));
         assert_eq!(address("esempio.it"), "https://esempio.it");
         assert_eq!(address("http://esempio.it"), "http://esempio.it");
     }

@@ -25,3 +25,4 @@ L'harness impiega 11-12 minuti: circa sei per tre proposte, cinque o sei per cos
 - **Sushi.** Una correzione valida è stata scartata per un elenco di prove incompleto. Ora viene tenuta. La foto di partenza è piccola e si vede.
 - **Finestra.** Nella prova della fonderia ha smesso di seguire un lavoro che proseguiva. Il sito è arrivato in fondo; il difetto è corretto e coperto da una prova automatica.
 - **Caratteri.** La raccolta ha dodici famiglie: due siti su cinque usano la stessa coppia. Con l'uso rischia di diventare uno stile riconoscibile.
+- **Pagine interne.** Scrivendo l'indirizzo senza `www`, l'harness leggeva solo la prima pagina dei siti che stanno su `www`. Trovato nella revisione finale e corretto. Le cinque prove usavano già l'indirizzo giusto e non ne hanno risentito.

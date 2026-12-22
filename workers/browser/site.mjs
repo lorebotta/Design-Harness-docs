@@ -83,10 +83,11 @@ async function visit(browser, url, viewport, seen) {
 
 // Decline optional tracking the way a careful visitor would; then uncover the
 // page if the notice is still in front. Reveal content that waits for scrolling.
-async function settle(page) {
+export async function settle(page) {
   await page.waitForTimeout(900);
   const no=/^(rifiuta(?: tutt[oi]| e chiudi| i cookie)?|continua senza accettare|solo (?:i )?(?:necessari|tecnici)|(?:accetta )?solo (?:i )?cookie necessari|reject(?: all)?(?: cookies)?|decline(?: all)?|deny(?: all)?|refuse(?: all)?|only necessary|necessary only|use necessary cookies only|×|✕|x)$/i;
-  const button=page.locator('button,[role=button],a').filter({hasText:no}).first();
+  // Only controls that stay on the page: a footer link called "X" is a social profile.
+  const button=page.locator('button,[role=button]:not([href]),a:not([href]),a[href^="#"],a[href^="javascript:"]').filter({hasText:no}).first();
   if(await button.isVisible().catch(()=>false))await button.click({timeout:1500}).catch(()=>{});
   await page.evaluate(async()=>{
     const pause=t=>new Promise(r=>setTimeout(r,t));
@@ -194,10 +195,15 @@ async function convert(browser, items) {
 }
 
 async function site({url,out},browser) {
-  const root=publicPage(url),allowed=await robots(root);
+  let root=publicPage(url),allowed=await robots(root);
   if(!allowed(root))throw fault('RESEARCH_ROBOTS');
   const seen=new Map(),pages=[];
   const home=await visit(browser,root.href,DESKTOP,seen);
+  // esempio.it often lives at www.esempio.it: go on from the address that opened.
+  const opened=new URL(home.url()),landed=publicPage(opened.origin+opened.pathname);
+  if(landed.origin!==root.origin)allowed=await robots(landed);
+  if(!allowed(landed))throw fault('RESEARCH_ROBOTS');
+  root=landed;
   const facts=await home.evaluate(observe);
   const desktop=await shoot(home,'desktop',out);
   // A mark is often inline SVG: keep its real pixels, never redraw it.

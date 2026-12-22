@@ -150,6 +150,26 @@ fn links_lead_somewhere_real_and_our_fonts_stay_out_of_the_prompt() {
     assert_eq!(finish::undress(&dress(&raw).0), raw);
 }
 
+#[test]
+fn what_the_person_asks_for_is_never_an_invention() {
+    let mut doc: Studio = serde_json::from_value(json!({"project_id":"p","session_id":"s","revision":1,"round":1,
+        "brief":"Rifammi il sito.","mode":"redesign","state":"research","studies":[],"boards":[],"chosen":null,
+        "active_version":null,"options":{}}))
+    .unwrap();
+    let html = "<p>La lezione costa 35 €</p><a href=\"https://prenota.it/tavolo\">Prenota</a>";
+    let bad = |doc: &Studio| {
+        let known = evidence(doc, &json!({"links":[]}));
+        (
+            unknown_numbers(html, &known).len(),
+            finish::dead_links(html, &known).len(),
+        )
+    };
+    assert_eq!(bad(&doc), (1, 1));
+    doc.atelier.get_or_insert_default().asked =
+        vec!["Scrivi 35 € e collega (prenota.it/tavolo).".into()];
+    assert_eq!(bad(&doc), (0, 0));
+}
+
 fn verdict(letters: &[&str], choice: &str) -> Value {
     let views: Vec<_> = letters
         .iter()
@@ -259,6 +279,11 @@ fn from_an_address_to_a_judged_gallery() {
                         .to_owned();
                     if q.prompt.starts_with("Sei il direttore") {
                         assert_eq!(count, 3);
+                        // The second series is drawn knowing what the person now wants.
+                        assert_eq!(
+                            q.prompt.contains("Troppo freddo"),
+                            q.prompt.contains("\"wish\":\"Serie nuova con più colore\"")
+                        );
                         seen.lock().unwrap().push("direction");
                         json!({"reading":"Il pane","why":"Diverse","chosen":[0,1,4],"ideas":ideas})
                     } else if q.prompt.contains("Realizza l'apertura di un sito") {
@@ -373,6 +398,7 @@ fn from_an_address_to_a_judged_gallery() {
         assert_eq!(rejected(&doc)[0]["reason"], "Troppo freddo");
         let mut again = order(doc.revision, true);
         again.page = None;
+        again.note = Some("Serie nuova con più colore".into());
         start(&p, s, doc, again, &tools).unwrap()
     };
     assert_eq!(next["boards"].as_array().unwrap().len(), 2);

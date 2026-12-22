@@ -3,7 +3,8 @@ import {createServer} from 'node:net';
 import http from 'node:http';
 import {test} from 'node:test';
 import {connect} from 'node:net';
-import {gateway} from '../site.mjs';
+import {chromium} from 'playwright';
+import {gateway,settle} from '../site.mjs';
 
 const tunnel=(proxy,target)=>new Promise((ok,no)=>{
   const u=new URL(proxy);
@@ -37,4 +38,13 @@ test('plain requests never leave the gateway',async t=>{
   const gate=await gateway(()=>assert.fail('no lookup'));t.after(()=>gate.close());
   const status=await new Promise(r=>http.get(gate.url+'/http://example.com/',x=>{x.resume();r(x.statusCode);}));
   assert.equal(status,403);
+});
+
+test('a social link called X is never taken for a close button',async t=>{
+  const browser=await chromium.launch({executablePath:process.env.DESIGN_HARNESS_CHROMIUM||undefined});
+  t.after(()=>browser.close());
+  const page=await browser.newPage();
+  await page.setContent('<a href="https://x.com/forno" onclick="window.left=1;return false">X</a><button onclick="window.closed_=1">Rifiuta tutti</button>');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[!!window.left,!!window.closed_]),[false,true]);
 });

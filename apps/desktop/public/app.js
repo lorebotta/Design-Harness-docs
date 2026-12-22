@@ -75,7 +75,11 @@ function shot(owner,id,names,label,cls){
 const desk=(o,id,label)=>shot(o,id,['page','desktop'],label,'desk');
 const phone=(o,id,label)=>shot(o,id,['mobile_page','mobile'],label,'phone');
 const paragraph=(title,text)=>text&&h('div',{},h('h3',{},title),h('p',{},text));
-const alarm=()=>trouble&&h('p',{className:'alarm',role:'alert'},trouble);
+/** What went wrong now or, once the page is opened again, in the last work. */
+const alarm=()=>{
+  const reason=!fresh&&doc?.explorations?.at(-1)?.reason,text=trouble||(reason?explain(reason):'');
+  return text&&h('p',{className:'alarm',role:'alert'},text);
+};
 
 /** The clients on this computer, and what sending means for each. */
 function chooser(){
@@ -143,10 +147,9 @@ function ask(){
     h('label',{className:'consent'},consent,promise),
     h('div',{className:'go'},go,h('p',{},`Al massimo ${CAPS.propose} richieste alla tua AI, di solito circa 120.000 token e sei minuti. Il consumo vero lo vedi alla fine.`)));
   url.addEventListener('input',()=>url.setCustomValidity(''));
-  const failed=again&&doc.explorations.at(-1)?.reason;
   return h('div',{className:'ask'},
     h('h1',{tabIndex:-1},again?'Proviamo un’altra strada':'Che sito rifacciamo?'),
-    alarm()??(failed&&h('p',{className:'alarm'},explain(failed))),
+    alarm(),
     !again&&h('p',{className:'lead'},'Guardo il sito com’è, disegno tre strade diverse e le confronto con l’originale. Scegli tu, poi costruisco la pagina.'),
     form,again&&refused());
 }
@@ -204,10 +207,9 @@ function reject(){
 function chosen(){
   const b=board(doc.chosen),decision=doc.atelier?.decision,real=!!b.layouts?.page;
   const go=real&&h('button',{type:'button',className:'primary',onclick:()=>act(go,()=>start({action:'realize',...sameClient()}))},'Realizza il sito');
-  const failed=doc.explorations.at(-1)?.reason;
   return h('div',{className:'chosen'},
     h('div',{className:'about'},h('div',{},h('h1',{tabIndex:-1},b.title),
-      alarm()??(failed&&h('p',{className:'alarm'},explain(failed))),
+      alarm(),
       h('p',{className:'lead'},decision?decision.reason:'Hai scelto questa proposta.'),
       real?h('p',{},'Ora la porto fino in fondo: tutte le sezioni, i menu, il telefono. La provo a sei larghezze, la riguardo e se serve la correggo una volta. ',cost(CAPS.realize))
         :h('p',{},'È un disegno di una versione precedente: si può guardare, ma per costruire il sito serve una nuova serie.'),
@@ -230,10 +232,10 @@ function site(){
   call('preview.open',{...here(),run_id:run}).then(v=>place.replaceChildren(...preview(v.url)),e=>place.replaceChildren(h('p',{className:'alarm'},explain(e))));
   const out=h('p',{role:'status'}),save=h('button',{type:'button',className:'primary',onclick:()=>act(save,async()=>{const v=await studio({action:'deliver',revision:doc.revision,confirm:true});out.replaceChildren('Fatto. Lo trovi in ',h('code',{},v.path));})},'Esporta in una cartella');
   const text=h('textarea',{rows:3,required:true,maxLength:4000}),change=h('button',{},'Applica la modifica');
-  const failed=doc.explorations.at(-1)?.reason,technical=doc.versions.find(v=>v.run_id===run)?.technical;
+  const technical=doc.versions.find(v=>v.run_id===run)?.technical;
   return h('div',{className:'site'},
     h('div',{className:'about'},
-      h('div',{},h('h1',{tabIndex:-1},'Il tuo sito è pronto'),alarm()??(failed&&h('p',{className:'alarm'},explain(failed))),
+      h('div',{},h('h1',{tabIndex:-1},'Il tuo sito è pronto'),alarm(),
         h('p',{className:'lead'},`Costruito da «${b?.title??'proposta scelta'}». `,mine?reviews[mine.review]:''),
         h('div',{className:'go'},save),h('p',{className:'quiet'},'Nella cartella trovi il sito, le ragioni del design, colori e caratteri, e il rapporto dei controlli.'),out),
       h('div',{},h('h2',{},'Controlli'),mine

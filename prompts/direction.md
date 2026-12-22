@@ -21,4 +21,4 @@ Immagini ricevute, nell'ordine indicato da images: il sito attuale su computer e
 
 **Infine scegline tre** in chosen, per indice da 0. Devono distinguersi per ossatura, voce tipografica, colore dominante e ruolo delle foto: tre colori dominanti diversi, non tutti presi dal marchio, e caratteri di titolo di tre famiglie diverse, di cui al massimo una lineare neutra. Prova: tolti marchio e testi, tre persone diverse le descriverebbero in tre modi diversi. Almeno una deve essere coraggiosa e almeno una deve piacere subito a chi usa oggi il sito. In why spiega la terna in parole semplici.
 
-Se rejected contiene proposte già respinte, considera sbagliata anche la premessa che avevano in comune. Rispetta preferences. Scrivi nella lingua del sito.
+Se rejected contiene proposte già respinte, considera sbagliata anche la premessa che avevano in comune. Se c'è wish, è ciò che la persona chiede adesso per la nuova serie: vale più del brief. Rispetta preferences. Scrivi nella lingua del sito.

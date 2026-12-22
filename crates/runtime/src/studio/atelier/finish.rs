@@ -247,7 +247,7 @@ impl Job<'_> {
             .map(|a| a.improve.clone());
         let notes: Vec<_> = board.notes.iter().map(|n| json!(n)).collect();
         let room = Room {
-            evidence: format!("{} {facts}", doc.brief),
+            evidence: evidence(&doc, facts),
             data: json!({"brief":doc.brief,"site":facts,"files":files,"fonts":known}),
             home: site.map(|v| v.url.clone()),
             idea,

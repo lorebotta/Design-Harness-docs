@@ -46,6 +46,9 @@ pub(super) struct State {
     #[serde(skip_serializing_if = "Option::is_none")]
     site: Option<Site>,
     reading: String,
+    /// Everything the person asked after the brief, in their own words.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    asked: Vec<String>,
     references: Vec<Reference>,
     #[serde(skip_serializing_if = "Option::is_none")]
     advice: Option<Advice>,
@@ -421,6 +424,25 @@ fn honest(html: &str, idea: &Idea, facts: &str) -> R<()> {
     require(unknown_numbers(html, facts).is_empty(), "INVENTED_FACT")
 }
 
+/// What a page may state: the site's facts and whatever the person wrote. Their
+/// words are quoted one by one, like the site's addresses, so a link they ask
+/// for is known too.
+fn evidence(doc: &Studio, facts: &Value) -> String {
+    let asked = doc.atelier.iter().flat_map(|a| &a.asked);
+    let mut all = facts.to_string();
+    for word in std::iter::once(&doc.brief)
+        .chain(asked)
+        .flat_map(|text| text.split_whitespace())
+    {
+        let word = word.trim_matches(|c: char| ".,;:!?()«»\"'".contains(c));
+        all.push_str(&format!(" {}", json!(word)));
+        if word.contains('.') && !word.contains("://") {
+            all.push_str(&format!(" {}", json!(format!("https://{word}"))));
+        }
+    }
+    all
+}
+
 fn unknown_numbers(html: &str, facts: &str) -> Vec<String> {
     // Phone numbers are often regrouped; compare against the digits alone too.
     let known = numbers(facts);
@@ -680,9 +702,11 @@ impl Job<'_> {
             let run = explore::last(doc, self.id)?;
             let mut from = 0;
             for (i, q) in requests.iter().enumerate() {
-                let at = run.reserve(json!({"role":role,"provider":q.provider,"model":q.model,
+                let at = run.reserve(
+                    json!({"role":role,"provider":q.provider,"model":q.model,"asked_model":q.model,
                     "effort":q.effort,"prompt_sha256":digest(q.prompt.as_bytes()),
-                    "images":q.images.len(),"status":"reserved"}));
+                    "images":q.images.len(),"status":"reserved"}),
+                );
                 if i == 0 {
                     from = at;
                 }
@@ -875,7 +899,7 @@ impl Job<'_> {
             .iter()
             .map(|f| json!({"family":f.family,"voice":f.note,"css":f.faces.iter().map(|x|&x.css).collect::<Vec<_>>()}))
             .collect();
-        let mut data = json!({"brief":doc.brief,"images":images,"site":facts,"files":files,"fonts":families,
+        let mut data = json!({"brief":doc.brief,"wish":self.order.note,"images":images,"site":facts,"files":files,"fonts":families,
             "references":notes,"preferences":preferences(&self.p.store()?)?,"rejected":rejected(&doc)});
         let answer = self.send_one(
             "director",
@@ -934,7 +958,7 @@ impl Job<'_> {
             .collect::<R<Vec<_>>>()?;
         let pages = self.send("author", &requests)?;
         self.step("checks")?;
-        let evidence = format!("{} {facts}", doc.brief);
+        let evidence = evidence(&doc, facts);
         let mut kept: Vec<(String, Vec<Value>)> = vec![];
         let mut failure = String::new();
         for (i, (idea, page)) in ideas.iter().zip(pages).enumerate() {
@@ -1278,7 +1302,10 @@ pub(super) fn propose(p: &Project, s: Store, doc: Studio, order: Order) -> R<Val
 fn start(p: &Project, s: Store, doc: Studio, order: Order, tools: &Tools) -> R<Value> {
     doc.exploring(order.revision)?;
     require(doc.boards.is_empty(), "OPEN_PROPOSALS")?;
-    require(order.note.is_none(), "INVALID_REQUEST")?;
+    require(
+        order.note.as_ref().is_none_or(|n| line(n)),
+        "INVALID_REQUEST",
+    )?;
     require(
         order
             .page
@@ -1311,6 +1338,9 @@ fn session(
 ) -> R<Value> {
     require(order.confirm, "CONFIRM_REQUIRED")?;
     online(p, &doc)?;
+    if let Some(note) = &order.note {
+        doc.atelier.get_or_insert_default().asked.push(note.clone());
+    }
     let started = Instant::now();
     let (_owner, id, cancel) = explore::begin(p, &mut s, &mut doc, calls, seconds)?;
     let sid = doc.session_id.clone();

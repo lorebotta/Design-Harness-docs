@@ -29,6 +29,10 @@ test('a work that has started is followed even when the project is busy',async()
     await page.getByRole('heading',{name:'Sto costruendo il sito'}).waitFor({timeout:5000});
     finish();
     await page.getByRole('heading',{name:'Il tuo sito è pronto'}).waitFor({timeout:15000});
+    // A work that ends badly says why, also after the page is opened again.
+    doc.active_version=null;doc.versions=[];doc.revision=2;doc.explorations=[{id:'e1',status:'open',reason:'QUOTA_EXHAUSTED',receipts:[]}];
+    await page.reload();
+    await page.getByText('Hai raggiunto il limite di utilizzo').waitFor({timeout:5000});
     assert.deepEqual(errors,[]);
   }finally{await browser.close();await bridge.close();}
 });
