@@ -268,8 +268,10 @@ impl Job<'_> {
         let mut groups = vec![self.portrait(&s, "opening.jpg", "chosen", &board.frames, 2600)?];
         let mut images = vec!["opening.jpg".to_owned()];
         if let Some(site) = site {
-            groups.push(self.portrait(&s, "original.jpg", "now", &site.frames, 3400)?);
-            images.push("original.jpg".into());
+            for (name, sheet) in self.original(&s, site)? {
+                groups.push(sheet);
+                images.push(name);
+            }
         }
         let (sheet, files) = self.materials(&s, &study.sources)?;
         if let Some(sheet) = sheet {
@@ -413,22 +415,9 @@ impl Job<'_> {
             Ok((file, Store::check_studio_png(bytes)?.1))
         };
         let (wide, phone) = (put("page", "desktop")?, put("mobile_page", "mobile")?);
-        // Two halves keep a long page legible.
-        const DEPTH: u32 = 3400;
-        let parts = if wide.1 > DEPTH + 400 { 2 } else { 1 };
-        let mut names = vec![];
-        let mut groups = vec![];
-        for part in 0..parts {
-            let sheet = format!("{name}-{part}.jpg");
-            groups.push(pair(
-                &sheet,
-                (&wide.0, wide.1),
-                (&phone.0, phone.1),
-                DEPTH,
-                part,
-            ));
-            names.push(sheet);
-        }
+        let (names, groups) = whole(name, (&wide.0, wide.1), (&phone.0, phone.1))
+            .into_iter()
+            .unzip();
         self.sheets(groups)?;
         Ok(names)
     }

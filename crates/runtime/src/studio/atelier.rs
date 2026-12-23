@@ -668,18 +668,44 @@ fn repeats(a: &[Value], b: &[Value]) -> bool {
 
 /// One picture per proposal: the page on a computer and, beside it, on a phone.
 /// Long pages are cropped at the same depth so length never wins the comparison.
-fn pair(name: &str, wide: (&str, u32), phone: (&str, u32), depth: u32, part: u32) -> Value {
-    let item = |file: &str, size: u32, height: u32, limit: u32, flex: u32| {
-        let mut row = json!({"file":file,"label":"","flex":flex});
-        if height > limit {
-            row["crop"] = json!(f64::from(size) / f64::from(limit));
-            row["at"] = json!((f64::from(part * limit) / f64::from(height - limit)).min(1.));
-        }
-        row
-    };
+fn pair(name: &str, wide: (&str, u32), phone: (&str, u32), depth: u32) -> Value {
     json!({"name":name,"row":true,"items":[
-        item(wide.0, WIDE.0, wide.1, depth, 72),
-        item(phone.0, PHONE.0, phone.1, depth * 7 / 10, 28)]})
+        slice(wide, WIDE.0, depth, 0, 72.),
+        slice(phone, PHONE.0, depth * 7 / 10, 0, 28.)]})
+}
+
+/// One of the equal slices of a picture, counted from the top.
+fn slice((file, height): (&str, u32), size: u32, limit: u32, part: u32, flex: f64) -> Value {
+    let mut row = json!({"file":file,"label":"","flex":flex});
+    if height > limit {
+        row["crop"] = json!(f64::from(size) / f64::from(limit));
+        row["at"] = json!((f64::from(part * limit) / f64::from(height - limit)).min(1.));
+    }
+    row
+}
+
+/// A whole page, top to bottom, on as few sheets as keep it legible: a request
+/// carries eight pictures at most. Returns the name of each sheet and the sheet.
+// shortcut: past 10,200 pixels the three sheets get denser, add a fourth if small text is lost.
+fn whole(name: &str, wide: (&str, u32), phone: (&str, u32)) -> Vec<(String, Value)> {
+    const DEPTH: u32 = 3400;
+    let parts = wide.1.max(phone.1).div_ceil(DEPTH).clamp(1, 3);
+    let (desk, hand) = (wide.1.div_ceil(parts), phone.1.div_ceil(parts));
+    // Widths that bring both columns to the same height leave no empty wall.
+    let (a, b) = (
+        f64::from(WIDE.0) / f64::from(desk),
+        f64::from(PHONE.0) / f64::from(hand),
+    );
+    let flex = (100. * b / (a + b)).clamp(18., 40.);
+    (0..parts)
+        .map(|part| {
+            let file = format!("{name}-{part}.jpg");
+            let sheet = json!({"name":file,"row":true,"items":[
+                slice(wide, WIDE.0, desk, part, 100. - flex),
+                slice(phone, PHONE.0, hand, part, flex)]});
+            (file, sheet)
+        })
+        .collect()
 }
 
 /// How much longer than usual the work may take. The person can always stop it.
@@ -884,11 +910,13 @@ impl Job<'_> {
         };
         let (mut groups, mut images) = (vec![], vec![]);
         if let Some(site) = site {
-            groups.push(self.portrait(&s, "original.jpg", "now", &site.frames, 3400)?);
             groups.push(self.portrait(&s, "view-now.jpg", "now", &site.frames, 2200)?);
-            images.push(
-                json!({"image":"original.jpg","shows":"il sito attuale, computer e telefono"}),
-            );
+            let sheets = self.original(&s, site)?;
+            for (i, (name, sheet)) in sheets.iter().enumerate() {
+                images.push(json!({"image":name,"shows":format!(
+                    "il sito attuale, computer e telefono, parte {} di {} dall'alto", i + 1, sheets.len())}));
+                groups.push(sheet.clone());
+            }
         }
         let (sheet, files) = self.materials(&s, &materials)?;
         if let Some(sheet) = sheet {
@@ -1156,14 +1184,13 @@ impl Job<'_> {
         Ok((sheet, files))
     }
 
-    fn portrait(
+    /// The two long pictures, written where the sheets are made.
+    fn photographs(
         &self,
         s: &Store,
-        name: &str,
         prefix: &str,
         frames: &BTreeMap<String, Visual>,
-        depth: u32,
-    ) -> R<Value> {
+    ) -> R<[(String, u32); 2]> {
         let put = |long: &str, short: &str| -> R<(String, u32)> {
             let v = frames
                 .get(long)
@@ -1173,8 +1200,25 @@ impl Job<'_> {
             self.write(&file, &s.read_blob(&v.sha256)?)?;
             Ok((file, v.height))
         };
-        let (wide, phone) = (put("page", "desktop")?, put("mobile_page", "mobile")?);
-        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), depth, 0))
+        Ok([put("page", "desktop")?, put("mobile_page", "mobile")?])
+    }
+
+    fn portrait(
+        &self,
+        s: &Store,
+        name: &str,
+        prefix: &str,
+        frames: &BTreeMap<String, Visual>,
+        depth: u32,
+    ) -> R<Value> {
+        let [wide, phone] = self.photographs(s, prefix, frames)?;
+        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), depth))
+    }
+
+    /// The site of today for whoever plans or builds: all of it, not its opening.
+    fn original(&self, s: &Store, site: &Site) -> R<Vec<(String, Value)>> {
+        let [wide, phone] = self.photographs(s, "now", &site.frames)?;
+        Ok(whole("original", (&wide.0, wide.1), (&phone.0, phone.1)))
     }
 
     /// A fresh page, computer and phone side by side.
@@ -1189,7 +1233,7 @@ impl Job<'_> {
             Ok((file, Store::check_studio_png(bytes)?.1))
         };
         let (wide, phone) = (put("page", "desktop")?, put("mobile_page", "mobile")?);
-        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), 2600, 0))
+        Ok(pair(name, (&wide.0, wide.1), (&phone.0, phone.1), 2600))
     }
 
     /// Check and photograph a page; with `kept`, save it as a proposal too.

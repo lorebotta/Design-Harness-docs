@@ -9,6 +9,7 @@
 - **Your AI, from the window:** it says whether Codex or Claude Code is signed in, opens the official sign-in or update, and lists the models and effort levels the program offers today. `--effort` does the same from a terminal.
 - **Delete a work:** a button removes the open work and everything kept about it, after a confirmation. Exported folders stay.
 - **Fixed:** the picture of today's site stopped at 6400 pixels, in the middle of longer pages. It now reaches the footer, up to 16,000 pixels, and says so when it does not. Pages that scroll inside a box are opened out.
+- **The whole site, for your AI too:** whoever plans and whoever builds the site sees today's page down to the footer, in up to three pictures, not only its first part. The final review sees the whole new site in the same way.
 - **Fixed:** a page taller than 8192 pixels, common on phones, was refused by the archive.
 - **Fixed:** a Claude model name that does not exist, and sometimes any other Claude error, was reported as "not signed in" or "usage limit reached".
 - **Fixed:** the packaged program lacked the worker that looks at the site, so every first request stopped with `BROWSER_WORKER_NOT_BUILT`.

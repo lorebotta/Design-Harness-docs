@@ -596,3 +596,31 @@ fn from_an_address_to_a_judged_gallery() {
     assert_eq!(open["files"]["index.html"]["media"], "text/html");
     fs::remove_dir_all(folder.parent().unwrap()).unwrap();
 }
+
+#[test]
+fn the_sheets_of_a_long_page_leave_nothing_out() {
+    for (wide, phone, parts) in [
+        (900, 844, 1),
+        (2700, 4195, 2),
+        (9843, 10_173, 3),
+        (16_000, 16_000, 3),
+    ] {
+        let sheets = whole("original", ("d.png", wide), ("m.png", phone));
+        assert_eq!(sheets.len(), parts, "{wide}");
+        for (column, (size, height)) in [(WIDE.0, wide), (PHONE.0, phone)].into_iter().enumerate() {
+            // Where the browser puts each slice: `at` is a share of what stays hidden.
+            let mut reached = 0.;
+            for (name, sheet) in &sheets {
+                assert_eq!(sheet["name"], name.as_str());
+                let item = &sheet["items"][column];
+                let shown = item["crop"]
+                    .as_f64()
+                    .map_or(f64::from(height), |c| f64::from(size) / c);
+                let top = item["at"].as_f64().unwrap_or(0.) * (f64::from(height) - shown);
+                assert!(top <= reached + 0.01, "a gap before {top} in {name}");
+                reached = top + shown;
+            }
+            assert!((reached - f64::from(height)).abs() < 0.01, "{reached}");
+        }
+    }
+}
