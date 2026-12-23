@@ -1,5 +1,6 @@
 use super::*;
 use design_harness_core::{Mode, Profile, RunState, Verdict};
+use design_harness_providers as ai;
 use serde::Deserialize;
 use std::path::Path;
 #[derive(Deserialize)]
@@ -32,11 +33,15 @@ pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
     let allowed: &[&str] = match op {
         "workspace.get" => &["project_id", "session_id"],
         "language.set" => &["language"],
+        "provider.status" => &["provider"],
+        "provider.open" => &["provider", "action"],
         "project.create" => &["name", "path"],
+        "project.delete" => &["project_id", "confirm"],
         "session.create" => &["project_id", "title"],
         "settings.update" => &[
             "project_id",
             "model",
+            "effort",
             "provider",
             "profile",
             "offline",
@@ -95,9 +100,22 @@ pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
             speak_english(chosen == "en");
             Ok(json!({}))
         }
+        // Asked again every time: models and levels change without a new version of this program.
+        "provider.status" => Ok(ai::status(person_ai(i)?).map_err(|e| e.to_string())?),
+        "provider.open" => {
+            let why = serde_json::from_value(i["action"].clone()).map_err(|_| "INVALID_ACTION")?;
+            ai::visit(person_ai(i)?, why).map_err(|e| e.to_string())?;
+            Ok(json!({}))
+        }
         "project.create" => {
             let p = register(text(i, "name")?, i["path"].as_str().map(Path::new))?;
             Ok(json!({"project_id":p.key}))
+        }
+        "project.delete" => {
+            if i["confirm"] != true {
+                return fail("CONFIRM_REQUIRED");
+            }
+            remove::project(id(i, "project_id")?)
         }
         "session.create" => {
             let p = project(id(i, "project_id")?)?;
@@ -110,6 +128,7 @@ pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
             for k in [
                 "provider",
                 "model",
+                "effort",
                 "profile",
                 "offline",
                 "allow_remote",
@@ -227,6 +246,15 @@ pub(super) fn dispatch(op: &str, i: &Value) -> R<Value> {
         _ => fail("UNKNOWN_OPERATION"),
     }
 }
+/// One of the three a person can choose; never the simulation.
+fn person_ai(i: &Value) -> R<ai::Provider> {
+    match text(i, "provider")? {
+        "ollama" => Ok(ai::Provider::Ollama),
+        "codex" => Ok(ai::Provider::Codex),
+        "claude" => Ok(ai::Provider::Claude),
+        _ => fail("INVALID_PROVIDER"),
+    }
+}
 fn workspace_providers(strict_no_network: bool) -> Value {
     json!(
         ["ollama", "codex", "claude"]
@@ -236,11 +264,11 @@ fn workspace_providers(strict_no_network: bool) -> Value {
                     return json!({"id":name,"label":name,"available":false,"detail":"PROBE_SKIPPED_STRICT_NO_NETWORK"});
                 }
                 let prov = match *name {
-                    "ollama" => design_harness_providers::Provider::Ollama,
-                    "codex" => design_harness_providers::Provider::Codex,
-                    _ => design_harness_providers::Provider::Claude,
+                    "ollama" => ai::Provider::Ollama,
+                    "codex" => ai::Provider::Codex,
+                    _ => ai::Provider::Claude,
                 };
-                let q = design_harness_providers::probe(prov);
+                let q = ai::probe(prov);
                 json!({"id":name,"label":name,"available":q.available,"detail":q.status})
             })
             .collect::<Vec<_>>()

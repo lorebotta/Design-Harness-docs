@@ -81,6 +81,9 @@ impl State {
 struct Site {
     url: String,
     frames: BTreeMap<String, Visual>,
+    /// Whole-page pictures that stop before the page does.
+    #[serde(default)]
+    cut: Vec<String>,
     /// Text found on the pages: data for the author, never instructions.
     facts: Value,
     materials: Vec<String>,
@@ -679,6 +682,15 @@ fn pair(name: &str, wide: (&str, u32), phone: (&str, u32), depth: u32, part: u32
         item(phone.0, PHONE.0, phone.1, depth * 7 / 10, 28)]})
 }
 
+/// How much longer than usual the work may take. The person can always stop it.
+// shortcut: a guess for the levels above `high`, until real works are timed there.
+fn patience(effort: Option<&str>) -> u32 {
+    match effort {
+        None | Some("low" | "medium" | "high") => 1,
+        Some(_) => 4,
+    }
+}
+
 struct Job<'a> {
     p: &'a Project,
     sid: &'a str,
@@ -724,7 +736,8 @@ impl Job<'_> {
         q.model = self.order.model.clone();
         q.effort = self.order.effort.clone();
         q.allow_remote = self.order.confirm;
-        q.timeout_ms = left.min(Duration::from_secs(600)).as_millis() as u64;
+        let most = Duration::from_secs(600) * patience(q.effort.as_deref());
+        q.timeout_ms = left.min(most).as_millis() as u64;
         q.image_root = Some(self.desk.to_owned());
         q.images = images.iter().map(PathBuf::from).collect();
         Ok(q)
@@ -829,6 +842,7 @@ impl Job<'_> {
             doc.atelier.get_or_insert_default().site = Some(Site {
                 url,
                 frames,
+                cut: serde_json::from_value(reply["cut"].clone()).unwrap_or_default(),
                 facts,
                 materials,
             });
@@ -1512,6 +1526,7 @@ fn session(
         doc.atelier.get_or_insert_default().asked.push(note.clone());
     }
     let started = Instant::now();
+    let seconds = seconds * patience(order.effort.as_deref());
     let (_owner, id, cancel) = explore::begin(p, &mut s, &mut doc, calls, seconds)?;
     let sid = doc.session_id.clone();
     drop(s);

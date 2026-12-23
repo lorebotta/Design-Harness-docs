@@ -1,4 +1,4 @@
-import {CAPS,speak,t,explain,progress,running,scene,ranked,spent,count,check,review,address,projectName,taste} from '/parts.js';
+import {BASIC,CAPS,speak,t,explain,level,progress,running,scene,ranked,spent,count,check,review,address,projectName,taste} from '/parts.js';
 
 const $=id=>document.getElementById(id),main=$('main'),dialog=$('dialog');
 let space=null,doc=null,fresh=false,shown='',timer=0,since=0,trouble='',look={board:null,beside:false};
@@ -28,7 +28,7 @@ function frame(language){
   speak(language);document.documentElement.lang=language;
   document.querySelector('.skip').textContent=t('Vai al contenuto','Skip to the content');
   $('project-label').firstChild.textContent=t('Progetto','Project');$('session-label').firstChild.textContent=t('Lavoro','Work');
-  $('taste').textContent=t('I tuoi gusti','Your tastes');$('new').textContent=t('Nuovo sito','New site');
+  $('taste').textContent=t('I tuoi gusti','Your tastes');$('new').textContent=t('Nuovo sito','New site');$('remove').textContent=t('Elimina','Delete');
   // The other language, named in its own words.
   $('language').textContent=t('English','Italiano');$('language').lang=t('en','it');
 }
@@ -38,6 +38,8 @@ async function open(project_id,session_id){
   doc=space.studio?await studio({action:'get'}):null;
   look={board:null,beside:false};shown='';draw();
 }
+/** The first work of the list or, when there is none, an empty form. */
+async function enter(){await open();fresh=!space.projects.length;shown='';draw();}
 async function refresh(){doc=await studio({action:'get'});draw();}
 /** Do one thing the person asked for; whatever goes wrong is said on the page. */
 async function act(button,work){
@@ -80,7 +82,9 @@ function shot(owner,id,names,label,cls){
   if(!frame)return null;
   const v=owner.frames[frame],img=h('img',{alt:label,width:v.width,height:v.height,decoding:'async'});
   fill(img,id,frame,v.sha256);
-  return h('figure',{className:'shot '+cls},h('div',{tabIndex:0,role:'group','aria-label':label+t('. Scorri per vedere il resto.','. Scroll to see the rest.')},img),h('figcaption',{},label));
+  // Works made before whole pages were kept always stopped at 6400 pixels.
+  const cut=id==='site'&&(owner.cut?.includes(frame)||v.height===6400);
+  return h('figure',{className:'shot '+cls},h('div',{tabIndex:0,role:'group','aria-label':label+t('. Scorri per vedere il resto.','. Scroll to see the rest.')},img),h('figcaption',{},label,cut&&t('. La foto si ferma prima della fine: la pagina continua.','. The picture stops before the end: the page goes on.')));
 }
 const desk=(o,id,label)=>shot(o,id,['page','desktop'],label,'desk');
 const phone=(o,id,label)=>shot(o,id,['mobile_page','mobile'],label,'phone');
@@ -91,24 +95,77 @@ const alarm=()=>{
   return text&&h('p',{className:'alarm',role:'alert'},text);
 };
 
-/** The clients on this computer, and what sending means for each. */
+/** The clients on this computer: is this one signed in, which models and levels does it have today? */
 function chooser(){
   const names={codex:t('Codex, con il tuo accesso ChatGPT','Codex, with your ChatGPT sign-in'),claude:t('Claude Code, con il tuo accesso','Claude Code, with your sign-in'),ollama:t('Ollama, su questo computer','Ollama, on this computer')};
   const rows=['codex','claude','ollama'].map(id=>space.providers.find(p=>p.id===id)??{id,available:false});
   const saved=space.settings;
   const best=rows.find(r=>r.id===saved.provider&&r.available&&(r.id!=='ollama'||saved.model))??rows.find(r=>r.available)??rows[0];
   const select=h('select',{name:'provider'},rows.map(r=>h('option',{value:r.id,selected:r===best,disabled:!r.available},names[r.id]+(r.available?'':t(' (non trovato)',' (not found)')))));
-  const model=h('input',{name:'model',value:best.id===saved.provider?saved.model??'':'',maxLength:128,autocomplete:'off',spellcheck:false});
-  const effort=h('select',{name:'effort'},[['',t('Predefinito','Default')],['low',t('Basso','Low')],['medium',t('Medio','Medium')],['high',t('Alto','High')]].map(([v,label])=>h('option',{value:v},label)));
-  const need=()=>{model.required=select.value==='ollama';};select.addEventListener('change',need);need();
+  const state=h('p',{className:'quiet',role:'status'}),account=h('button',{type:'button',onclick:()=>visit('sign_in')}),
+    update=h('button',{type:'button',onclick:()=>visit('update')},t('Aggiorna il programma','Update the program')),again=h('button',{type:'button',onclick:()=>look()},t('Ricontrolla','Check again'));
+  const picks=h('div',{className:'picks'});
+  let models=[],model=null,effort=null,turn=0,until=0;
+  const local=()=>select.value==='ollama';
+  /** The form cannot be sent with an AI that would refuse the work minutes later. */
+  const tell=(text,ready)=>{state.textContent=text;state.classList.toggle('alarm',ready===false);select.setCustomValidity(ready?'':text);};
+  const wanted=()=>select.value===saved.provider?saved:{};
+  function levels(value){
+    const row=models.find(m=>m.model===value)??models.find(m=>!value&&m.default),list=models.length?row?.efforts??[]:local()?[]:BASIC;
+    effort.replaceChildren(h('option',{value:''},t('Predefinito','Default')+(row?.effort?` (${level(row.effort)})`:'')),...list.map(v=>h('option',{value:v},level(v))));
+    effort.parentElement.hidden=!list.length;
+  }
+  function offer(){
+    const usual=models.find(m=>m.default),keep=wanted();
+    effort=h('select',{name:'effort'});
+    if(models.length){
+      model=h('select',{name:'model',required:local(),onchange:()=>levels(model.value)},
+        h('option',{value:''},local()?t('Scegli un modello','Choose a model'):t('Predefinito','Default')+(usual?` (${usual.name})`:'')),models.map(m=>h('option',{value:m.model},m.name)));
+      if(models.some(m=>m.model===keep.model))model.value=keep.model;
+    }else model=h('input',{name:'model',value:keep.model??'',maxLength:128,autocomplete:'off',spellcheck:false,required:local(),placeholder:local()?'':t('Predefinito','Default')});
+    picks.replaceChildren(h('label',{},t('Modello','Model'),model),h('label',{},t('Impegno','Effort'),effort));
+    levels(model.value);
+    if([...effort.options].some(o=>o.value===keep.effort))effort.value=keep.effort;
+  }
+  async function look(quiet){
+    const mine=++turn,provider=select.value;
+    if(!quiet){models=[];picks.replaceChildren();account.hidden=update.hidden=again.hidden=true;tell(t('Controllo l’accesso e i modelli…','Checking the sign-in and the models…'));}
+    let found,error;
+    try{found=await call('provider.status',{provider});}catch(e){error=e;}
+    if(mine!==turn||!select.isConnected)return;
+    const signedOut=['AUTH_REQUIRED','CODEX_CHATGPT_REQUIRED','AUTH_METHOD_UNVERIFIED'].includes(error?.code);
+    // The person is still signing in over there: look again, without a word.
+    if(quiet&&error&&Date.now()<until){setTimeout(()=>mine===turn&&look(true),4000);return;}
+    account.textContent=signedOut?t('Accedi','Sign in'):t('Cambia account','Change account');account.className=signedOut?'primary':'';
+    account.hidden=local()||(!!error&&!signedOut);update.hidden=local()||error?.code==='CLI_MISSING';again.hidden=!error&&found.ready!==false;
+    if(error)return tell(explain(error),false);
+    const before=JSON.stringify(models);models=found.models;
+    if(!quiet||before!==JSON.stringify(models)||!model)offer();
+    if(found.ready===false)return tell(explain('CODEX_PLAN_UNAVAILABLE'),false);
+    tell(local()?t('Ollama risponde.','Ollama is answering.'):t('Collegata al tuo account.','Signed in to your account.'),true);
+  }
+  async function visit(action){
+    try{
+      await call('provider.open',{provider:select.value,action});
+      const mine=++turn;again.hidden=false;
+      // Windows cannot replace a program that is being asked questions: wait for the person.
+      if(action==='update')return tell(t('L’aggiornamento è partito in un’altra finestra. Quando finisce, premi «Ricontrolla».','The update has started in another window. When it ends, press “Check again”.'),false);
+      until=Date.now()+300_000;
+      state.textContent=t('Completa l’accesso nel browser. Quando hai finito, me ne accorgo da solo.','Complete the sign-in in your browser. I will notice when you are done.');
+      setTimeout(()=>mine===turn&&look(true),4000);
+    }catch(e){tell(explain(e),false);}
+  }
+  select.addEventListener('change',()=>{until=0;look();});
+  queueMicrotask(look);
   return {
     fields:h('div',{className:'fields'},h('label',{},t('La tua AI','Your AI'),select),
-      h('details',{},h('summary',{},t('Modello e impegno','Model and effort')),h('label',{},t('Modello','Model'),model,h('small',{},t('Lascia vuoto per usare quello predefinito. Con Ollama è obbligatorio.','Leave empty to use the default one. Required with Ollama.'))),h('label',{},t('Impegno','Effort'),effort))),
-    local:()=>select.value==='ollama',
+      h('div',{className:'go'},state,account,update,again),picks,
+      h('small',{},t('L’elenco arriva ogni volta dal programma della tua AI. Se manca un modello appena uscito, aggiorna il programma. Un impegno più alto richiede più tempo e consuma di più.','The list comes from your AI’s program every time. If a model that has just come out is missing, update the program. A higher effort takes longer and uses more.'))),
+    local,
     name:()=>select.selectedOptions[0].textContent.split(',')[0],
     order:()=>({provider:select.value,...model.value.trim()?{model:model.value.trim()}:{},...effort.value?{effort:effort.value}:{}}),
     async save(project_id){
-      const change={project_id,provider:select.value,model:model.value.trim(),offline:false,allow_remote:true};
+      const change={project_id,provider:select.value,model:model.value.trim(),effort:effort.value,offline:false,allow_remote:true};
       await call('settings.update',change);Object.assign(space.settings,change);
     },
     listen:f=>select.addEventListener('change',f)
@@ -326,11 +383,31 @@ async function tastes(){
   dialog.showModal();
 }
 
+/** It cannot be undone: say which work it is, what goes and what stays. */
+function remove(){
+  const {project_id,projects,sessions}=space,name=projects.find(p=>p.id===project_id)?.name??'',error=h('p',{className:'alarm',role:'alert',hidden:true});
+  const when=s=>new Intl.DateTimeFormat(t('it-IT','en-GB'),{dateStyle:'long',timeStyle:'short'}).format(s.created*1000);
+  const go=h('button',{className:'primary'},t('Elimina per sempre','Delete for good'));
+  dialog.replaceChildren(h('form',{onsubmit:async e=>{
+    e.preventDefault();go.disabled=true;error.hidden=true;
+    try{
+      const {complete}=await call('project.delete',{project_id,confirm:true});
+      dialog.close();
+      await act(null,async()=>{await enter();if(!complete){trouble=explain('REMOVAL_INCOMPLETE');shown='';draw();}});
+    }catch(x){error.textContent=explain(x);error.hidden=false;}finally{go.disabled=false;}
+  }},h('h2',{id:'dialog-title'},t(`Eliminare «${name}»?`,`Delete “${name}”?`)),
+    h('ul',{},sessions.map(s=>h('li',{},h('strong',{},when(s)),h('br'),s.title))),
+    h('p',{},t('Cancello da questo computer le proposte, il sito costruito, le foto, i messaggi e i gusti di questo progetto. Non si può annullare.','I delete from this computer the proposals, the site that was built, the photos, the messages and the tastes of this project. It cannot be undone.')),
+    h('p',{className:'quiet'},t('Le cartelle che hai già esportato restano dove sono.','The folders you have already exported stay where they are.')),
+    error,h('div',{className:'go'},h('button',{type:'button',autofocus:true,onclick:()=>dialog.close()},t('Annulla','Cancel')),go)));
+  dialog.showModal();
+}
+
 function pickers(){
   const fillIn=(select,label,rows,current,name)=>{label.hidden=rows.length<(select.id==='project'?1:2);select.replaceChildren(...rows.map(r=>h('option',{value:r.id,selected:r.id===current},name(r))));};
   fillIn($('project'),$('project-label'),fresh?[{id:'',name:t('Nuovo sito','New site')},...space.projects]:space.projects,fresh?'':space.project_id,r=>r.name);
   fillIn($('session'),$('session-label'),fresh?[]:space.sessions,space.session_id,r=>r.title);
-  $('new').hidden=fresh||!space.projects.length;$('taste').hidden=fresh||!space.project_id;
+  $('new').hidden=fresh||!space.projects.length;$('taste').hidden=$('remove').hidden=fresh||!space.project_id;
 }
 /** Draw only when something changed, so forms and focus survive every look. */
 function draw(focus=true){
@@ -356,9 +433,10 @@ $('language').addEventListener('click',()=>act($('language'),async()=>{
   fields().forEach((x,i)=>{if(typed[i])x.value=typed[i];});
 }));
 $('taste').addEventListener('click',()=>act($('taste'),tastes));
+$('remove').addEventListener('click',remove);
 frame(navigator.language.startsWith('it')?'it':'en');
 try{
   const ticket=location.hash.slice(1);
   if(ticket){history.replaceState(null,'','/');await post('/session',{ticket});}
-  await open();fresh=!space.projects.length;shown='';draw();
+  await enter();
 }catch(e){main.replaceChildren(h('div',{className:'ask'},h('h1',{},t('Non riesco ad aprire lo studio','I cannot open the studio')),h('p',{className:'alarm',role:'alert'},explain(e))));}

@@ -18,10 +18,10 @@ const errors={
     'The window and the program are different versions. Install Design Harness again.'],
   BUSY:['Sono in corso altre operazioni. Riprova tra poco.',
     'Other operations are in progress. Try again shortly.'],
-  AUTH_REQUIRED:['Il programma della tua AI non risulta collegato al tuo account. Accedi lì e riprova.',
-    'Your AI’s program is not signed in to your account. Sign in there and try again.'],
-  CODEX_CHATGPT_REQUIRED:['Codex deve essere collegato con il tuo account ChatGPT. Accedi da Codex e riprova.',
-    'Codex must be signed in with your ChatGPT account. Sign in from Codex and try again.'],
+  AUTH_REQUIRED:['Il programma della tua AI non risulta collegato al tuo account. Accedi e riprova.',
+    'Your AI’s program is not signed in to your account. Sign in and try again.'],
+  CODEX_CHATGPT_REQUIRED:['Codex deve essere collegato con il tuo account ChatGPT. Accedi e riprova.',
+    'Codex must be signed in with your ChatGPT account. Sign in and try again.'],
   AUTH_METHOD_UNVERIFIED:['Non riesco a verificare con quale account è collegata la tua AI, quindi non invio nulla.',
     'I cannot check which account your AI is signed in with, so I send nothing.'],
   CLI_MISSING:['Il programma della tua AI non è installato su questo computer.',
@@ -36,6 +36,12 @@ const errors={
     'Your plan does not have enough usage left for this work.'],
   CODEX_MODEL_UNAVAILABLE:['Il modello indicato non è disponibile per il tuo account.',
     'That model is not available for your account.'],
+  MODEL_UNAVAILABLE:['Il modello scelto non esiste o non è disponibile per il tuo account. Scegline un altro dall’elenco.',
+    'The chosen model does not exist or is not available to your account. Choose another one from the list.'],
+  PROVIDER_ERROR:['La tua AI ha rifiutato la richiesta. Riprova, oppure scegli un altro modello.',
+    'Your AI refused the request. Try again, or choose another model.'],
+  PROVIDER_TRANSIENT:['Il servizio della tua AI non è disponibile in questo momento. Riprova tra poco.',
+    'Your AI’s service is not available right now. Try again shortly.'],
   INVALID_MODEL:['Il nome del modello non è valido.',
     'The model name is not valid.'],
   LOCAL_SERVICE_UNAVAILABLE:['Ollama non risponde. Avvialo e riprova.',
@@ -82,6 +88,10 @@ const errors={
     'The maximum number of requests has been used. Whatever was ready has been kept.'],
   EXPLORATION_RUNNING:['Un lavoro è già in corso.',
     'Some work is already in progress.'],
+  WORK_STILL_RUNNING:['Questo lavoro è ancora in corso. Fermalo, aspetta qualche secondo e riprova.',
+    'This work is still running. Stop it, wait a few seconds and try again.'],
+  REMOVAL_INCOMPLETE:['Il lavoro non è più nell’elenco, ma un altro programma teneva aperti alcuni suoi file. Li cancello alla prossima eliminazione.',
+    'The work is no longer in the list, but another program was keeping some of its files open. I will delete them at the next deletion.'],
   EXPLORATION_INTERRUPTED:['Il lavoro si è interrotto. Quello che era già pronto è rimasto.',
     'The work was interrupted. Whatever was ready has been kept.'],
   EXPLORATION_WORKER_UNCONFIRMED:['Il lavoro precedente si è interrotto e non risponde. Riprova tra poco.',
@@ -107,6 +117,11 @@ export function explain(error){
   const which=code||t('errore sconosciuto','unknown error');
   return t(`Qualcosa non è andato a buon fine (${which}). Quello che era già pronto è rimasto.`,`Something went wrong (${which}). Whatever was ready has been kept.`);
 }
+
+/** Levels to offer when the AI's program cannot say which ones it has. */
+export const BASIC=['low','medium','high'];
+/** A level this window has never heard of keeps the name its AI gives it. */
+export const level=id=>({low:t('Basso','Low'),medium:t('Medio','Medium'),high:t('Alto','High'),xhigh:t('Molto alto','Very high'),max:t('Massimo','Maximum')})[id]??id[0].toUpperCase()+id.slice(1);
 
 const steps={
   propose:[['site','Guardo il tuo sito com’è oggi','I look at your site as it is today'],['references','Guardo quattro siti di ottimi studi, scelti per il tuo mestiere','I look at four sites by excellent studios, picked for your trade'],['direction','Scrivo cinque idee e ne tengo tre','I write five ideas and keep three'],

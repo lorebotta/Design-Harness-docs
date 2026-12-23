@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:net';
 import http from 'node:http';
-import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
 import {connect} from 'node:net';
 import {chromium} from 'playwright';
-import {gateway,settle,study} from '../site.mjs';
+import {gateway,settle,shoot,study,unfold} from '../site.mjs';
 
 const tunnel=(proxy,target)=>new Promise((ok,no)=>{
   const u=new URL(proxy);
@@ -50,6 +50,37 @@ test('a social link called X is never taken for a close button',async t=>{
   await page.setContent('<a href="https://x.com/forno" onclick="window.left=1;return false">X</a><button onclick="window.closed_=1">Rifiuta tutti</button>');
   await settle(page);
   assert.deepEqual(await page.evaluate(()=>[!!window.left,!!window.closed_]),[false,true]);
+});
+
+test('the picture of a page reaches its end, or says that it does not',{timeout:90_000},async t=>{
+  const browser=await chromium.launch({executablePath:process.env.DESIGN_HARNESS_CHROMIUM||undefined});
+  const out=await mkdtemp(join(tmpdir(),'dh-shoot-'));
+  t.after(async()=>{await browser.close();await rm(out,{recursive:true,force:true});});
+  const tall=h=>`<div style="height:${h-50}px"></div><footer style="height:50px;background:red"></footer>`;
+  const cases={
+    long:['<!doctype html><body style="margin:0">'+tall(9843),9843,false],
+    box:['<!doctype html><body style="margin:0;height:100vh;overflow:hidden"><main style="height:100vh;overflow:auto">'+tall(7000)+'</main>',7000,false],
+    locked:['<!doctype html><style>html,body{margin:0;height:100%;overflow:hidden}</style>'+tall(5000),5000,false],
+    endless:['<!doctype html><body style="margin:0">'+tall(20000),16000,true]};
+  await Promise.all(Object.entries(cases).map(async([name,[html,height,cut]])=>{
+    const page=await browser.newPage({viewport:{width:600,height:900}});
+    await page.setContent(html);
+    const shot=await shoot(await unfold(page),name,out);
+    assert.equal(shot.cut,cut,name);
+    const png=await readFile(join(out,shot.files.page));
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[600,height],name);
+    // Not only as tall as the page: its last line is really there.
+    const last=await page.evaluate(async src=>{
+      const i=new Image();i.src=src;await i.decode();
+      const g=new OffscreenCanvas(1,1).getContext('2d');g.drawImage(i,300,i.naturalHeight-5,1,1,0,0,1,1);
+      return [...g.getImageData(0,0,1,1).data];
+    },'data:image/png;base64,'+png.toString('base64'));
+    assert.deepEqual(last,cut?[255,255,255,255]:[255,0,0,255],name);
+  }));
+  // One screen is one picture.
+  const page=await browser.newPage({viewport:{width:600,height:900}});
+  await page.setContent('<!doctype html><p>Forno');
+  assert.deepEqual(await shoot(await unfold(page),'short',out),{files:{view:'short-view.png'},cut:false});
 });
 
 test('a board shows the moments of a page, and a still or closed one is skipped',{timeout:90_000},async t=>{

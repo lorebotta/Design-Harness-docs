@@ -44,6 +44,7 @@ impl Args {
                     | "--text"
                     | "--provider"
                     | "--model"
+                    | "--effort"
                     | "--flow"
                     | "--scope"
                     | "--assets-manifest"
@@ -248,6 +249,7 @@ fn run(argv: Vec<String>) -> R<(i32, Value)> {
             reject: a.val("--reject"),
             provider: a.val("--provider"),
             model: a.val("--model"),
+            effort: a.val("--effort"),
             confirm: a.on("--confirm"),
         };
         return Ok((0, site::run(&ask)?));

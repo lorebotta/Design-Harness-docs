@@ -6,7 +6,7 @@ Design Harness guarda il sito che hai, prepara tre proposte come pagine vere, te
 
 ## Prima di iniziare
 
-- **Un'AI**, una a scelta. **Codex** con un piano ChatGPT, **Claude Code** con il tuo accesso, oppure **Ollama** con un modello locale che legge le immagini. L'accesso resta nel programma ufficiale: l'harness non chiede password o chiavi.
+- **Un'AI**, una a scelta. **Codex** con un piano ChatGPT, **Claude Code** con il tuo accesso, oppure **Ollama** con un modello locale che legge le immagini. L'accesso resta nel programma ufficiale: la finestra dice se sei collegato e, se serve, apre l'accesso con **Accedi**. L'harness non chiede password o chiavi.
 - **Chrome o Edge** per aprire la finestra.
 - `design-harness doctor` dice in parole semplici se manca qualcosa. `design-harness setup browser --download` scarica il browser delle verifiche, solo se lo chiedi.
 
@@ -17,12 +17,15 @@ Finestra, messaggi e documenti consegnati sono in italiano o in inglese. Il prog
 ## Dalla finestra
 
 1. **Descrivi.** Scrivi l'indirizzo del sito e cosa vuoi. Per un sito che ancora non esiste basta la descrizione.
-2. **Conferma.** L'app dice quale AI userà, cosa le invia e il numero massimo di richieste. Senza la tua conferma non parte niente.
-3. **Guarda.** La galleria mostra il sito di oggi accanto alle proposte, su computer e telefono, con la proposta consigliata e il motivo.
-4. **Scegli** una proposta, premi **Scegli tu per me**, oppure rifiutale tutte e scrivi perché. Il motivo guida la serie successiva.
-5. **Prova** il sito finito nell'anteprima, chiedi una modifica a parole, poi **esporta**.
+2. **Scegli modello e impegno.** L'elenco viene chiesto ogni volta al programma della tua AI e mostra tutti i livelli di ciascun modello. Se manca un modello appena uscito, premi **Aggiorna il programma** e poi **Ricontrolla**. Sopra «Alto» il lavoro può durare fino a quattro volte di più: i tempi e i consumi scritti qui sotto non valgono.
+3. **Conferma.** L'app dice quale AI userà, cosa le invia e il numero massimo di richieste. Senza la tua conferma non parte niente.
+4. **Guarda.** La galleria mostra il sito di oggi accanto alle proposte, su computer e telefono, con la proposta consigliata e il motivo.
+5. **Scegli** una proposta, premi **Scegli tu per me**, oppure rifiutale tutte e scrivi perché. Il motivo guida la serie successiva.
+6. **Prova** il sito finito nell'anteprima, chiedi una modifica a parole, poi **esporta**.
 
 Puoi chiudere la finestra durante il lavoro e fermarlo quando vuoi. Le versioni precedenti restano e si possono ripristinare.
+
+**Elimina** cancella per sempre dal computer il lavoro aperto, con proposte, foto, messaggi e gusti. Prima mostra di quale si tratta e chiede conferma. Le cartelle già esportate restano.
 
 ## Da Codex, Claude Code o terminale
 
@@ -35,7 +38,7 @@ design-harness site --work ID --text "Titolo più grande" --confirm --json
 design-harness site --work ID --reject "Troppo freddo" --confirm --json
 ```
 
-`--confirm` è il tuo consenso: il contenuto pubblico del sito viene inviato alla tua AI.
+`--confirm` è il tuo consenso: il contenuto pubblico del sito viene inviato alla tua AI. `--model` e `--effort` scelgono modello e impegno, con i nomi usati dal programma della tua AI; i passi successivi li mantengono.
 
 ## Cosa ricevi
 

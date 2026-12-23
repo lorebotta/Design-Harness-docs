@@ -109,9 +109,10 @@ pub struct Visual {
 impl Store {
     pub fn check_studio_png(bytes: &[u8]) -> Result<(u32, u32)> {
         guard(bytes.len() <= 32 * 1024 * 1024, "VISUAL_TOO_LARGE")?;
-        let (width, height) = changes::validated_png(bytes, 64 * 1024 * 1024)?;
+        // A whole page on a computer: 1440 pixels wide, as tall as Chromium can draw it.
+        let (width, height) = changes::validated_png(bytes, 96 * 1024 * 1024)?;
         guard(
-            width <= 8192 && height <= 8192 && width * height <= 16_000_000,
+            width <= 8192 && height <= 16_384 && width * height <= 24_000_000,
             "VISUAL_SIZE_LIMIT",
         )?;
         Ok((width, height))
@@ -986,5 +987,34 @@ mod delegation_window_tests {
         assert_eq!(s.studio(&sid)?.unwrap()["run"], second);
         assert_eq!(s.runs(&sid)?.len(), 2);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod whole_page_tests {
+    use super::*;
+
+    #[test]
+    fn a_whole_page_fits_and_an_unreasonable_one_does_not() {
+        let png = |width: u32, height: u32| {
+            let mut out = vec![];
+            let mut encoder = png::Encoder::new(&mut out, width, height);
+            encoder.set_color(png::ColorType::Grayscale);
+            encoder.set_depth(png::BitDepth::One);
+            let mut writer = encoder.write_header().unwrap();
+            let row = width.div_ceil(8) as usize;
+            writer
+                .write_image_data(&vec![0; row * height as usize])
+                .unwrap();
+            writer.finish().unwrap();
+            out
+        };
+        for (width, height) in [(1440, 16_000), (390, 10_173)] {
+            let read = Store::check_studio_png(&png(width, height)).unwrap();
+            assert_eq!(read, (width, height));
+        }
+        for (width, height) in [(390, 16_385), (8193, 10), (2000, 16_000)] {
+            assert!(Store::check_studio_png(&png(width, height)).is_err());
+        }
     }
 }

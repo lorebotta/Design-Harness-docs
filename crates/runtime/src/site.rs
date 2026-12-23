@@ -5,8 +5,8 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 
 pub(super) fn help() -> &'static str {
     tr(
-        "  site --url INDIRIZZO --text RICHIESTA --provider codex|claude|ollama --confirm   guarda il sito e prepara tre proposte\n  site --work ID                                      a che punto è\n  site --work ID --choose 1|2|3|best --confirm        costruisce la proposta e la consegna in una cartella\n  site --work ID --text MODIFICA --confirm            corregge il sito finito\n  site --work ID --reject MOTIVO --confirm            scarta tutto e riparte dal motivo\n  Con --confirm il contenuto pubblico del sito viene inviato alla tua AI.",
-        "  site --url ADDRESS --text REQUEST --provider codex|claude|ollama --confirm   looks at the site and prepares three proposals\n  site --work ID                                      where the work is\n  site --work ID --choose 1|2|3|best --confirm        builds the proposal and delivers it in a folder\n  site --work ID --text CHANGE --confirm              corrects the finished site\n  site --work ID --reject REASON --confirm            discards everything and starts again from the reason\n  With --confirm the public content of the site is sent to your AI.",
+        "  site --url INDIRIZZO --text RICHIESTA --provider codex|claude|ollama [--model NOME] [--effort LIVELLO] --confirm   guarda il sito e prepara tre proposte\n  site --work ID                                      a che punto è\n  site --work ID --choose 1|2|3|best --confirm        costruisce la proposta e la consegna in una cartella\n  site --work ID --text MODIFICA --confirm            corregge il sito finito\n  site --work ID --reject MOTIVO --confirm            scarta tutto e riparte dal motivo\n  Con --confirm il contenuto pubblico del sito viene inviato alla tua AI.",
+        "  site --url ADDRESS --text REQUEST --provider codex|claude|ollama [--model NAME] [--effort LEVEL] --confirm   looks at the site and prepares three proposals\n  site --work ID                                      where the work is\n  site --work ID --choose 1|2|3|best --confirm        builds the proposal and delivers it in a folder\n  site --work ID --text CHANGE --confirm              corrects the finished site\n  site --work ID --reject REASON --confirm            discards everything and starts again from the reason\n  With --confirm the public content of the site is sent to your AI.",
     )
 }
 
@@ -18,6 +18,7 @@ pub(super) struct Ask<'a> {
     pub reject: Option<&'a str>,
     pub provider: Option<&'a str>,
     pub model: Option<&'a str>,
+    pub effort: Option<&'a str>,
     pub confirm: bool,
 }
 
@@ -136,14 +137,19 @@ fn wanted<'a>(doc: &'a Value, choice: &str) -> R<Option<&'a Value>> {
     Ok(Some(id))
 }
 
-/// The client and model of the last request, unless the person names others.
-fn client<'a>(ask: &Ask<'a>, last: &'a Value) -> R<(&'a str, Option<&'a str>)> {
+/// The client, model and effort of the last request, unless the person names
+/// others. A level belongs to its model: naming another model drops it.
+type Client<'a> = (&'a str, Option<&'a str>, Option<&'a str>);
+fn client<'a>(ask: &Ask<'a>, last: &'a Value) -> R<Client<'a>> {
     let earlier = last["provider"].as_str();
     let provider = ask.provider.or(earlier).ok_or("PROVIDER_REQUIRED")?;
-    let same = last["asked_model"]
-        .as_str()
-        .filter(|_| earlier == Some(provider));
-    Ok((provider, ask.model.or(same)))
+    let same = |key: &str| last[key].as_str().filter(|_| earlier == Some(provider));
+    let level = same("effort").filter(|_| ask.model.is_none());
+    Ok((
+        provider,
+        ask.model.or(same("asked_model")),
+        ask.effort.or(level),
+    ))
 }
 
 fn address(text: &str) -> String {
@@ -222,8 +228,8 @@ pub(super) fn run(ask: &Ask) -> R<Value> {
         .flat_map(|e| e["receipts"].as_array().into_iter().flatten())
         .next_back()
         .unwrap_or(&Value::Null);
-    let (provider, model) = client(ask, earlier)?;
-    let order = json!({"provider":provider,"model":model,"confirm":true});
+    let (provider, model, effort) = client(ask, earlier)?;
+    let order = json!({"provider":provider,"model":model,"effort":effort,"confirm":true});
     let with = |key: &str, value: Value| {
         let mut v = order.clone();
         v[key] = value;
@@ -275,6 +281,7 @@ mod tests {
             reject: None,
             provider: Some("codex"),
             model: None,
+            effort: None,
             confirm,
         };
         let error = |a: Ask| run(&a).unwrap_err().to_string();
@@ -301,12 +308,21 @@ mod tests {
                 .starts_with("ANOTHER_PROPOSAL_CHOSEN")
         );
         assert!(wanted(&doc, "3").is_err());
-        let last = json!({"provider":"ollama","asked_model":"llava"});
+        let last = json!({"provider":"ollama","asked_model":"llava","effort":"max"});
         let mut later = ask(None, None, Some("a:b"), Some("1"), true);
         later.provider = None;
-        assert_eq!(client(&later, &last).unwrap(), ("ollama", Some("llava")));
+        assert_eq!(
+            client(&later, &last).unwrap(),
+            ("ollama", Some("llava"), Some("max"))
+        );
+        later.model = Some("other");
+        assert_eq!(
+            client(&later, &last).unwrap(),
+            ("ollama", Some("other"), None)
+        );
+        later.model = None;
         later.provider = Some("codex");
-        assert_eq!(client(&later, &last).unwrap(), ("codex", None));
+        assert_eq!(client(&later, &last).unwrap(), ("codex", None, None));
         assert_eq!(address("esempio.it"), "https://esempio.it");
         assert_eq!(address("http://esempio.it"), "http://esempio.it");
     }

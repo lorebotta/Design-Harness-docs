@@ -32,6 +32,27 @@ pub(super) fn available() -> bool {
     .and_then(|v| v.get("version")?.as_str().map(|s| !s.is_empty()))
     .unwrap_or(false)
 }
+/// The models already on this computer. Those forwarded to a cloud are refused
+/// later, so they are not offered.
+pub(super) fn models(d: Instant) -> R<Value> {
+    let c = CancelToken::default();
+    Ok(offered(&request(ADDRESS, "GET", "/api/tags", None, &c, d)?))
+}
+fn offered(v: &Value) -> Value {
+    v["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| {
+            m["remote_model"].is_null()
+                && m["remote_host"].is_null()
+                && m["name"]
+                    .as_str()
+                    .is_some_and(|n| !n.to_ascii_lowercase().contains("cloud"))
+        })
+        .map(|m| json!({"model":m["name"],"name":m["name"],"default":false,"effort":null,"efforts":[]}))
+        .collect()
+}
 pub(super) fn generate(
     q: &ProviderRequest,
     images: &[Image],
@@ -336,6 +357,14 @@ fn request(
 mod tests {
     use super::*;
     use std::net::TcpListener;
+
+    #[test]
+    fn only_models_on_this_computer_are_offered() {
+        let rows = offered(&json!({"models":[{"name":"llava:13b"},{"name":"big:cloud"},
+            {"name":"far","remote_host":"https://ollama.com"}]}));
+        assert_eq!(rows.as_array().unwrap().len(), 1);
+        assert_eq!(rows[0]["model"], "llava:13b");
+    }
 
     #[test]
     #[ignore = "requires an explicitly provisioned, cloud-disabled Ollama and local weights"]

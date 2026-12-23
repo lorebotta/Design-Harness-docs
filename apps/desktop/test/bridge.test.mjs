@@ -34,6 +34,7 @@ test('the window reaches only the commands of its own path',async()=>{
       assert.equal((await b.rpc('studio',{...scope,command:{action}})).ok,true,action);
     for(const action of ['site','implement','explore','export_bundle','plan',undefined])
       assert.equal((await b.rpc('studio',{...scope,command:{action}})).status,400,String(action));
+    for(const op of ['provider.status','provider.open'])assert.equal((await b.rpc(op,{provider:'claude'})).ok,true,op);
     for(const op of ['version.apply','library','pr1.message','constructor'])assert.equal((await b.rpc(op,scope)).status,400,op);
     assert.equal((await b.rpc('studio',{project_id:'../x',session_id:'s',command:{action:'get'}})).status,400);
   }finally{await b.close();}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {address,check,explain,progress,projectName,ranked,scene,speak,spent,t,taste} from '../public/parts.js';
+import {address,check,explain,level,progress,projectName,ranked,scene,speak,spent,t,taste} from '../public/parts.js';
 
 const board=(id,more={})=>({id,title:id,frames:{},layouts:{page:'x'},...more});
 const doc=(more={})=>({boards:[],explorations:[],versions:[],...more});
@@ -37,6 +37,8 @@ test('addresses are completed, and only public web pages are accepted',()=>{
 test('codes become plain words and unknown codes stay visible',()=>{
   assert.match(explain({code:'AUTH_REQUIRED'}),/Accedi/);
   assert.match(explain('SOMETHING_NEW'),/SOMETHING_NEW/);
+  assert.match(explain('MODEL_UNAVAILABLE'),/modello/);
+  assert.deepEqual(['xhigh','max','brandnew'].map(level),['Molto alto','Massimo','Brandnew']);
   assert.match(explain({code:'constructor'}),/constructor/);
   assert.equal(check('flow-320'),'A 320 px i passi di prova non arrivano in fondo.');
   assert.equal(check('axe-auto-1440'),'A 1440 px il controllo di accessibilità trova un problema serio.');

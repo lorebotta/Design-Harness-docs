@@ -36,6 +36,13 @@ fn fixture() {
     assert!(env::var_os("PATH").is_none());
     assert_eq!(env::var("NO_COLOR").unwrap(), "1");
     assert_eq!(env::var("LC_ALL").unwrap(), "C");
+    if mode == "console" {
+        use std::io::IsTerminal;
+        // Our own pipes would be neither a terminal nor readable by the person.
+        assert!(io::stdin().is_terminal() && io::stdout().is_terminal());
+        fs::write(env::var_os("DH_SEEN").unwrap(), b"").unwrap();
+        return;
+    }
     if mode == "leaf" {
         // This handle remains exclusive for the entire lifetime of the descendant.
         let _lock = fs::File::options()
@@ -126,6 +133,25 @@ fn suspended_child_is_in_its_private_job_without_unrelated_handles() {
         WAIT_OBJECT_0
     );
     reopened.expect("child inherited a handle outside its three pipes");
+}
+
+#[test]
+fn a_program_shown_to_the_person_has_its_own_console_and_only_the_given_environment() {
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("seen");
+    let vars = [
+        ("DH_SEEN", out.clone().into_os_string()),
+        ("LC_ALL", "C".into()),
+        ("NO_COLOR", "1".into()),
+        ("SystemRoot", env::var_os("SystemRoot").unwrap()),
+    ]
+    .map(|(k, v)| (k.into(), v));
+    console(&env::current_exe().unwrap(), &args("console"), &vars).unwrap();
+    let limit = Instant::now() + Duration::from_secs(10);
+    while !out.exists() {
+        assert!(Instant::now() < limit, "the console program did not run");
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 #[test]

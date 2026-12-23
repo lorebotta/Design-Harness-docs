@@ -37,7 +37,7 @@ try{
  const desktopRoot=path.join(base,'apps','desktop');
  const desktopFiles=(await readdir(desktopRoot,{withFileTypes:true})).filter(d=>d.isFile()&&d.name.endsWith('.mjs')).map(d=>d.name);
  for(const f of [...desktopFiles,'package.json','package-lock.json','README.md','README.en.md','THIRD_PARTY_NOTICES.md','public'])await copy(path.join(desktopRoot,f),path.join(resources,'apps','desktop',f));
- for(const f of ['dist','package.json','package-lock.json'])await copy(path.join(base,'workers','browser',f),path.join(resources,'workers','browser',f));
+ for(const f of ['dist','site.mjs','package.json','package-lock.json'])await copy(path.join(base,'workers','browser',f),path.join(resources,'workers','browser',f));
  await copy(path.join(base,'LICENSE-CODE'),path.join(plat,'LICENSE-CODE'));await copy(path.join(base,'LICENSE-CODE'),path.join(app,'LICENSE-CODE'));
  await copy(path.join(base,'packaging','README.md'),path.join(app,'README.md'));
  const wpath=path.join(base,'workers','browser'),worker=JSON.parse(await readFile(path.join(wpath,'package.json'),'utf8'));

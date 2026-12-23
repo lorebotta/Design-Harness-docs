@@ -10,6 +10,55 @@ pub use windows::codex;
 #[cfg(windows)]
 use windows::run;
 
+/// Open the official program where the person can see it, to sign in or update.
+/// It keeps their environment, minus the settings the design requests never see:
+/// otherwise it could sign in somewhere those requests do not look.
+pub(super) fn show(program: &Path, args: &[&str]) -> R<()> {
+    let mut env: Vec<_> = std::env::vars_os()
+        .filter(|(k, _)| {
+            let k = k.to_string_lossy().to_ascii_uppercase();
+            !["ANTHROPIC_", "CLAUDE", "OPENAI_", "CODEX_"]
+                .iter()
+                .any(|p| k.starts_with(p))
+        })
+        .collect();
+    // What npm's own shim tells Codex, so that it knows how to update itself.
+    if let Some(package) = program
+        .ancestors()
+        .find(|p| p.ends_with("node_modules/@openai/codex"))
+    {
+        env.push(("CODEX_MANAGED_BY_NPM".into(), "1".into()));
+        env.push(("CODEX_MANAGED_PACKAGE_ROOT".into(), package.into()));
+    }
+    #[cfg(windows)]
+    return windows::console(program, &strings(args), &env);
+    // shortcut: outside Windows only the browser page appears, no terminal, until
+    // the window is used on Linux by somebody who needs to paste a code.
+    #[cfg(not(windows))]
+    {
+        use std::os::unix::process::CommandExt;
+        Command::new(program)
+            .args(args)
+            .env_clear()
+            .envs(env)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .map(drop)
+            .map_err(|_| {
+                err(
+                    "CLI_START_FAILED",
+                    tr(
+                        "Avvio della CLI non riuscito.",
+                        "The CLI could not be started.",
+                    ),
+                )
+            })
+    }
+}
+
 #[cfg(any(unix, test))]
 use std::process::{Command, Stdio};
 use std::{
@@ -21,6 +70,22 @@ use std::{
     thread,
 };
 const CAP: usize = 4 * 1024 * 1024;
+/// Claude Code with none of the person's tools, hooks, servers or saved sessions.
+const CLAUDE_ALONE: [&str; 13] = [
+    "-p",
+    "--permission-mode",
+    "dontAsk",
+    "--tools",
+    "",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{\"mcpServers\":{}}",
+    "--setting-sources",
+    "",
+    "--settings",
+    "{\"disableAllHooks\":true}",
+    "--disable-slash-commands",
+];
 #[cfg(windows)]
 const CODEX: &str = "vendor/x86_64-pc-windows-msvc/bin/codex.exe";
 /// npm puts only .cmd shims on PATH. The signed program is inside the package
@@ -39,6 +104,13 @@ fn packaged(dir: &Path, name: &str) -> Vec<PathBuf> {
         vec![modules.join("@anthropic-ai/claude-code/bin/claude.exe")]
     }
 }
+const STREAM: [&str; 5] = [
+    "--input-format",
+    "stream-json",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+];
 /// Avoid resolving an executable relative to a project-controlled cwd or
 /// invoking a shell or .cmd shim. PATH must come from the trusted launcher.
 pub(super) fn resolve(name: &str) -> Option<PathBuf> {
@@ -215,20 +287,8 @@ fn using(
         input = q.prompt.as_bytes().to_vec();
     } else {
         signed_in(program, cwd, c, d)?;
+        args.extend(strings(&CLAUDE_ALONE));
         args.extend(strings(&[
-            "-p",
-            "--permission-mode",
-            "dontAsk",
-            "--tools",
-            "",
-            "--strict-mcp-config",
-            "--mcp-config",
-            "{\"mcpServers\":{}}",
-            "--setting-sources",
-            "",
-            "--settings",
-            "{\"disableAllHooks\":true}",
-            "--disable-slash-commands",
             "--no-session-persistence",
             "--max-turns",
             "2",
@@ -247,13 +307,7 @@ fn using(
             args.extend(strings(&["--output-format", "json"]));
             input = q.prompt.as_bytes().to_vec()
         } else {
-            args.extend(strings(&[
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--verbose",
-            ]));
+            args.extend(strings(&STREAM));
             let mut blocks = vec![json!({"type":"text","text":q.prompt})];
             for x in img {
                 blocks.push(json!({"type":"image","source":{"type":"base64","media_type":x.mime,"data":STANDARD.encode(&x.bytes)}}))
@@ -267,7 +321,11 @@ fn using(
     }
     let (rc, stdout, stderr) = run(program, &args, &input, cwd, c, d)?;
     if !rc.success() {
-        return Err(classify(&stderr, &stdout));
+        return Err(if q.provider == Provider::Claude {
+            claude_failure(&stderr, &stdout)
+        } else {
+            classify(&stderr, &stdout)
+        });
     }
     if q.provider == Provider::Codex {
         codex_response(&stdout)
@@ -316,7 +374,9 @@ fn signed_in(program: &Path, cwd: &Path, c: &CancelToken, d: Instant) -> R<()> {
     }
     Ok(())
 }
-pub(super) fn claude_signed_in(program: &Path, c: &CancelToken, d: Instant) -> R<()> {
+/// Checks the sign-in, then asks the client itself which models and levels this
+/// account has. No turn is started, and the account details stay out.
+pub(super) fn claude_models(program: &Path, c: &CancelToken, d: Instant) -> R<Value> {
     let temp = tempfile::tempdir().map_err(|_| {
         err(
             "STAGING_FAILED",
@@ -326,10 +386,78 @@ pub(super) fn claude_signed_in(program: &Path, c: &CancelToken, d: Instant) -> R
             ),
         )
     })?;
-    signed_in(program, temp.path(), c, d)
+    signed_in(program, temp.path(), c, d)?;
+    let mut args = strings(&CLAUDE_ALONE);
+    args.push("--no-session-persistence".into());
+    args.extend(strings(&STREAM));
+    let ask =
+        json!({"type":"control_request","request_id":"models","request":{"subtype":"initialize"}});
+    let (_, stdout, _) = run(
+        program,
+        &args,
+        format!("{ask}\n").as_bytes(),
+        temp.path(),
+        c,
+        d,
+    )?;
+    Ok(claude_offered(&stdout))
+}
+/// Empty when an older client does not know the question: the person can still
+/// write a name.
+fn claude_offered(stdout: &[u8]) -> Value {
+    let reply = stdout
+        .split(|&b| b == b'\n')
+        .filter_map(|l| serde_json::from_slice::<Value>(l).ok())
+        .find(|v| v["type"] == "control_response");
+    let rows = reply
+        .as_ref()
+        .and_then(|v| v.pointer("/response/response/models")?.as_array())
+        .map_or(&[][..], Vec::as_slice);
+    // `default` is not a model: it says which of the others is used without a choice.
+    let usual = rows
+        .iter()
+        .find(|m| m["value"] == "default")
+        .map(|m| &m["resolvedModel"]);
+    let mut seen = false;
+    rows.iter()
+        .filter(|m| m["value"].is_string() && m["value"] != "default")
+        .map(|m| {
+            let default = !seen && usual.is_some_and(|u| u.is_string() && *u == m["resolvedModel"]);
+            seen |= default;
+            json!({"model":m["value"],"name":m["displayName"],"default":default,"effort":null,
+                "efforts":m["supportedEffortLevels"].as_array().cloned().unwrap_or_default()})
+        })
+        .collect()
 }
 fn strings(args: &[&str]) -> Vec<OsString> {
     args.iter().map(OsString::from).collect()
+}
+/// Read the client's own verdict. The rest of its output is full of random
+/// identifiers, where `401` turns up by chance and once meant "sign in again".
+fn claude_failure(stderr: &[u8], stdout: &[u8]) -> ProviderError {
+    let result = stdout
+        .split(|&b| b == b'\n')
+        .filter_map(|l| serde_json::from_slice::<Value>(l).ok())
+        .rfind(|v| v["type"] == "result");
+    let Some(result) = result else {
+        return classify(stderr, stdout);
+    };
+    match result["api_error_status"].as_u64() {
+        Some(401) => classify(b"unauthorized", b""),
+        Some(404) => err(
+            "MODEL_UNAVAILABLE",
+            tr(
+                "Il modello scelto non esiste o non è disponibile per il tuo account.",
+                "The chosen model does not exist or is not available to your account.",
+            ),
+        ),
+        Some(429) => classify(b"rate limit", b""),
+        Some(500..) => classify(b"temporarily unavailable", b""),
+        _ => classify(
+            stderr,
+            format!("{} {}", result["result"], result["errors"]).as_bytes(),
+        ),
+    }
 }
 fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
     // Never return raw logs: they may hold prompts, emails, paths or account data.
@@ -339,16 +467,21 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
         String::from_utf8_lossy(stdout)
     )
     .to_lowercase();
-    if [
-        "429",
-        "rate_limit",
-        "rate limit",
-        "quota",
-        "usage limit",
-        "insufficient credits",
-    ]
-    .iter()
-    .any(|w| s.contains(w))
+    // A status is a number on its own, not three digits inside an identifier.
+    let status = |n: &str| {
+        s.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| w == n)
+    };
+    if status("429")
+        || [
+            "rate_limit",
+            "rate limit",
+            "quota",
+            "usage limit",
+            "insufficient credits",
+        ]
+        .iter()
+        .any(|w| s.contains(w))
     {
         err(
             "QUOTA_EXHAUSTED",
@@ -357,17 +490,17 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
                 "Provider limit reached: no paid fallback.",
             ),
         )
-    } else if [
-        "401",
-        "unauthorized",
-        "not logged in",
-        "not authenticated",
-        "login required",
-        "sign in",
-        "authentication",
-    ]
-    .iter()
-    .any(|w| s.contains(w))
+    } else if status("401")
+        || [
+            "unauthorized",
+            "not logged in",
+            "not authenticated",
+            "login required",
+            "sign in",
+            "authentication",
+        ]
+        .iter()
+        .any(|w| s.contains(w))
     {
         err(
             "AUTH_REQUIRED",
@@ -392,9 +525,10 @@ fn classify(stderr: &[u8], stdout: &[u8]) -> ProviderError {
                 "The installed version does not support the required parameters.",
             ),
         )
-    } else if ["503", "temporarily unavailable", "connection reset"]
-        .iter()
-        .any(|w| s.contains(w))
+    } else if status("503")
+        || ["temporarily unavailable", "connection reset"]
+            .iter()
+            .any(|w| s.contains(w))
     {
         err(
             "PROVIDER_TRANSIENT",
@@ -495,7 +629,7 @@ fn claude_response(bytes: &[u8], stream: bool) -> R<(Value, Usage)> {
         return Err(bad());
     }
     if v["is_error"] == true || v["subtype"] != "success" {
-        return Err(classify(&[], &v.to_string().into_bytes()));
+        return Err(claude_failure(&[], &v.to_string().into_bytes()));
     }
     let out = v
         .get("structured_output")
@@ -658,6 +792,52 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_random_identifier_is_not_an_error_code() {
+        let result = |status: Value, text: &str| {
+            format!(
+                "{}\n{}\n",
+                json!({"type":"system","session_id":"96c2e111-3346-4102-a2c3-3db40142f373","id":"1429ca24-c510-4ad4-9a41-400220000000"}),
+                json!({"type":"result","subtype":"success","is_error":true,"api_error_status":status,"result":text})
+            )
+        };
+        for (status, text, code) in [
+            (
+                json!(404),
+                "There's an issue with the selected model",
+                "MODEL_UNAVAILABLE",
+            ),
+            (json!(401), "x", "AUTH_REQUIRED"),
+            (json!(429), "x", "QUOTA_EXHAUSTED"),
+            (json!(529), "x", "PROVIDER_TRANSIENT"),
+            (Value::Null, "Not logged in", "AUTH_REQUIRED"),
+            (Value::Null, "x", "PROVIDER_ERROR"),
+        ] {
+            assert_eq!(
+                claude_failure(b"", result(status, text).as_bytes()).code,
+                code
+            );
+        }
+        assert_eq!(classify(b"API Error: 401 x", b"").code, "AUTH_REQUIRED");
+        assert_eq!(classify(b"4102-3db40142f373", b"").code, "PROVIDER_ERROR");
+    }
+    #[test]
+    fn claude_names_its_own_models_and_levels() {
+        let reply = json!({"type":"control_response","response":{"subtype":"success","response":{
+            "account":{"email":"PRIVATE"},"models":[
+            {"value":"default","resolvedModel":"claude-b","displayName":"Default"},
+            {"value":"a","resolvedModel":"claude-a","displayName":"A","supportedEffortLevels":["low","max"]},
+            {"value":"b","resolvedModel":"claude-b","displayName":"B"},
+            {"value":"claude-b","resolvedModel":"claude-b","displayName":"B again"}]}}});
+        let rows = claude_offered(format!("{{\"type\":\"system\"}}\n{reply}\n").as_bytes());
+        assert_eq!(
+            rows,
+            json!([{"model":"a","name":"A","default":false,"effort":null,"efforts":["low","max"]},
+                {"model":"b","name":"B","default":true,"effort":null,"efforts":[]},
+                {"model":"claude-b","name":"B again","default":false,"effort":null,"efforts":[]}])
+        );
+        assert_eq!(claude_offered(b"unknown\n"), json!([]));
+    }
     #[test]
     fn final_only() {
         let v=b"{\"type\":\"item.completed\",\"item\":{\"type\":\"agent_message\",\"text\":\"{\\\"ok\\\":true}\"}}\n{\"type\":\"turn.completed\",\"usage\":{\"output_tokens\":1}}\n";

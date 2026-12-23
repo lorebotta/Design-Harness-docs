@@ -67,6 +67,12 @@ fn start(program: &Path, args: &[OsString], cwd: &Path) -> R<(OwnedHandle, spawn
     Ok((job, child))
 }
 
+/// A program of the person's own, in a console they can read and answer. It
+/// belongs to them: no job, no pipes, and it outlives this process.
+pub(super) fn console(program: &Path, args: &[OsString], env: &[(OsString, OsString)]) -> R<()> {
+    spawn::in_console(program, args, env)
+}
+
 fn cleanup_failed() -> ProviderError {
     err(
         "CLI_CLEANUP_FAILED",

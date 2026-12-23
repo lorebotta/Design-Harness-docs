@@ -6,6 +6,13 @@
 - **Second drawing:** each author looks at a photograph of its own page and draws it again.
 - **Italian and English:** window, messages, delivered documents and guides. The program follows the language of the computer; a button changes it.
 - **Windows:** the beta runs from an unzipped folder without Node or Rust.
+- **Your AI, from the window:** it says whether Codex or Claude Code is signed in, opens the official sign-in or update, and lists the models and effort levels the program offers today. `--effort` does the same from a terminal.
+- **Delete a work:** a button removes the open work and everything kept about it, after a confirmation. Exported folders stay.
+- **Fixed:** the picture of today's site stopped at 6400 pixels, in the middle of longer pages. It now reaches the footer, up to 16,000 pixels, and says so when it does not. Pages that scroll inside a box are opened out.
+- **Fixed:** a page taller than 8192 pixels, common on phones, was refused by the archive.
+- **Fixed:** a Claude model name that does not exist, and sometimes any other Claude error, was reported as "not signed in" or "usage limit reached".
+- **Fixed:** the packaged program lacked the worker that looks at the site, so every first request stopped with `BROWSER_WORKER_NOT_BUILT`.
+- **Fixed:** the window stopped a long work after 30 minutes, before the engine's own limit.
 - **Fixed:** the first window ever opened showed every AI as "not found" and could not start.
 - **Fixed:** on Windows accounts whose temporary folder has an abbreviated name (`MARIOR~1`), photos were refused.
 

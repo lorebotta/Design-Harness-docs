@@ -11,7 +11,7 @@ const assets=new Map([
   ['/style.css',['style.css','text/css']],['/mark.svg',['mark.svg','image/svg+xml']],
   ...['IBMPlexSans_400Regular.ttf','IBMPlexSans_700Bold.ttf'].map(name=>['/fonts/'+name,['fonts/'+name,'font/ttf']])
 ]);
-const operations=new Set(['workspace.get','language.set','project.create','session.create','message.send','settings.update','client_memory.manage','studio','preview.open']);
+const operations=new Set(['workspace.get','language.set','provider.status','provider.open','project.create','project.delete','session.create','message.send','settings.update','client_memory.manage','studio','preview.open']);
 // Everything the window may ask of the studio. Longer work answers at once and
 // is then followed with `get`, so a lost connection never loses the result.
 const quick=new Set(['get','picture','choose','reject_all','stop_exploration','restore','deliver']);
@@ -31,7 +31,8 @@ async function body(req,limit=96*1024){
 export function rpcRequest(executable,envelope,opts={}){
   const command=envelope.input.command?.action;
   // The engine stops its own work first; this only catches an engine that hangs.
-  const {timeout=long.has(command)?1_800_000:120_000,inputArgs=['ui'],signal}=opts;
+  // Its longest work, at the highest effort, may take 9600 seconds.
+  const {timeout=long.has(command)?10_800_000:120_000,inputArgs=['ui'],signal}=opts;
   const cap=({picture:45,site:90}[command]??8)*1024*1024;
   return new Promise((resolve,reject)=>{
     const child=spawn(executable,inputArgs,{shell:false,stdio:['pipe','pipe','pipe'],windowsHide:true,cwd:opts.cwd,...(opts.env?{env:opts.env}:{})});

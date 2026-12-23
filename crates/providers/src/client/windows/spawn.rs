@@ -55,6 +55,44 @@ fn command_line(program: &Path, args: &[OsString]) -> R<Vec<u16>> {
     Ok(line)
 }
 
+pub(super) fn in_console(program: &Path, args: &[OsString], env: &[(OsString, OsString)]) -> R<()> {
+    let exe = wide(program.as_os_str())?;
+    let mut line = command_line(program, args)?;
+    let mut block = vec![];
+    for (key, value) in env {
+        let mut pair = key.clone();
+        pair.push("=");
+        pair.push(value);
+        block.extend(wide(&pair)?);
+    }
+    block.push(0);
+    let mut startup = STARTUPINFOW::default();
+    startup.cb = size_of_val(&startup) as u32;
+    let mut child = PROCESS_INFORMATION::default();
+    // SAFETY: all strings are terminated and the command line is writable. No
+    // handle is inherited, so the new console supplies the child's own.
+    unsafe {
+        if CreateProcessW(
+            exe.as_ptr(),
+            line.as_mut_ptr(),
+            ptr::null(),
+            ptr::null(),
+            0,
+            CREATE_NEW_CONSOLE | CREATE_UNICODE_ENVIRONMENT,
+            block.as_ptr().cast(),
+            ptr::null(),
+            &startup,
+            &mut child,
+        ) == 0
+        {
+            return Err(start_failed());
+        }
+        drop(OwnedHandle::from_raw_handle(child.hProcess));
+        drop(OwnedHandle::from_raw_handle(child.hThread));
+    }
+    Ok(())
+}
+
 pub(super) fn in_job(
     job: &OwnedHandle,
     program: &Path,

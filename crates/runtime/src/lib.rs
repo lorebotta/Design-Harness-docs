@@ -10,6 +10,7 @@ mod export;
 mod flow_contract;
 mod fonts;
 mod library;
+mod remove;
 mod scope;
 mod site;
 mod studio;

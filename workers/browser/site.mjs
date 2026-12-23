@@ -172,13 +172,37 @@ function observe() {
 
 const RELATED=/(?:^|[-/])(?:studio|sala|sede|chi-siamo|team|about|galleria|gallery|foto|photos?|interni|spazi|locale|menu|ristorante|negozio|servizi|services|prodotti|portfolio|progetti|projects|works?|contatti|contact|orari|prenota)(?:[./-]|$)/i;
 
-async function shoot(page, name, out, full=true) {
-  const height=Math.min(await page.evaluate(()=>document.documentElement.scrollHeight),full?6400:0);
-  const size=page.viewportSize(),files={};
+// Some pages scroll inside a box, or stay locked behind a notice: the document
+// itself is one screen tall. Let the box grow, then wake what waits for scrolling.
+export async function unfold(page) {
+  const held=await page.evaluate(()=>{
+    if(document.documentElement.scrollHeight>innerHeight*1.1)return false;
+    let box=[document.body,...document.querySelectorAll('body *')].find(e=>e.scrollHeight>innerHeight*1.2
+      &&e.clientWidth>=innerWidth*.9&&e.clientHeight>=innerHeight*.7);
+    const found=!!box;
+    for(;box;box=box.parentElement)
+      for(const [k,v] of [['overflow','visible'],['height','auto'],['max-height','none'],['position','static']])box.style.setProperty(k,v,'important');
+    return found;
+  }).catch(()=>false);
+  if(held)await settle(page);
+  return page;
+}
+
+// Down to the footer. Chromium cannot draw a picture taller than 16384 pixels
+// and the archive refuses files over 32 MB: past either, say that it is cut.
+const TALL=16000, MAX_PICTURE=30*1024*1024;
+export async function shoot(page, name, out) {
+  const size=page.viewportSize(),files={},whole=await page.evaluate(()=>document.documentElement.scrollHeight);
+  let height=Math.min(whole,TALL);
   const save=async(key,bytes)=>{files[key]=`${name}-${key}.png`;await writeFile(join(out,files[key]),bytes,{flag:'wx'});};
   await save('view',await page.screenshot({animations:'disabled',caret:'hide',timeout:15000}));
-  if(height>size.height)await save('page',await page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:20000,clip:{x:0,y:0,width:size.width,height}}));
-  return files;
+  if(whole>size.height){
+    const take=()=>page.screenshot({fullPage:true,animations:'disabled',caret:'hide',timeout:30000,clip:{x:0,y:0,width:size.width,height}});
+    let picture=await take();
+    while(picture.length>MAX_PICTURE){height=Math.floor(height*.9*MAX_PICTURE/picture.length);picture=await take();}
+    await save('page',picture);
+  }
+  return {files,cut:height<whole};
 }
 
 // Re-encode through a blank page: bounded size, no metadata, real pixels only.
@@ -214,7 +238,7 @@ async function site({url,out},browser) {
   let root=publicPage(url),allowed=await robots(root);
   if(!allowed(root))throw fault('RESEARCH_ROBOTS');
   const seen=new Map(),pages=[];
-  const home=await visit(browser,root.href,DESKTOP,seen);
+  const home=await unfold(await visit(browser,root.href,DESKTOP,seen));
   // esempio.it often lives at www.esempio.it: go on from the address that opened.
   const opened=new URL(home.url()),landed=publicPage(opened.origin+opened.pathname);
   if(landed.origin!==root.origin)allowed=await robots(landed);
@@ -231,7 +255,7 @@ async function site({url,out},browser) {
     if(bytes)mark={type:'image/png',body:bytes,url:root.href,alt:'Marchio nella testata',mark:9};
   }
   await home.context().close();
-  const phone=await visit(browser,root.href,PHONE);
+  const phone=await unfold(await visit(browser,root.href,PHONE));
   const mobile=await shoot(phone,'mobile',out);
   await phone.context().close();
   pages.push({url:root.href,...facts});
@@ -269,7 +293,8 @@ async function site({url,out},browser) {
   // Addresses a new page may keep: the site's own sections and what it already points to.
   const links=[...new Map(pages.flatMap(p=>p.links).filter(l=>l.text&&l.url.startsWith('https://')&&l.url.length<300&&!contacts.includes(l.url))
     .map(l=>[l.url.replace(/#.*/,''),l.text])).entries()].filter(([u])=>u!==root.href).slice(0,24).map(([url,text])=>({text,url}));
-  return {url:root.href,frames:{desktop,mobile},images,contacts,links,
+  return {url:root.href,frames:{desktop:desktop.files,mobile:mobile.files},
+    cut:[...desktop.cut?['page']:[],...mobile.cut?['mobile_page']:[]],images,contacts,links,
     pages:pages.map(p=>({url:p.url,title:p.title,description:p.description,lang:p.lang,
       menu:[...new Set(p.links.filter(l=>l.nav&&l.text).map(l=>l.text))].slice(0,14),
       texts:trim(p.texts,p===pages[0]?9000:3500)})),

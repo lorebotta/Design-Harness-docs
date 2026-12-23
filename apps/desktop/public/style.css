@@ -42,8 +42,10 @@ main>div{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 .ask{max-width:760px}
 .ask form,.decide form,dialog form{display:grid;gap:22px}
 .ask .big input{font-size:clamp(20px,2.4vw,28px);min-height:64px;padding-inline:16px}
-.fields{display:grid;gap:4px}
-.fields details>label{margin:6px 0 16px}
+.fields{display:grid;gap:14px}
+.fields .go p{font-size:16px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.picks:empty{display:none}
 .consent,.switch{display:flex;gap:12px;font-weight:400;align-items:flex-start}
 .go{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
 .go p{flex:1 1 34ch;font-size:15px;color:var(--soft)}
@@ -65,6 +67,7 @@ main>div{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
 .thumbs button[aria-pressed=true]{border-color:var(--mark);font-weight:700}
 .thumbs img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;background:var(--line)}
 .thumbs em,.versions em{font-style:normal;color:var(--mark);font-weight:700}
+dialog ul{margin:0;padding-left:20px;overflow-wrap:anywhere}
 .thumbs figure{margin:0}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(180px,20vw,330px);gap:clamp(12px,2vw,32px);align-items:start}
 .stage.pair{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -47,7 +47,7 @@ def inspect(t):
                 glibc=next(v["value"] for v in root["properties"] if v["name"]=="design-harness:native-highest-glibc-symbol-version")
                 assert re.fullmatch(r"GLIBC_\d+(?:\.\d+)+",glibc)
             for f in ["legal/rust-standard-library/COPYRIGHT-library.html","legal/bundled-sqlite/NOTICE.txt",
-                      "apps/desktop/THIRD_PARTY_NOTICES.md","workers/browser/dist/worker.js","workers/browser/dist/flow-contract.json","knowledge/PROVENIENZA.md"]:
+                      "apps/desktop/THIRD_PARTY_NOTICES.md","workers/browser/dist/worker.js","workers/browser/site.mjs","workers/browser/dist/flow-contract.json","knowledge/PROVENIENZA.md"]:
                 assert "package/resources/"+f in names
             boards="package/resources/workers/boards/"
             for asset in ["dist/render.js","dist/files.js","package-lock.json","node_modules/@napi-rs/canvas/index.js","node_modules/zod/package.json"]:

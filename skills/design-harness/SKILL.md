@@ -19,7 +19,7 @@ The program answers in Italian or English, following the computer or the choice 
 
 ## Run
 
-Each command takes minutes: usually about 10 for proposals and 5 to 8 to build. Run it in the background or with the longest timeout, outside the network sandbox, and never start it twice. `--provider` is the client the person wants to use: `codex`, `claude` or `ollama`.
+Each command takes minutes: usually about 10 for proposals and 5 to 8 to build. Run it in the background or with the longest timeout, outside the network sandbox, and never start it twice. `--provider` is the client the person wants to use: `codex`, `claude` or `ollama`. Add `--model` or `--effort` only if they name one, spelled as their client spells it.
 
 ```
 design-harness site --url https://example.com --text "Redesign my site" --provider codex --confirm --json

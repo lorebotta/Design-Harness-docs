@@ -164,35 +164,56 @@ pub fn probe(p: Provider) -> Probe {
 /// What the person's own client offers right now. Sends no design request and
 /// returns no account identity.
 pub fn status(p: Provider) -> R<Value> {
-    let program = |name| {
-        client::resolve(name).ok_or_else(|| {
-            err(
-                "CLI_MISSING",
-                tr(
-                    "Installa la CLI ufficiale scelta e riprova.",
-                    "Install the official CLI you chose and try again.",
-                ),
-            )
-        })
-    };
     let d = Instant::now() + Duration::from_secs(45);
     match p {
         #[cfg(windows)]
-        Provider::Codex => client::codex::status(&program("codex")?, d),
+        Provider::Codex => client::codex::status(&installed("codex")?, d),
         #[cfg(not(windows))]
         Provider::Codex => Ok(json!({"ready":null,"models":[]})),
         Provider::Claude => {
-            client::claude_signed_in(&program("claude")?, &CancelToken::default(), d)?;
-            // The client accepts these aliases but has no command that lists models.
-            let models = ["opus", "sonnet", "haiku"].map(|m| {
-                json!({"model":m,"name":m,"default":m=="opus","effort":"medium",
-                    "efforts":["low","medium","high"]})
-            });
+            let models = client::claude_models(&installed("claude")?, &CancelToken::default(), d)?;
             Ok(json!({"ready":true,"models":models}))
         }
-        Provider::Ollama => Ok(json!({"ready":local::available(),"models":[]})),
+        Provider::Ollama => Ok(json!({"ready":true,"models":local::models(d)?})),
         Provider::Mock => Ok(json!({"ready":true,"models":[]})),
     }
+}
+/// What a person can do in the official program of their AI. This program never
+/// sees the password or the account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Visit {
+    SignIn,
+    Update,
+}
+pub fn visit(p: Provider, why: Visit) -> R<()> {
+    let (name, args): (_, &[&str]) = match (p, why) {
+        (Provider::Claude, Visit::SignIn) => ("claude", &["auth", "login", "--claudeai"]),
+        (Provider::Codex, Visit::SignIn) => ("codex", &["login"]),
+        (Provider::Claude, Visit::Update) => ("claude", &["update"]),
+        (Provider::Codex, Visit::Update) => ("codex", &["update"]),
+        _ => {
+            return Err(err(
+                "INVALID_PROVIDER",
+                tr(
+                    "Questa AI non ha un accesso da aprire.",
+                    "This AI has no sign-in to open.",
+                ),
+            ));
+        }
+    };
+    client::show(&installed(name)?, args)
+}
+fn installed(name: &str) -> R<PathBuf> {
+    client::resolve(name).ok_or_else(|| {
+        err(
+            "CLI_MISSING",
+            tr(
+                "Installa la CLI ufficiale scelta e riprova.",
+                "Install the official CLI you chose and try again.",
+            ),
+        )
+    })
 }
 pub fn usage(r: &ProviderResponse) -> &Usage {
     &r.usage
@@ -207,7 +228,7 @@ pub fn inspect_images(q: &ProviderRequest, c: &CancelToken) -> R<ProviderRespons
     generate(q, c)
 }
 pub fn generate(q: &ProviderRequest, c: &CancelToken) -> R<ProviderResponse> {
-    let d = Instant::now() + Duration::from_millis(q.timeout_ms.clamp(1, 600_000));
+    let d = Instant::now() + Duration::from_millis(q.timeout_ms.clamp(1, 2_400_000));
     tick(c, d)?;
     if q.prompt.is_empty() || q.prompt.len() > 256 * 1024 || q.schema.to_string().len() > 64 * 1024
     {
